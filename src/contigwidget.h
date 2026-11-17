@@ -267,6 +267,7 @@ private:
   std::vector<int> cutPositions(const RestEnzyme &enz, const QString &ungappedSeq) const;
   void computeColumnStats();
   void markModified();
+  bool handleKey(QKeyEvent *event);
   void startAlignmentJob(bool pushUndo, bool rerun = false);
   bool jobTracksUnchanged() const;
   int trackIndexByUid(quint64 uid) const;

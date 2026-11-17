@@ -3207,42 +3207,54 @@ void ContigWidget::mouseMoveEvent(QMouseEvent *event) {
 void ContigWidget::mouseReleaseEvent(QMouseEvent *event) { if (event->button() == Qt::LeftButton) { dragSourceTrackIdx = -2; if (isResizingMargin) { isResizingMargin = false; unsetCursor(); } isSelecting = false; } }
 
 void ContigWidget::keyPressEvent(QKeyEvent *event) {
-  if (event->matches(QKeySequence::Undo)) { undo(); return; }
-  if (event->matches(QKeySequence::Redo)) { redo(); return; }
-  if (event->matches(QKeySequence::Copy)) { copySelectedToClipboard(); return; }
-  if (isAligning()) return;   // правки во время выравнивания не принимаются
-  if (selTrack == SEL_NONE || selStartCol < 0) return;
+  // Необработанные клавиши (PageUp/PageDown/Home/End, стрелки без выделения…) уходят родителю —
+  // их выполнит QScrollArea.
+  if (!handleKey(event)) QWidget::keyPressEvent(event);
+}
+
+// true — клавиша обработана.
+bool ContigWidget::handleKey(QKeyEvent *event) {
+  if (event->matches(QKeySequence::Undo)) { undo(); return true; }
+  if (event->matches(QKeySequence::Redo)) { redo(); return true; }
+  if (event->matches(QKeySequence::Copy)) { copySelectedToClipboard(); return true; }
+  if (isAligning()) return false;   // правки во время выравнивания не принимаются
+  if (selTrack == SEL_NONE || selStartCol < 0) return false;
   int col = selStartCol; QString text = event->text().toUpper();
-  
+  const bool isEditLetter = !text.isEmpty() && (text == "A" || text == "C" || text == "G" || text == "T" || text == "N" || text == "-");
+  const bool isDelete = event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete;
+
   if (selTrack == SEL_REF) {
-    if (!text.isEmpty() && (text == "A" || text == "C" || text == "G" || text == "T" || text == "N" || text == "-")) {
+    if (isEditLetter) {
       pushUndoState(); if (col < referenceSeq.length()) referenceSeq[col] = text[0]; else referenceSeq.append(text[0]); calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
-    } else if (event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete) {
+    } else if (isDelete) {
       if (col < referenceSeq.length()) { pushUndoState(); if (referenceSeq[col] != '-') referenceSeq[col] = '-'; else referenceSeq.remove(col, 1); calculateConsensusAndSNPs(); updateLayoutGeometry(); update(); }
-    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); } 
+    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); }
     else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); }
-    return;
+    else return false;
+    return true;
   }
-  
+
   if (selTrack == SEL_CONSENSUS) {
-    if (!text.isEmpty() && (text == "A" || text == "C" || text == "G" || text == "T" || text == "N" || text == "-")) {
+    if (isEditLetter) {
       pushUndoState(); if (col < consensusSeq.length()) consensusSeq[col] = text[0]; else consensusSeq.append(text[0]); update();
-    } else if (event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete) {
+    } else if (isDelete) {
       if (col < consensusSeq.length()) { pushUndoState(); if (consensusSeq[col] != '-') consensusSeq[col] = '-'; else consensusSeq.remove(col, 1); update(); }
-    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); } 
+    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); }
     else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); }
-    return;
+    else return false;
+    return true;
   }
-  
+
   if (selTrack >= 0 && selTrack < (int)tracks.size()) {
     auto &track = tracks[selTrack]; auto &read = track.alignment.alignedRead; auto &origSeq = track.originalData.sequence;
     auto &qScores = track.originalData.qualityScores; auto &bPos = track.originalData.basePositions; bool isRC = track.alignment.isReverseComplement;
-    if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); return; } 
-    else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); return; }
-    if (col >= read.length()) return;
+    if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); return true; }
+    else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); return true; }
+    if (!isEditLetter && !isDelete) return false;
+    if (col >= read.length()) return true;
     int rawIdx = 0; for (int i = 0; i < col && i < read.length(); ++i) { if (read[i] != '-') rawIdx++; }
-    
-    if (!text.isEmpty() && (text == "A" || text == "C" || text == "G" || text == "T" || text == "N" || text == "-")) {
+
+    if (isEditLetter) {
       pushUndoState(); QChar newChar = text[0], oldChar = read[col]; read[col] = newChar;
       QChar origNewChar = isRC ? Ab1Parser::reverseComplement(QString(newChar))[0] : newChar;
       if (oldChar != '-' && newChar != '-') {
@@ -3274,9 +3286,9 @@ void ContigWidget::keyPressEvent(QKeyEvent *event) {
         if (origIdx >= 0 && origIdx < origSeq.length()) origSeq[origIdx] = ' ';
       }
       calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
-    } else if (event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete) {
+    } else {   // Backspace / Delete
       QChar oldChar = read[col];
-      if (oldChar == ' ') return;   // основание уже удалено; слот хранит данные трассы — колонку не убираем
+      if (oldChar == ' ') return true;   // основание уже удалено; слот хранит данные трассы — колонку не убираем
       pushUndoState();
       if (oldChar != '-') {
         read[col] = ' ';
@@ -3287,7 +3299,9 @@ void ContigWidget::keyPressEvent(QKeyEvent *event) {
       }
       calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
     }
+    return true;
   }
+  return false;
 }
 
 void ContigWidget::copySelectedToClipboard() {
