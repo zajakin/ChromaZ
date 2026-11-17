@@ -148,7 +148,8 @@ public:
   int getTranslationTable() const { return translationTable; }
   
   // compressionLevel: 0..9 (9 — максимальное сжатие для ручного сохранения; автосохранение использует меньший)
-  bool saveProject(const QString &filePath, int compressionLevel = 9);
+  // error (если задан) получает причину отказа.
+  bool saveProject(const QString &filePath, int compressionLevel = 9, QString *error = nullptr);
   bool loadProject(const QString &filePath);
   
   QList<QVoice> getAvailableVoices() const;

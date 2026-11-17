@@ -1943,7 +1943,8 @@ void ContigWidget::trimVectors() {
   suppressUndo = true; runAlignment(); suppressUndo = false;
 }
 
-bool ContigWidget::saveProject(const QString &filePath, int compressionLevel) {
+bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QString *error) {
+  auto fail = [error](const QString &why) { if (error) *error = why; return false; };
   QJsonObject root;
   root["version"] = "1.0";
   root["format"] = "ChromaZ";
@@ -2011,22 +2012,30 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel) {
   // QSaveFile пишет во временный файл и подменяет целевой только при успехе: сбой посреди записи
   // не повредит уже существующий проект.
   QSaveFile file(filePath);
-  if (!file.open(QIODevice::WriteOnly)) return false;
+  if (!file.open(QIODevice::WriteOnly)) return fail("The file could not be opened for writing: " + file.errorString());
 
   const QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Compact);
   if (static_cast<quint64>(json.size()) > ProjectIO::MaxUncompressedProjectBytes) {
     file.cancelWriting();
-    return false;
+    return fail(QString("The project is too large to save: %1 MB of data, the limit is %2 MB. "
+                        "Remove some reads (for example, those not included in the contig) and try again.")
+                  .arg(json.size() / (1024.0 * 1024.0), 0, 'f', 0)
+                  .arg(ProjectIO::MaxUncompressedProjectBytes / (1024 * 1024)));
   }
   const QByteArray packed = ProjectIO::pack(json, std::clamp(compressionLevel, 0, 9));
   if (packed.isEmpty() || packed.size() > ProjectIO::MaxProjectFileBytes) {
     file.cancelWriting();
-    return false;
+    return fail("The project data could not be compressed within the size limit.");
   }
-  if (file.write(packed) != packed.size()) { file.cancelWriting(); return false; }
+  if (file.write(packed) != packed.size()) {
+    const QString why = file.errorString();
+    file.cancelWriting();
+    return fail("Writing failed: " + why);
+  }
   // Флаг "изменено" здесь не сбрасывается: так сохраняется и автосохранение сессии.
   // Сбрасывает его MainWindow после явного сохранения пользователем.
-  return file.commit();
+  if (!file.commit()) return fail("The file could not be saved: " + file.errorString());
+  return true;
 }
 
 bool ContigWidget::loadProject(const QString &filePath) {

@@ -127,7 +127,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   autosaveTimer->setInterval(120000);
   connect(autosaveTimer, &QTimer::timeout, this, [this]() {
     if (batchMode || !contigWidget->hasTracks() || !contigWidget->isModified()) return;
-    if (contigWidget->saveProject(autosavePath(), 3)) statusBar()->showMessage("Session autosaved", 2000);
+    QString why;
+    if (contigWidget->saveProject(autosavePath(), 3, &why)) statusBar()->showMessage("Session autosaved", 2000);
+    else statusBar()->showMessage("Autosave failed: " + why, 10000);   // без диалога: не прерываем работу
   });
   autosaveTimer->start();
 
@@ -952,8 +954,9 @@ void MainWindow::openProject() {
 }
 
 bool MainWindow::doSaveProject(const QString &path) {
-  if (!contigWidget->saveProject(path)) {
-    reportError("Save Project", "The project could not be saved to:\n" + path);
+  QString why;
+  if (!contigWidget->saveProject(path, 9, &why)) {
+    reportError("Save Project", "The project could not be saved to:\n" + QDir::toNativeSeparators(path) + "\n\n" + why);
     return false;
   }
   currentProjectPath = path;
@@ -1211,7 +1214,11 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   }
   if (p.isSet("save-project")) {
     const QString f = p.value("save-project");
-    cliSteps.push_back([this, f]() { if (contigWidget->saveProject(f)) std::printf("ChromaZ: wrote project: %s\n", f.toLocal8Bit().constData()); else reportError("Save Project", "Could not save: " + f); });
+    cliSteps.push_back([this, f]() {
+      QString why;
+      if (contigWidget->saveProject(f, 9, &why)) std::printf("ChromaZ: wrote project: %s\n", f.toLocal8Bit().constData());
+      else reportError("Save Project", "Could not save " + f + ": " + why);
+    });
   }
   if (batchMode) cliSteps.push_back([this]() { qApp->exit(cliFailed ? 1 : 0); });
 
