@@ -295,6 +295,47 @@ class TestChromaZ : public QObject {
     QCOMPARE(out.reference, g.mid(0, 650));
   }
 
+  // Ручной разворот самого длинного рида (затравки) при включённом Auto RC: рид остаётся в контиге,
+  // разворачивается весь контиг.
+  void testFixedSeedOrientationIsKept() {
+    const QString g = randomDna(21, 1200);
+    const QString reads[4] = {g.mid(0, 800), g.mid(300, 600), g.mid(500, 600), g.mid(150, 500)};
+    AlignJobInput in;
+    in.threads = 2;
+    for (const QString &s : reads) { AlignJobTrackIn t; t.rawSeq = s; in.tracks.push_back(t); }
+    in.tracks[0].fixedOrientation = true;
+    in.tracks[0].fixedRC = true;
+    std::atomic<bool> cancel{false};
+    AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY(!out.cancelled);
+    QVERIFY(out.autoReference);
+    QCOMPARE(out.reference, Ab1Parser::reverseComplement(reads[0]));
+    for (int k = 0; k < 4; ++k) {
+      QVERIFY(out.tracks[k].valid);
+      QVERIFY(out.tracks[k].isRC);
+      QVERIFY2(out.tracks[k].identity > 95.0, qPrintable(QString("read %1: %2%").arg(k).arg(out.tracks[k].identity)));
+    }
+  }
+
+  // Ручной разворот другого рида: голосует только он, контиг разворачивается под него.
+  void testFixedReadDecidesSeedOrientation() {
+    const QString g = randomDna(22, 1200);
+    const QString reads[4] = {g.mid(0, 800), g.mid(300, 600), g.mid(500, 600), g.mid(150, 500)};
+    AlignJobInput in;
+    in.threads = 2;
+    for (const QString &s : reads) { AlignJobTrackIn t; t.rawSeq = s; in.tracks.push_back(t); }
+    in.tracks[2].fixedOrientation = true;
+    in.tracks[2].fixedRC = true;
+    std::atomic<bool> cancel{false};
+    AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY(!out.cancelled);
+    QCOMPARE(out.reference, Ab1Parser::reverseComplement(reads[0]));
+    for (int k = 0; k < 4; ++k) {
+      QVERIFY(out.tracks[k].isRC);
+      QVERIFY2(out.tracks[k].identity > 95.0, qPrintable(QString("read %1: %2%").arg(k).arg(out.tracks[k].identity)));
+    }
+  }
+
   void testCancelledJob() {
     AlignJobInput in;
     for (int i = 0; i < 4; ++i) { AlignJobTrackIn t; t.rawSeq = randomDna(i + 1, 400); in.tracks.push_back(t); }

@@ -167,8 +167,27 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
   const bool msaMode = (in.algo == AlignmentAlgorithm::InternalClustal);
   const int rounds = autoRef ? std::max(0, std::min(in.refineIterations, 10)) : 0;
 
+  // Затравка автоматического референса — самый длинный рид. Её ориентация:
+  // - задана у самого рида (ручной выбор или Auto RC выключен) — берётся как есть;
+  // - иначе голосованием: если у других ридов ориентация задана, голосуют только они (своей
+  //   ориентацией), чтобы ручной разворот рида не выбрасывал его из контига; иначе голосуют все.
+  int seedIdx = -1;
+  std::vector<int> voters;
+  bool fixedVoters = false;
+  if (autoRef) {
+    int bestLen = 0;
+    for (int i = 0; i < n; ++i) if (clean[i].length() > bestLen) { bestLen = clean[i].length(); seedIdx = i; }
+    if (in.autoRC && !in.tracks[seedIdx].fixedOrientation) {
+      for (int i = 0; i < n; ++i)
+        if (i != seedIdx && !clean[i].isEmpty() && in.tracks[i].fixedOrientation) voters.push_back(i);
+      fixedVoters = !voters.empty();
+      if (!fixedVoters)
+        for (int i = 0; i < n; ++i) if (i != seedIdx && !clean[i].isEmpty()) voters.push_back(i);
+    }
+  }
+
   std::atomic<int> done{0};
-  int total = nonEmpty * (1 + rounds) + ((autoRef && in.autoRC) ? nonEmpty : 0) + (msaMode ? nonEmpty * (1 + rounds) : 0);
+  int total = nonEmpty * (1 + rounds) + (int)voters.size() + (msaMode ? nonEmpty * (1 + rounds) : 0);
   auto tick = [&](const QString &stage) { int d = ++done; if (progress) progress(std::min(d, total), total, stage); };
   auto stageMsg = [&](const char *s) { if (progress) progress(done.load(), total, QString::fromLatin1(s)); };
 
@@ -177,23 +196,22 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
   // ---- референс
   QString ref = in.reference;
   if (autoRef) {
-    int best = -1, bestLen = 0;
-    for (int i = 0; i < n; ++i) if (clean[i].length() > bestLen) { bestLen = clean[i].length(); best = i; }
-    QString seed = clean[best];
-    if (in.autoRC) {
+    QString seed = clean[seedIdx];
+    if (!in.autoRC || in.tracks[seedIdx].fixedOrientation) {
+      if (in.tracks[seedIdx].fixedRC) seed = Ab1Parser::reverseComplement(seed);
+    } else if (!voters.empty()) {
       stageMsg("Choosing seed orientation");
       std::atomic<int> fwdVotes{0}, revVotes{0};
-      bool ok = parallelFor(n, in.threads, cancel, [&](int i) {
-        if (i == best || clean[i].isEmpty()) return;
-        AlignmentResult f = AlignmentEngine::alignSemiGlobal(seed, clean[i], in.algo, AlignmentEngine::RcMode::ForceForward);
-        AlignmentResult r = AlignmentEngine::alignSemiGlobal(seed, Ab1Parser::reverseComplement(clean[i]), in.algo, AlignmentEngine::RcMode::ForceForward);
+      bool ok = parallelFor((int)voters.size(), in.threads, cancel, [&](int v) {
+        const int i = voters[v];
+        const QString read = (fixedVoters && in.tracks[i].fixedRC) ? Ab1Parser::reverseComplement(clean[i]) : clean[i];
+        AlignmentResult f = AlignmentEngine::alignSemiGlobal(seed, read, in.algo, AlignmentEngine::RcMode::ForceForward);
+        AlignmentResult r = AlignmentEngine::alignSemiGlobal(seed, Ab1Parser::reverseComplement(read), in.algo, AlignmentEngine::RcMode::ForceForward);
         if (r.score > f.score) ++revVotes; else ++fwdVotes;
         tick("Choosing seed orientation");
       });
       if (!ok || cancel.load()) return finishCancelled();
       if (revVotes > fwdVotes) seed = Ab1Parser::reverseComplement(seed);
-    } else if (in.tracks[best].fixedRC) {
-      seed = Ab1Parser::reverseComplement(seed);
     }
     ref = seed;
   }
