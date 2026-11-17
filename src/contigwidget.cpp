@@ -716,6 +716,7 @@ WidgetState ContigWidget::captureState() const {
   state.isAutoReference = isAutoReference;
   state.currentAlgorithm = currentAlgorithm;
   state.minIdentityThreshold = minIdentityThreshold;
+  state.consensusOverrides = consensusOverrides;
   state.bytes = estimateStateBytes(state);
   return state;
 }
@@ -733,6 +734,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   isAutoReference = state.isAutoReference;
   currentAlgorithm = state.currentAlgorithm;
   minIdentityThreshold = state.minIdentityThreshold;
+  consensusOverrides = std::move(state.consensusOverrides);
   dragSourceTrackIdx = -2;      // перетаскивание трека прерывается: индексы треков изменились
   isSelecting = false;
   searchMatches.clear();        // найденные позиции относятся к прежнему состоянию
@@ -1920,7 +1922,12 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel) {
   root["scaleY"] = scaleY;
   root["trackHeight"] = trackHeight;
   root["leftMarginWidth"] = leftMarginWidth;
-  
+  if (!consensusOverrides.empty()) {   // необязательное поле: ручные правки консенсуса
+    QJsonObject ov;
+    for (const auto &[col, ch] : consensusOverrides) ov[QString::number(col)] = QString(ch);
+    root["consensusOverrides"] = ov;
+  }
+
   QJsonArray tracksArray;
   for (const auto &tr : tracks) {
     QJsonObject trObj;
@@ -2142,6 +2149,22 @@ bool ContigWidget::loadProject(const QString &filePath) {
       return false;
   }
   
+  // Необязательное поле: ручные правки консенсуса {"колонка": "символ"}. Неверные записи пропускаются.
+  std::map<int, QChar> newOverrides;
+  if (root.contains("consensusOverrides")) {
+    const QJsonValue ovValue = root.value("consensusOverrides");
+    if (!ovValue.isObject()) return false;
+    const QJsonObject ov = ovValue.toObject();
+    for (auto it = ov.begin(); it != ov.end(); ++it) {
+      bool ok = false;
+      const int col = it.key().toInt(&ok);
+      const QString ch = it.value().toString().toUpper();
+      if (!ok || col < 0 || col >= MaxAlignmentLength || ch.size() != 1 ||
+          !QStringLiteral("ACGTN-").contains(ch[0])) continue;
+      newOverrides[col] = ch[0];
+    }
+  }
+
   std::vector<AlignedTrack> newTracks;
   newTracks.reserve(static_cast<size_t>(tracksArray.size()));
   
@@ -2230,6 +2253,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   leftMarginWidth = std::clamp(savedLeftMarginWidth, 80, 800);
   tracks = std::move(newTracks);
   for (auto &tr : tracks) tr.uid = nextTrackUid++;
+  consensusOverrides = std::move(newOverrides);
   
   snpColumns.clear();
   currentSnpIdx = -1;
@@ -2343,6 +2367,8 @@ void ContigWidget::calculateConsensusAndSNPs() {
     if (tr.inContig && !tr.alignment.alignedRead.isEmpty()) rows.push_back(tr.alignment.alignedRead);
   ConsensusResult r = buildConsensus(rows, getMaxCols(), useIupacConsensus);
   consensusSeq = std::move(r.consensus);
+  for (const auto &[col, ch] : consensusOverrides)
+    if (col >= 0 && col < consensusSeq.length()) consensusSeq[col] = ch;
   snpColumns = std::move(r.snpColumns);
   currentSnpIdx = -1;
   computeColumnStats();
@@ -2461,6 +2487,7 @@ void ContigWidget::clearAll() {
   pushUndoState();
   referenceSeq.clear();
   consensusSeq.clear();
+  consensusOverrides.clear();
   tracks.clear();
   isAutoReference = false;
   snpColumns.clear();
@@ -2586,6 +2613,7 @@ void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
   MasterAlignment master = buildMaster(out.reference, out.tracks);
   referenceSeq = master.masterRef;
   isAutoReference = out.autoReference;
+  consensusOverrides.clear();   // колонки нового выравнивания другие — прежние правки к ним не относятся
 
   // Результат k-го рида задания относится к треку с uid jobTrackUids[k], а не к tracks[k]:
   // за время задания треки могли быть пересортированы.
@@ -3252,10 +3280,14 @@ bool ContigWidget::handleKey(QKeyEvent *event) {
   }
 
   if (selTrack == SEL_CONSENSUS) {
+    // Правка хранится отдельно и накладывается после каждого пересчёта консенсуса. Удаление
+    // колонки консенсуса сдвинуло бы его относительно ридов, поэтому Delete на гэпе ничего не делает.
     if (isEditLetter) {
-      pushUndoState(); if (col < consensusSeq.length()) consensusSeq[col] = text[0]; else consensusSeq.append(text[0]); update();
+      if (col < consensusSeq.length()) { pushUndoState(); consensusOverrides[col] = text[0]; calculateConsensusAndSNPs(); update(); }
     } else if (isDelete) {
-      if (col < consensusSeq.length()) { pushUndoState(); if (consensusSeq[col] != '-') consensusSeq[col] = '-'; else consensusSeq.remove(col, 1); update(); }
+      if (col < consensusSeq.length() && consensusSeq[col] != '-') {
+        pushUndoState(); consensusOverrides[col] = QLatin1Char('-'); calculateConsensusAndSNPs(); update();
+      }
     } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); }
     else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); }
     else return false;

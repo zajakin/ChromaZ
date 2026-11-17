@@ -81,6 +81,7 @@ struct WidgetState {
   bool isAutoReference = false;
   AlignmentAlgorithm currentAlgorithm = AlignmentAlgorithm::OverlapCAP3;
   double minIdentityThreshold = 45.0;
+  std::map<int, QChar> consensusOverrides;
   qint64 bytes = 0;             // оценка занимаемой памяти (для лимита стека отмены)
 };
 
@@ -278,6 +279,9 @@ private:
   
   QString referenceSeq;
   QString consensusSeq;
+  // Ручные правки консенсуса (колонка → символ): накладываются после каждого пересчёта;
+  // сбрасываются новым выравниванием, так как колонки меняются.
+  std::map<int, QChar> consensusOverrides;
   std::vector<int> snpColumns;
   int currentSnpIdx = -1;
   
