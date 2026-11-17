@@ -112,8 +112,9 @@ Ab1Data Ab1Parser::parseScf(const QString &filePath) {
   const qint64 numBases   = u32(12);
   const qint64 basesOff   = u32(24);
   const QByteArray ver    = buf.mid(36, 4);
-  const int sampleSize    = (int)u32(40);
+  int sampleSize          = (int)u32(40);
   const bool isV3         = std::atof(ver.constData()) >= 3.0;
+  if (sampleSize == 0) sampleSize = 1;   // в старых файлах (SCF 2.0) поле не заполнено: 1 байт на отсчёт
 
   if (sampleSize != 1 && sampleSize != 2) { data.errorMessage = "Unsupported SCF sample size"; return data; }
   if (numSamples <= 0 || numSamples > 50000000 || numBases < 0 || numBases > 10000000) {

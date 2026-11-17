@@ -26,9 +26,12 @@ struct ScfSample {
   }
 };
 
-QByteArray buildScf(bool v3, const ScfSample &s) {
+// sampleSizeField — значение поля sample_size в заголовке (0 — как в старых файлах SCF 2.0,
+// где поле не заполнено и отсчёты однобайтовые).
+QByteArray buildScf(bool v3, const ScfSample &s, int sampleSizeField = 2) {
   const int S = 40, B = s.bases.length();
-  const quint32 samplesOff = 128, samplesBytes = S * 4 * 2;
+  const int bytesPerSample = (sampleSizeField == 2) ? 2 : 1;
+  const quint32 samplesOff = 128, samplesBytes = S * 4 * bytesPerSample;
   const quint32 basesOff = samplesOff + samplesBytes;
   const quint32 basesBytes = B * 12;   // v2 и v3 занимают одинаковый объём
   QByteArray b;
@@ -36,7 +39,7 @@ QByteArray buildScf(bool v3, const ScfSample &s) {
   put32(b, 0); put32(b, 0); put32(b, basesOff);
   put32(b, 0); put32(b, basesOff + basesBytes);
   b.append(v3 ? "3.00" : "2.00");
-  put32(b, 2);                       // sample_size
+  put32(b, sampleSizeField);         // sample_size
   while (b.size() < 128) b.append(char(0));
 
   if (v3) {
@@ -54,7 +57,10 @@ QByteArray buildScf(bool v3, const ScfSample &s) {
     for (int i = 0; i < 3 * B; ++i) b.append(char(0));
   } else {
     for (int i = 0; i < S; ++i)
-      for (int ch = 0; ch < 4; ++ch) put16(b, s.trace[ch][i]);
+      for (int ch = 0; ch < 4; ++ch) {
+        if (bytesPerSample == 2) put16(b, s.trace[ch][i]);
+        else b.append(char(s.trace[ch][i]));
+      }
     for (int i = 0; i < B; ++i) {
       put32(b, s.peaks[i]);
       for (int ch = 0; ch < 4; ++ch) b.append(char("ACGT"[ch] == s.bases[i].toLatin1() ? s.prob[i] : 3));
@@ -173,6 +179,16 @@ class TestChromaZ : public QObject {
     QCOMPARE(d.basePositions, s.peaks);
     QCOMPARE(d.qualityScores, s.prob);
     QCOMPARE(d.traceG, s.trace[2]);
+  }
+
+  void testScfV2ZeroSampleSize() {
+    QTemporaryDir dir; QVERIFY(dir.isValid());
+    ScfSample s;
+    Ab1Data d = Ab1Parser::parse(writeTemp(dir, "t20.scf", buildScf(false, s, 0)));
+    QVERIFY2(d.isValid, qPrintable(d.errorMessage));
+    QCOMPARE(d.sequence, QStringLiteral("ACGT"));
+    QCOMPARE(d.traceA, s.trace[0]);
+    QCOMPARE(d.traceT, s.trace[3]);
   }
 
   void testScfTruncatedIsRejected() {
