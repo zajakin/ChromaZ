@@ -3,6 +3,7 @@
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
+#include "../consensus.h"
 #include "../msa.h"
 #include "../tmcalc.h"
 #include "../gelmath.h"
@@ -299,6 +300,44 @@ class TestChromaZ : public QObject {
     for (int i = 0; i < 4; ++i) { AlignJobTrackIn t; t.rawSeq = randomDna(i + 1, 400); in.tracks.push_back(t); }
     std::atomic<bool> cancel{true};
     QVERIFY(runAlignJob(in, cancel).cancelled);
+  }
+
+  // ---------- консенсус с учётом гэпов ----------
+  void testConsensusSingleInsertionBecomesGap() {
+    // вставка одного рида из трёх в консенсус не попадает
+    ConsensusResult r = buildConsensus({"ACG-TAC", "ACG-TAC", "ACGATAC"}, 7, false);
+    QCOMPARE(r.consensus, QStringLiteral("ACG-TAC"));
+    QVERIFY(r.snpColumns.empty());
+  }
+
+  void testConsensusTieKeepsLetter() {
+    ConsensusResult r = buildConsensus({"ACG-TAC", "ACGATAC"}, 7, false);
+    QCOMPARE(r.consensus, QStringLiteral("ACGATAC"));
+  }
+
+  void testConsensusMarginsDoNotVote() {
+    // гэпы слева от начала рида — не голоса за гэп
+    ConsensusResult r = buildConsensus({"ACGTACGT", "----ACGT", "----ACGT"}, 10, false);
+    QCOMPARE(r.consensus, QStringLiteral("ACGTACGT--"));
+  }
+
+  void testConsensusDeletedBaseVotesAsGap() {
+    ConsensusResult r = buildConsensus({"AC GT", "AC GT", "ACAGT"}, 5, false);
+    QCOMPARE(r.consensus, QStringLiteral("AC-GT"));
+  }
+
+  void testConsensusIupacAndSnps() {
+    const std::vector<QString> rows = {"ACGTA", "ACGCA", "ACGTG", "ACGCG"};
+    ConsensusResult plain = buildConsensus(rows, 5, false);
+    QCOMPARE(plain.consensus, QStringLiteral("ACGNN"));
+    ConsensusResult iupac = buildConsensus(rows, 5, true);
+    QCOMPARE(iupac.consensus, QStringLiteral("ACGYR"));
+    QCOMPARE(iupac.snpColumns, (std::vector<int>{3, 4}));
+    // большинство A против одной G: буква A, колонка — SNP; N не считается отличием
+    ConsensusResult maj = buildConsensus({"A", "A", "G", "N"}, 1, false);
+    QCOMPARE(maj.consensus, QStringLiteral("A"));
+    QCOMPARE(maj.snpColumns, (std::vector<int>{0}));
+    QVERIFY(buildConsensus({"A", "N"}, 1, false).snpColumns.empty());
   }
 
   // ---------- прогрессивное MSA ----------

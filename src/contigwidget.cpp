@@ -57,6 +57,7 @@
 #include <QFormLayout>
 #include "alignjob.h"
 #include "alignworker.h"
+#include "consensus.h"
 #include "tmcalc.h"
 #include "virtualgel.h"
 #include <map>
@@ -2021,50 +2022,16 @@ void ContigWidget::findSequence(const QString &query, bool forward) {
 }
 
 void ContigWidget::calculateConsensusAndSNPs() {
-  consensusSeq.clear(); snpColumns.clear(); currentSnpIdx = -1;
-  int maxCols = getMaxCols();
-  
-  for (int col = 0; col < maxCols; ++col) {
-    int countA = 0, countC = 0, countG = 0, countT = 0, active = 0;
-    std::map<QChar, int> baseFreq;
-    
-    for (const auto &tr : tracks) {
-      if (!tr.inContig) continue;
-      const QString &read = tr.alignment.alignedRead.isEmpty() ? tr.originalData.sequence : tr.alignment.alignedRead;
-      if (col < read.length()) {
-        QChar b = read[col].toUpper();
-        if (b != '-' && b != 'N' && b != ' ' && b.isLetter()) {
-          active++;
-          if (b == 'A') countA++; else if (b == 'C') countC++; else if (b == 'G') countG++; else if (b == 'T') countT++;
-          baseFreq[b]++;
-        }
-      }
-    }
-    
-    if (active == 0) { consensusSeq += '-'; continue; }
-    
-    int maxCount = std::max({countA, countC, countG, countT});
-    int topCount = (countA == maxCount) + (countC == maxCount) + (countG == maxCount) + (countT == maxCount);
-    
-    if (!useIupacConsensus) {
-      if (topCount == 1) {
-        if (countA == maxCount) consensusSeq += 'A'; else if (countC == maxCount) consensusSeq += 'C'; else if (countG == maxCount) consensusSeq += 'G'; else if (countT == maxCount) consensusSeq += 'T';
-      } else { consensusSeq += 'N'; }
-    } else {
-      if (topCount == 1) {
-        if (countA == maxCount) consensusSeq += 'A'; else if (countC == maxCount) consensusSeq += 'C'; else if (countG == maxCount) consensusSeq += 'G'; else if (countT == maxCount) consensusSeq += 'T';
-      } else {
-        if (countA > 0 && countG > 0 && countC == 0 && countT == 0) consensusSeq += 'R';
-        else if (countC > 0 && countT > 0 && countA == 0 && countG == 0) consensusSeq += 'Y';
-        else if (countG > 0 && countC > 0 && countA == 0 && countT == 0) consensusSeq += 'S';
-        else if (countA > 0 && countT > 0 && countC == 0 && countG == 0) consensusSeq += 'W';
-        else if (countG > 0 && countT > 0 && countA == 0 && countC == 0) consensusSeq += 'K';
-        else if (countA > 0 && countC > 0 && countG == 0 && countT == 0) consensusSeq += 'M';
-        else consensusSeq += 'N';
-      }
-    }
-    if (active >= 2 && baseFreq.size() > 1) snpColumns.push_back(col);
-  }
+  // Голосуют только выровненные риды контига: невыровненный рид лежит с колонки 0 и
+  // испортил бы консенсус «сырой» последовательностью.
+  std::vector<QString> rows;
+  rows.reserve(tracks.size());
+  for (const auto &tr : tracks)
+    if (tr.inContig && !tr.alignment.alignedRead.isEmpty()) rows.push_back(tr.alignment.alignedRead);
+  ConsensusResult r = buildConsensus(rows, getMaxCols(), useIupacConsensus);
+  consensusSeq = std::move(r.consensus);
+  snpColumns = std::move(r.snpColumns);
+  currentSnpIdx = -1;
   computeColumnStats();
 }
 

@@ -88,6 +88,8 @@ add_executable(ChromaZ WIN32
     alignjob.cpp
     alignjob.h
     alignworker.h
+    consensus.cpp
+    consensus.h
     msa.cpp
     msa.h
     tmcalc.cpp
@@ -125,6 +127,8 @@ add_executable(ChromaZTests
     alignmentengine.h
     alignjob.cpp
     alignjob.h
+    consensus.cpp
+    consensus.h
     msa.cpp
     msa.h
     tmcalc.cpp
