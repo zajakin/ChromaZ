@@ -13,10 +13,12 @@
 #include <QtTextToSpeech/QTextToSpeech>
 #include <QtTextToSpeech/QVoice>
 #include <QPagedPaintDevice>
+#include <QRegion>
 #include "ab1parser.h"
 #include "alignmentengine.h"
 
 class AlignWorker;
+class QScrollArea;
 struct AlignJobOutput;
 
 // Статистика по колонкам выравнивания (для миникарты и панели покрытия).
@@ -201,7 +203,8 @@ public slots:
   void exportConsensusGenBankPrompt();
   
   void showPrintExportDialog();
-  void renderAlignmentToDevice(QPagedPaintDevice *device, const PrintExportOptions &opt);
+  // false — устройство не удалось открыть для рисования (например, PDF-файл недоступен для записи)
+  bool renderAlignmentToDevice(QPagedPaintDevice *device, const PrintExportOptions &opt);
   
   void jumpNextSNP();
   void jumpPrevSNP();
@@ -231,6 +234,11 @@ private:
   void updateLayoutGeometry();
   void calculateConsensusAndSNPs();
   int getScrollX() const;
+  QScrollArea *enclosingScrollArea() const;
+  double visibleCenterX() const;
+  void setScaleXAnchored(double newScale, double anchorX);
+  void renderForExport(QPaintDevice *target, const QRegion &source, int panelX);
+  bool exportPdfReportWith(const PrintExportOptions &opt);
   int getColFromX(int x) const;
   int getTrackFromY(int y) const;
   int getMaxCols() const;
@@ -297,7 +305,10 @@ private:
   bool dragUndoPushed = false;  // снимок для отмены уже сделан в текущем перетаскивании
   
   int hoverCol = -1;
-  
+  int scrollXOverride = -1;     // >= 0 — положение закреплённой панели при экспорте (вместо прокрутки)
+  int wheelAccum = 0;           // накопленная дельта колеса: шаг масштаба на каждые 120 единиц
+  bool wheelAccumCtrl = false;
+
   double scaleX = 14.0;
   double scaleY = 0.05;
   int trackHeight = 120;

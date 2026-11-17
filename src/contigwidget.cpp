@@ -56,6 +56,8 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QSet>
+#include <QDir>
+#include <QStandardPaths>
 #include "alignjob.h"
 #include "alignworker.h"
 #include "consensus.h"
@@ -680,6 +682,7 @@ int ContigWidget::calculateHeaderHeight() const {
 }
 
 int ContigWidget::getScrollX() const {
+  if (scrollXOverride >= 0) return scrollXOverride;   // экспорт: панель имён — у левого края картинки
   const QWidget *w = this;
   while (w) {
     const QScrollArea *sa = qobject_cast<const QScrollArea*>(w);
@@ -687,6 +690,34 @@ int ContigWidget::getScrollX() const {
     w = w->parentWidget();
   }
   return 0;
+}
+
+QScrollArea *ContigWidget::enclosingScrollArea() const {
+  for (QWidget *w = parentWidget(); w; w = w->parentWidget())
+    if (auto *sa = qobject_cast<QScrollArea *>(w)) return sa;
+  return nullptr;
+}
+
+// Центр видимой области данных (справа от закреплённой панели имён), в координатах виджета.
+double ContigWidget::visibleCenterX() const {
+  const QScrollArea *sa = enclosingScrollArea();
+  const int viewportW = (sa && sa->viewport()) ? sa->viewport()->width() : width();
+  return getScrollX() + (leftMarginWidth + viewportW) / 2.0;
+}
+
+// Меняет масштаб по X так, чтобы колонка под anchorX (координата виджета) осталась на том же месте экрана.
+void ContigWidget::setScaleXAnchored(double newScale, double anchorX) {
+  newScale = std::clamp(newScale, 2.0, 100.0);
+  if (newScale == scaleX) return;
+  QScrollArea *sa = enclosingScrollArea();
+  QScrollBar *hb = sa ? sa->horizontalScrollBar() : nullptr;
+  const int scrollX = hb ? hb->value() : 0;
+  const double col = (anchorX - leftMarginWidth) / scaleX;   // дробная колонка под точкой привязки
+  const double screenX = anchorX - scrollX;
+  scaleX = newScale;
+  updateLayoutGeometry();     // resize() сразу обновляет диапазон полосы прокрутки
+  update();
+  if (hb) hb->setValue(qRound(leftMarginWidth + col * scaleX - screenX));
 }
 
 int ContigWidget::getNumInContig() const {
@@ -1148,8 +1179,12 @@ void ContigWidget::showPrintExportDialog() {
   rbPdf->setChecked(true);
   destLayout->addWidget(rbPdf);
   
+  // Путь по умолчанию — в «Документах»: относительный путь на Windows указывал бы в каталог
+  // установки, куда нет записи.
+  QString docsDir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+  if (docsDir.isEmpty()) docsDir = QDir::homePath();
   QHBoxLayout *pdfPathLayout = new QHBoxLayout();
-  QLineEdit *txtPdfPath = new QLineEdit("ChromaZ_Alignment.pdf");
+  QLineEdit *txtPdfPath = new QLineEdit(QDir::toNativeSeparators(QDir(docsDir).filePath("ChromaZ_Alignment.pdf")));
   QPushButton *btnBrowse = new QPushButton("Browse...");
   pdfPathLayout->addWidget(txtPdfPath);
   pdfPathLayout->addWidget(btnBrowse);
@@ -1238,28 +1273,49 @@ void ContigWidget::showPrintExportDialog() {
   
   if (rbPdf->isChecked()) {
     opt.outputType = PrintExportOptions::PdfFile;
-    opt.pdfPath = txtPdfPath->text();
-    QPdfWriter writer(opt.pdfPath);
-    writer.setPageSize(QPageSize(QPageSize::A4));
-    writer.setPageOrientation(QPageLayout::Portrait);
-    writer.setResolution(300);
-    renderAlignmentToDevice(&writer, opt);
-    QMessageBox::information(this, "Export Completed", "PDF report successfully generated:\n" + opt.pdfPath);
+    opt.pdfPath = QDir::fromNativeSeparators(txtPdfPath->text().trimmed());
+    if (opt.pdfPath.isEmpty()) {
+      QMessageBox::warning(this, "Export PDF Report", "Enter a file name for the PDF report.");
+      return;
+    }
+    if (QFileInfo(opt.pdfPath).isRelative()) opt.pdfPath = QDir(docsDir).filePath(opt.pdfPath);
+    if (!exportPdfReportWith(opt)) {
+      QMessageBox::warning(this, "Export PDF Report",
+                           "The PDF report could not be written to:\n" + QDir::toNativeSeparators(opt.pdfPath) +
+                           "\nCheck that the folder exists and is writable, and that the file is not open in another program.");
+      return;
+    }
+    QMessageBox::information(this, "Export Completed", "PDF report successfully generated:\n" + QDir::toNativeSeparators(opt.pdfPath));
   } else {
     opt.outputType = PrintExportOptions::SystemPrinter;
     QPrinter printer(QPrinter::HighResolution);
     QPrintDialog pDialog(&printer, this);
-    if (pDialog.exec() == QDialog::Accepted) {
-      renderAlignmentToDevice(&printer, opt);
+    if (pDialog.exec() == QDialog::Accepted && !renderAlignmentToDevice(&printer, opt)) {
+      QMessageBox::warning(this, "Print", "The report could not be sent to the printer.");
     }
   }
 }
 
-void ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const PrintExportOptions &opt) {
+// Пишет PDF-отчёт; true — файл создан и не пуст.
+bool ContigWidget::exportPdfReportWith(const PrintExportOptions &opt) {
+  QFile::remove(opt.pdfPath);   // иначе проверка размера увидела бы прежний файл
+  bool painted = false;
+  {
+    QPdfWriter writer(opt.pdfPath);
+    writer.setPageSize(QPageSize(QPageSize::A4));
+    writer.setPageOrientation(QPageLayout::Portrait);
+    writer.setResolution(300);
+    painted = renderAlignmentToDevice(&writer, opt);
+  }                             // файл дописывается при уничтожении QPdfWriter
+  return painted && QFileInfo(opt.pdfPath).size() > 0;
+}
+
+bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const PrintExportOptions &opt) {
   int maxCols = getMaxCols();
-  if (maxCols == 0) return;
-  
+  if (maxCols == 0) return false;
+
   QPainter painter(device);
+  if (!painter.isActive()) return false;
   painter.setRenderHint(QPainter::Antialiasing);
   
   int dpi = device->logicalDpiX();
@@ -1542,9 +1598,10 @@ void ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
       
       currentY += int(8 * s);
     }
-    
+
     currentY += int(15 * s);
   }
+  return true;
 }
 
 void ContigWidget::applyTrimToTrack(AlignedTrack &tr, int trimLeftCount, int trimRightCount) {
@@ -2036,21 +2093,48 @@ bool ContigWidget::loadProject(const QString &filePath) {
 }
 
 void ContigWidget::findSequence(const QString &query, bool forward) {
-  QString qClean = query.trimmed().toUpper();
+  QString qClean = query.toUpper();
+  static const QRegularExpression spacesAndGaps(QStringLiteral("[\\s\\-]"));
+  qClean.remove(spacesAndGaps);
   if (qClean.isEmpty()) {
     searchMatches.clear(); currentMatchIdx = -1; lastSearchQuery.clear(); selTrack = SEL_NONE; update(); return;
   }
   if (qClean != lastSearchQuery || searchMatches.empty()) {
     lastSearchQuery = qClean; searchMatches.clear(); currentMatchIdx = -1;
-    int qLen = qClean.length(), pos = 0;
-    const QString refU = referenceSeq.toUpper(), consU = consensusSeq.toUpper();
-    while ((pos = refU.indexOf(qClean, pos)) != -1) { searchMatches.push_back({SEL_REF, pos, qLen}); pos++; }
-    pos = 0;
-    while ((pos = consU.indexOf(qClean, pos)) != -1) { searchMatches.push_back({SEL_CONSENSUS, pos, qLen}); pos++; }
+    // Ищем и запрос, и его обратный комплемент (если он другой).
+    QStringList patterns{qClean};
+    const QString rc = Ab1Parser::reverseComplement(qClean);
+    if (rc != qClean) patterns << rc;
+    // Поиск по строке без гэпов с картой «индекс основания → колонка»: запрос, пересекающий
+    // колонку-гэп (вставку в другом риде), тоже находится. Совпадение — от колонки первого
+    // до колонки последнего основания.
+    auto searchRow = [&](int trackId, const QString &row) {
+      QString ungapped;
+      std::vector<int> colOf;
+      ungapped.reserve(row.size());
+      colOf.reserve(static_cast<size_t>(row.size()));
+      for (int c = 0; c < row.size(); ++c) {
+        const QChar ch = row[c];
+        if (ch == QLatin1Char('-') || ch == QLatin1Char(' ')) continue;
+        ungapped += ch.toUpper();
+        colOf.push_back(c);
+      }
+      std::vector<SearchMatch> found;
+      for (const QString &p : patterns) {
+        for (int pos = ungapped.indexOf(p); pos != -1; pos = ungapped.indexOf(p, pos + 1)) {
+          const int c0 = colOf[static_cast<size_t>(pos)];
+          const int c1 = colOf[static_cast<size_t>(pos + p.size() - 1)];
+          found.push_back({trackId, c0, c1 - c0 + 1});
+        }
+      }
+      std::stable_sort(found.begin(), found.end(), [](const SearchMatch &a, const SearchMatch &b) { return a.startCol < b.startCol; });
+      searchMatches.insert(searchMatches.end(), found.begin(), found.end());
+    };
+    searchRow(SEL_REF, referenceSeq);
+    searchRow(SEL_CONSENSUS, consensusSeq);
     for (size_t t = 0; t < tracks.size(); ++t) {
       const QString &read = tracks[t].alignment.alignedRead.isEmpty() ? tracks[t].originalData.sequence : tracks[t].alignment.alignedRead;
-      pos = 0; const QString readU = read.toUpper();
-      while ((pos = readU.indexOf(qClean, pos)) != -1) { searchMatches.push_back({(int)t, pos, qLen}); pos++; }
+      searchRow(static_cast<int>(t), read);
     }
   }
   if (searchMatches.empty()) { currentMatchIdx = -1; selTrack = SEL_NONE; update(); return; }
@@ -2069,7 +2153,7 @@ void ContigWidget::findSequence(const QString &query, bool forward) {
       if (sa->verticalScrollBar()) {
         int targetY = 0;
         if (match.trackId == SEL_REF) targetY = 10;
-        else if (match.trackId == SEL_CONSENSUS) targetY = 80;
+        else if (match.trackId == SEL_CONSENSUS) targetY = 30 + (showOrfA ? 85 : 0) + 10;
         else if (match.trackId >= 0 && match.trackId < (int)tracks.size()) targetY = getTrackY(match.trackId);
         sa->verticalScrollBar()->setValue(targetY - sa->viewport()->height() / 2);
       }
@@ -2139,11 +2223,25 @@ bool ContigWidget::exportConsensusFasta(const QString &filePath) {
   return file.commit();
 }
 
+// Рендер для экспорта: закреплённая панель имён рисуется в точке panelX виджета (у левого края
+// картинки, а не там, где она сейчас на экране), без линии наведения мыши.
+void ContigWidget::renderForExport(QPaintDevice *target, const QRegion &source, int panelX) {
+  const int savedHover = hoverCol;
+  hoverCol = -1;
+  scrollXOverride = panelX;
+  render(target, QPoint(), source);
+  scrollXOverride = -1;
+  hoverCol = savedHover;
+}
+
 bool ContigWidget::exportViewImage(const QString &filePath) {
+  // QPainter не рисует на изображениях больше 32767 пикселей по стороне: такой экспорт был бы
+  // молча обрезан (вызывающий код предложит уменьшить масштаб).
+  if (width() > 32767 || height() > 32767) return false;
   QImage img(size(), QImage::Format_ARGB32);
-  if (img.isNull()) return false;       // слишком большое изображение (подробности покажет вызывающий код)
+  if (img.isNull()) return false;
   img.fill(Qt::white);
-  { QPainter p(&img); render(&p); }
+  renderForExport(&img, QRegion(), 0);
   return img.save(filePath);
 }
 
@@ -2204,6 +2302,7 @@ void ContigWidget::clearAll() {
   searchMatches.clear();
   currentMatchIdx = -1;
   lastSearchQuery.clear();
+  computeColumnStats();         // миникарта и строка статистики не должны показывать старое покрытие
   updateLayoutGeometry();
   update();
 }
@@ -2454,15 +2553,7 @@ bool ContigWidget::exportPdfReport(const QString &path, int basesPerLine) {
   opt.basesPerLine = std::clamp(basesPerLine, 10, 200);
   opt.includeOrfA = showOrfA;
   opt.includeOrfB = showOrfB;
-  QFile::remove(path);
-  {
-    QPdfWriter writer(path);
-    writer.setPageSize(QPageSize(QPageSize::A4));
-    writer.setPageOrientation(QPageLayout::Portrait);
-    writer.setResolution(300);
-    renderAlignmentToDevice(&writer, opt);
-  }
-  return QFileInfo(path).size() > 0;
+  return exportPdfReportWith(opt);
 }
 
 std::vector<int> ContigWidget::cutPositions(const RestEnzyme &enz, const QString &seq) const {
@@ -2571,8 +2662,8 @@ int ContigWidget::getMaxCols() const {
   return std::max(maxC, 50);
 }
 
-void ContigWidget::zoomInX() { scaleX = std::min(100.0, scaleX * 1.2); updateLayoutGeometry(); update(); }
-void ContigWidget::zoomOutX() { scaleX = std::max(2.0, scaleX / 1.2); updateLayoutGeometry(); update(); }
+void ContigWidget::zoomInX() { setScaleXAnchored(scaleX * 1.2, visibleCenterX()); }
+void ContigWidget::zoomOutX() { setScaleXAnchored(scaleX / 1.2, visibleCenterX()); }
 void ContigWidget::zoomInY() { scaleY = std::min(10.0, scaleY * 1.2); updateLayoutGeometry(); update(); }
 void ContigWidget::zoomOutY() { scaleY = std::max(0.001, scaleY / 1.2); updateLayoutGeometry(); update(); }
 void ContigWidget::increaseTrackHeight() { trackHeight = std::min(1000, trackHeight + 15); updateLayoutGeometry(); update(); }
@@ -3061,31 +3152,48 @@ void ContigWidget::copySelectedToClipboard() {
 void ContigWidget::copySelectionAsImageToClipboard() {
   if (selStartCol < 0 || selEndCol < 0) return;
   
-  int minC = std::min(selStartCol, selEndCol);
-  int maxC = std::max(selStartCol, selEndCol);
-  int numCols = maxC - minC + 1;
-  
-  int imgWidth = numCols * scaleX + leftMarginWidth;
-  int imgHeight = getTrackY(tracks.size()) + 20;
-  
+  const int minC = std::min(selStartCol, selEndCol);
+  const int maxC = std::max(selStartCol, selEndCol);
+  const int numCols = maxC - minC + 1;
+
+  // Колонка minC окажется сразу справа от панели имён: панель рисуется в точке minC·scaleX.
+  const int panelX = static_cast<int>(minC * scaleX);
+  const int imgWidth = static_cast<int>(numCols * scaleX) + leftMarginWidth;
+  const int imgHeight = getTrackY(tracks.size()) + 20;
+  if (imgWidth > 32767 || imgHeight > 32767) {
+    QMessageBox::warning(this, "Copy Selection as Image",
+                         "The selection is too large to copy as an image at this zoom level.\n"
+                         "Zoom out or select fewer columns and try again.");
+    return;
+  }
+
   QImage image(imgWidth, imgHeight, QImage::Format_ARGB32);
   if (image.isNull()) return;
   image.fill(Qt::white);
-  
-  QPainter imgPainter(&image);
-  imgPainter.setRenderHint(QPainter::Antialiasing);
-  imgPainter.translate(-minC * scaleX, 0);
-  
-  render(&imgPainter);
+  renderForExport(&image, QRegion(panelX, 0, imgWidth, imgHeight), panelX);
   QGuiApplication::clipboard()->setImage(image);
 }
 
 void ContigWidget::wheelEvent(QWheelEvent *event) {
-  if (event->modifiers() & Qt::ControlModifier) {
-    if (event->angleDelta().y() > 0) zoomInY(); else zoomOutY();
-  } else {
-    if (event->angleDelta().y() > 0) zoomInX(); else zoomOutX();
+  const QPoint d = event->angleDelta();
+  // Горизонтальная прокрутка (наклон колеса, жест тачпада) — не масштаб: её выполнит QScrollArea.
+  if (d.y() == 0 || std::abs(d.x()) > std::abs(d.y())) { event->ignore(); return; }
+  const bool ctrl = event->modifiers() & Qt::ControlModifier;
+  if (ctrl != wheelAccumCtrl) { wheelAccum = 0; wheelAccumCtrl = ctrl; }
+  // Один шаг масштаба на каждые 120 единиц (щелчок колеса); тачпад присылает много мелких дельт.
+  wheelAccum += d.y();
+  const int steps = wheelAccum / 120;
+  wheelAccum -= steps * 120;
+  event->accept();
+  if (steps == 0) return;
+  if (ctrl) {
+    for (int i = 0; i < std::abs(steps); ++i) { if (steps > 0) zoomInY(); else zoomOutY(); }
+    return;
   }
+  // Привязка к колонке под курсором (над панелью имён — к центру видимой области).
+  const double x = event->position().x();
+  const double anchor = (x < getScrollX() + leftMarginWidth) ? visibleCenterX() : x;
+  setScaleXAnchored(scaleX * std::pow(1.2, steps), anchor);
 }
 
 void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
