@@ -327,6 +327,7 @@ private:
   double scaleX = 14.0;
   double scaleY = 0.05;
   int trackHeight = 120;
+  bool manualTrackHeight = false;   // высота задана вручную или из проекта: fitToWindowHeight её не меняет
   
   int selTrack = SEL_NONE;      
   int selStartCol = -1;   

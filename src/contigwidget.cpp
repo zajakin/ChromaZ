@@ -2250,6 +2250,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   scaleX = std::clamp(savedScaleX, 2.0, 100.0);
   scaleY = std::clamp(savedScaleY, 0.001, 10.0);
   trackHeight = std::clamp(savedTrackHeight, 60, 1000);
+  manualTrackHeight = true;     // высота из проекта сохраняется при перевыравнивании
   leftMarginWidth = std::clamp(savedLeftMarginWidth, 80, 800);
   tracks = std::move(newTracks);
   for (auto &tr : tracks) tr.uid = nextTrackUid++;
@@ -2442,7 +2443,7 @@ bool ContigWidget::exportViewImage(const QString &filePath) {
 }
 
 void ContigWidget::fitToWindowHeight(int viewportHeight) {
-  if (tracks.empty()) return;
+  if (tracks.empty() || manualTrackHeight) return;   // высоту, заданную вручную, не трогаем
   if (viewportHeight <= 0) {
     const QWidget *w = this;
     while (w) {
@@ -2864,9 +2865,14 @@ void ContigWidget::zoomInX() { setScaleXAnchored(scaleX * 1.2, visibleCenterX())
 void ContigWidget::zoomOutX() { setScaleXAnchored(scaleX / 1.2, visibleCenterX()); }
 void ContigWidget::zoomInY() { scaleY = std::min(10.0, scaleY * 1.2); updateLayoutGeometry(); update(); }
 void ContigWidget::zoomOutY() { scaleY = std::max(0.001, scaleY / 1.2); updateLayoutGeometry(); update(); }
-void ContigWidget::increaseTrackHeight() { trackHeight = std::min(1000, trackHeight + 15); updateLayoutGeometry(); update(); }
-void ContigWidget::decreaseTrackHeight() { trackHeight = std::max(60, trackHeight - 15); updateLayoutGeometry(); update(); }
-void ContigWidget::resetZoom() { scaleX = 14.0; scaleY = 0.05; trackHeight = 120; updateLayoutGeometry(); update(); }
+void ContigWidget::increaseTrackHeight() { manualTrackHeight = true; trackHeight = std::min(1000, trackHeight + 15); updateLayoutGeometry(); update(); }
+void ContigWidget::decreaseTrackHeight() { manualTrackHeight = true; trackHeight = std::max(60, trackHeight - 15); updateLayoutGeometry(); update(); }
+void ContigWidget::resetZoom() {
+  scaleX = 14.0; scaleY = 0.05; trackHeight = 120;
+  manualTrackHeight = false;    // снова подбирать высоту треков под окно
+  fitToWindowHeight();
+  updateLayoutGeometry(); update();
+}
 
 void ContigWidget::paintEvent(QPaintEvent *event) {
   QPainter painter(this);
