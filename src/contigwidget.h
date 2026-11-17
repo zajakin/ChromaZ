@@ -265,7 +265,9 @@ private:
   int findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches);
   void loadRestrictionEnzymes();
   bool matchIupac(QChar seqChar, QChar motifChar) const;
-  QString getSelectedSequence() const;
+  QString getSelectedSequence() const;   // без гэпов; для строки ORF — белок от N- к C-концу
+  bool isOrfSelection() const;
+  bool isReverseOrfSelection() const;
   std::vector<int> cutPositions(const RestEnzyme &enz, const QString &ungappedSeq) const;
   void computeColumnStats();
   void markModified();

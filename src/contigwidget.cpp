@@ -667,7 +667,19 @@ QString ContigWidget::getSelectedSequence() const {
   }
 
   seq.remove('-').remove(' ');
+  // Обратные рамки транслируются с обратной цепи: слева направо в строке идёт C→N.
+  if (isReverseOrfSelection()) std::reverse(seq.begin(), seq.end());
   return seq;
+}
+
+// Выделение в строке трансляции (ORF A или ORF B): последовательность — белковая.
+bool ContigWidget::isOrfSelection() const {
+  return selTrack <= SEL_ORF1 && selTrack >= SEL_ORF_BREV3;
+}
+
+bool ContigWidget::isReverseOrfSelection() const {
+  return (selTrack <= SEL_ORF_REV1 && selTrack >= SEL_ORF_REV3) ||
+         (selTrack <= SEL_ORF_BREV1 && selTrack >= SEL_ORF_BREV3);
 }
 
 namespace {
@@ -1063,7 +1075,7 @@ void ContigWidget::openInNcbiBlast() {
   if (seq.isEmpty()) return;
   QUrl url("https://blast.ncbi.nlm.nih.gov/Blast.cgi");
   QUrlQuery query;
-  query.addQueryItem("PROGRAM", "blastn");
+  query.addQueryItem("PROGRAM", isOrfSelection() ? "blastp" : "blastn");   // в строке ORF — белок
   query.addQueryItem("PAGE_TYPE", "BlastSearch");
   query.addQueryItem("QUERY", seq);
   url.setQuery(query);
@@ -1073,13 +1085,16 @@ void ContigWidget::openInNcbiBlast() {
 void ContigWidget::showSequenceProperties() {
   QString seq = getSelectedSequence();
   if (seq.isEmpty()) return;
-  
+  // Выделение в строке ORF — уже белок: нуклеотидная вкладка (GC, Tm) к нему неприменима.
+  const bool proteinOnly = isOrfSelection();
+
   QDialog dialog(this);
   dialog.setWindowTitle("Sequence & Protein Properties");
   dialog.resize(800, 650);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
   QTabWidget *tabs = new QTabWidget();
-  
+
+  if (!proteinOnly) {
   QWidget *nucTab = new QWidget();
   QVBoxLayout *nl = new QVBoxLayout(nucTab);
   int gcCount = seq.count('G', Qt::CaseInsensitive) + seq.count('C', Qt::CaseInsensitive);
@@ -1198,13 +1213,19 @@ void ContigWidget::showSequenceProperties() {
               saNuc->setWidget(gcGraph);
               nl->addWidget(saNuc);
               tabs->addTab(nucTab, "🧬 Nucleotide Properties");
-              
+  }
+
               QWidget *protTab = new QWidget();
               QVBoxLayout *pl = new QVBoxLayout(protTab);
               QString aaSeq;
-              for (int i = 0; i + 2 < seq.length(); i += 3) {
-                QChar aa = translateCodon(seq.mid(i, 3), translationTable);
-                if (aa != ' ' && aa != '*') aaSeq += aa;
+              if (proteinOnly) {
+                aaSeq = seq;
+                aaSeq.remove('*');
+              } else {
+                for (int i = 0; i + 2 < seq.length(); i += 3) {
+                  QChar aa = translateCodon(seq.mid(i, 3), translationTable);
+                  if (aa != ' ' && aa != '*') aaSeq += aa;
+                }
               }
               
               double totalMW = aaSeq.isEmpty() ? 0.0 : 18.015;
@@ -1219,7 +1240,8 @@ void ContigWidget::showSequenceProperties() {
                           lblProtSummary->setTextFormat(Qt::RichText);
                           pl->addWidget(lblProtSummary);
                           
-                          pl->addWidget(new QLabel("<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
+                          pl->addWidget(new QLabel(proteinOnly ? "<b>Protein Sequence (selected ORF, N- to C-terminus, with coordinates):</b>"
+                                                    : "<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
                           QPlainTextEdit *txtProtSeq = new QPlainTextEdit();
                           txtProtSeq->setReadOnly(true);
                           txtProtSeq->setFont(monoFont(9));
@@ -1261,7 +1283,7 @@ void ContigWidget::showSequenceProperties() {
                           
                           saProt->setWidget(kdGraph);
                           pl->addWidget(saProt);
-                          tabs->addTab(protTab, "🧪 Protein Properties (Frame +1)");
+                          tabs->addTab(protTab, proteinOnly ? "🧪 Protein Properties (selected ORF)" : "🧪 Protein Properties (Frame +1)");
                           
                           layout->addWidget(tabs);
                           dialog.exec();
@@ -3366,20 +3388,10 @@ void ContigWidget::copySelectedToClipboard() {
   int len = maxC - minC + 1;
   QString seq = "";
   
-  if (selTrack == SEL_REF) seq = referenceSeq.mid(minC, len);
-  else if (selTrack == SEL_ORF1) seq = getOrfLine(0, referenceSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF2) seq = getOrfLine(1, referenceSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF3) seq = getOrfLine(2, referenceSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_REV1) seq = getOrfLine(3, referenceSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_REV2) seq = getOrfLine(4, referenceSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_REV3) seq = getOrfLine(5, referenceSeq).mid(minC, len);
+  // Белок из строки ORF — без пробелов между буквами, от N- к C-концу (и для обратных рамок).
+  if (isOrfSelection()) seq = getSelectedSequence();
+  else if (selTrack == SEL_REF) seq = referenceSeq.mid(minC, len);
   else if (selTrack == SEL_CONSENSUS) seq = consensusSeq.mid(minC, len);
-  else if (selTrack == SEL_ORF_B1) seq = getOrfLine(0, consensusSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_B2) seq = getOrfLine(1, consensusSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_B3) seq = getOrfLine(2, consensusSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_BREV1) seq = getOrfLine(3, consensusSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_BREV2) seq = getOrfLine(4, consensusSeq).mid(minC, len);
-  else if (selTrack == SEL_ORF_BREV3) seq = getOrfLine(5, consensusSeq).mid(minC, len);
   else if (selTrack >= 0 && selTrack < (int)tracks.size()) {
     QString full = tracks[selTrack].alignment.alignedRead.isEmpty() ?
     tracks[selTrack].originalData.sequence :
@@ -3447,7 +3459,7 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   menu.addSeparator();
   
   if (selTrack >= SEL_CONSENSUS || selTrack == SEL_REF || selTrack >= 0) {
-    QAction *blastAct = menu.addAction("🔍 Send to NCBI BLASTn");
+    QAction *blastAct = menu.addAction(isOrfSelection() ? "🔍 Send to NCBI BLASTp" : "🔍 Send to NCBI BLASTn");
     connect(blastAct, &QAction::triggered, this, &ContigWidget::openInNcbiBlast);
     QAction *propAct = menu.addAction("📊 Sequence & Protein Properties");
     connect(propAct, &QAction::triggered, this, &ContigWidget::showSequenceProperties);
