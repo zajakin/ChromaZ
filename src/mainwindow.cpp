@@ -1138,7 +1138,14 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   for (const QString &name : p.optionNames()) if (name != "help" && name != "h" && name != "version" && name != "v") any = true;
   if (!any) return;
 
-  settingsLocked = true;     // запуск с параметрами не должен менять сохранённые настройки
+  // Сохранённые настройки не трогаем в пакетном режиме и при параметрах, меняющих настройки
+  // (иначе разовый запуск переписал бы их). Простое «Открыть с помощью» (ChromaZ file.ab1)
+  // по-прежнему запоминает окно и недавние файлы.
+  static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "refine",
+                                         "threads", "no-orf-a", "no-orf-b", "restriction"};
+  bool changesSettings = false;
+  for (const char *name : settingOptions) if (p.isSet(name)) changesSettings = true;
+  settingsLocked = p.isSet("quit") || changesSettings;
   batchMode = p.isSet("quit");
   loadingSettings = true;
 
