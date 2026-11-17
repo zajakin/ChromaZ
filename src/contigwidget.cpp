@@ -682,6 +682,7 @@ bool ContigWidget::addAb1Track(const QString &filePath, const Ab1Data &data) {
   track.filePath = filePath;
   track.fileName = QFileInfo(filePath).fileName();
   track.originalData = data;
+  track.uid = nextTrackUid++;
   // Гэпы из FASTA/TXT не относятся к риду: убираем их, чтобы индексы исходной последовательности
   // совпадали с основаниями в выравнивании (у хроматограмм и FASTQ '-' в последовательности нет).
   if (track.originalData.qualityScores.empty() && track.originalData.basePositions.empty())
@@ -757,20 +758,17 @@ void ContigWidget::setMinIdentityThreshold(double val) {
   if (!tracks.empty() || !referenceSeq.isEmpty() || !consensusSeq.isEmpty())
     pushUndoState();
   minIdentityThreshold = val;
-  QString selectedTrackPath;
+  quint64 selectedUid = 0;
   if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size()))
-    selectedTrackPath = tracks[static_cast<size_t>(selTrack)].filePath;
+    selectedUid = tracks[static_cast<size_t>(selTrack)].uid;
 
   for (auto &track : tracks) track.inContig = (track.alignment.identity >= minIdentityThreshold);
   std::stable_sort(tracks.begin(), tracks.end(), [](const AlignedTrack &a, const AlignedTrack &b) {
     return a.inContig > b.inContig;
   });
-  if (!selectedTrackPath.isEmpty()) {
-    const auto selected = std::find_if(tracks.begin(), tracks.end(), [&](const AlignedTrack &track) {
-      return track.filePath == selectedTrackPath;
-    });
-    if (selected != tracks.end()) selTrack = static_cast<int>(std::distance(tracks.begin(), selected));
-    else { selTrack = SEL_NONE; selStartCol = selEndCol = -1; }
+  if (selectedUid != 0) {
+    selTrack = trackIndexByUid(selectedUid);
+    if (selTrack < 0) { selTrack = SEL_NONE; selStartCol = selEndCol = -1; }
   }
   searchMatches.clear();
   currentMatchIdx = -1;
@@ -779,6 +777,8 @@ void ContigWidget::setMinIdentityThreshold(double val) {
   fitToWindowHeight();
   updateLayoutGeometry();
   update();
+  // Порог участвует в уточнении консенсуса: идущее задание с уточнением перезапускаем.
+  if (worker && refineIterations > 0) { pendingRerun = true; worker->cancel(); }
 }
 
 void ContigWidget::setConsensusIupac(bool enable) {
@@ -1944,6 +1944,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   trackHeight = std::clamp(savedTrackHeight, 60, 1000);
   leftMarginWidth = std::clamp(savedLeftMarginWidth, 80, 800);
   tracks = std::move(newTracks);
+  for (auto &tr : tracks) tr.uid = nextTrackUid++;
   
   snpColumns.clear();
   currentSnpIdx = -1;
@@ -2174,15 +2175,16 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
     r.remove('-').remove(' ');
     in.reference = r;   // пустой референс = автоматический
   }
+  jobTrackUids.clear();
   for (const auto &tr : tracks) {
     AlignJobTrackIn t;
     t.rawSeq = tr.originalData.sequence;
     t.fixedOrientation = !autoRCEnabled || tr.overrideRC;
     t.fixedRC = tr.alignment.isReverseComplement;
     in.tracks.push_back(t);
+    jobTrackUids.push_back(tr.uid);
   }
 
-  jobTrackCount = static_cast<int>(tracks.size());
   const quint64 gen = ++jobGeneration;
   worker = new AlignWorker(std::move(in), this);
   connect(worker, &AlignWorker::progress, this, [this, gen](int done, int total, const QString &stage) {
@@ -2195,6 +2197,24 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
   worker->start();
 }
 
+// Тот же набор треков, что при запуске задания (порядок мог измениться — например, после
+// смены порога «Min Id%» треки пересортированы).
+bool ContigWidget::jobTracksUnchanged() const {
+  if (tracks.size() != jobTrackUids.size()) return false;
+  std::vector<quint64> now;
+  now.reserve(tracks.size());
+  for (const auto &tr : tracks) now.push_back(tr.uid);
+  std::vector<quint64> job = jobTrackUids;
+  std::sort(now.begin(), now.end());
+  std::sort(job.begin(), job.end());
+  return now == job;
+}
+
+int ContigWidget::trackIndexByUid(quint64 uid) const {
+  for (size_t i = 0; i < tracks.size(); ++i) if (tracks[i].uid == uid) return static_cast<int>(i);
+  return -1;
+}
+
 void ContigWidget::onAlignmentFinished() {
   AlignWorker *w = worker;
   if (!w) return;
@@ -2205,7 +2225,7 @@ void ContigWidget::onAlignmentFinished() {
 
   const bool rerun = pendingRerun;
   pendingRerun = false;
-  if (rerun || static_cast<int>(tracks.size()) != jobTrackCount) {
+  if (rerun || !jobTracksUnchanged()) {
     if (!tracks.empty()) { startAlignmentJob(false, true); return; }
     emit alignmentFinished(false);
     return;
@@ -2223,16 +2243,20 @@ void ContigWidget::onAlignmentFinished() {
 
 void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
   dragSourceTrackIdx = -2;   // порядок ридов ниже может измениться — прерываем возможное перетаскивание
-  QString selectedTrackPath;
+  quint64 selectedUid = 0;
   if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size()))
-    selectedTrackPath = tracks[static_cast<size_t>(selTrack)].filePath;
+    selectedUid = tracks[static_cast<size_t>(selTrack)].uid;
 
   MasterAlignment master = buildMaster(out.reference, out.tracks);
   referenceSeq = master.masterRef;
   isAutoReference = out.autoReference;
 
-  for (size_t k = 0; k < tracks.size() && k < out.tracks.size(); ++k) {
-    AlignedTrack &tr = tracks[k];
+  // Результат k-го рида задания относится к треку с uid jobTrackUids[k], а не к tracks[k]:
+  // за время задания треки могли быть пересортированы.
+  for (size_t k = 0; k < out.tracks.size() && k < jobTrackUids.size(); ++k) {
+    const int idx = trackIndexByUid(jobTrackUids[k]);
+    if (idx < 0) continue;
+    AlignedTrack &tr = tracks[static_cast<size_t>(idx)];
     const AlignJobTrackOut &r = out.tracks[k];
     if (!r.valid) { tr.alignment.alignedRead.clear(); continue; }
     tr.alignment.alignedRef = master.masterRef;
@@ -2245,10 +2269,9 @@ void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
 
   std::stable_sort(tracks.begin(), tracks.end(), [](const AlignedTrack &a, const AlignedTrack &b) { return a.inContig > b.inContig; });
 
-  if (!selectedTrackPath.isEmpty()) {
-    const auto it = std::find_if(tracks.begin(), tracks.end(), [&](const AlignedTrack &t) { return t.filePath == selectedTrackPath; });
-    if (it != tracks.end()) selTrack = static_cast<int>(std::distance(tracks.begin(), it));
-    else { selTrack = SEL_NONE; selStartCol = selEndCol = -1; }
+  if (selectedUid != 0) {
+    selTrack = trackIndexByUid(selectedUid);
+    if (selTrack < 0) { selTrack = SEL_NONE; selStartCol = selEndCol = -1; }
   }
 
   calculateConsensusAndSNPs();

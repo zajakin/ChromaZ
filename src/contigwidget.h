@@ -54,6 +54,7 @@ struct AlignedTrack {
   AlignmentResult alignment;
   bool inContig = true;
   bool overrideRC = false;
+  quint64 uid = 0;              // идентификатор в пределах сессии; в проект не пишется
 };
 
 struct SearchMatch {
@@ -239,6 +240,8 @@ private:
   void computeColumnStats();
   void markModified();
   void startAlignmentJob(bool pushUndo, bool rerun = false);
+  bool jobTracksUnchanged() const;
+  int trackIndexByUid(quint64 uid) const;
   void onAlignmentFinished();
   void applyAlignmentResult(AlignJobOutput &out);
   void abortAlignment();
@@ -258,7 +261,8 @@ private:
   quint64 jobGeneration = 0;
   bool pendingRerun = false;
   bool jobPushedUndo = false;
-  int jobTrackCount = 0;
+  std::vector<quint64> jobTrackUids;   // треки задания в порядке AlignJobInput::tracks
+  quint64 nextTrackUid = 1;
   int refineIterations = 0;
   int threadCount = 0;
   bool modifiedFlag = false;
