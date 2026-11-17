@@ -1031,8 +1031,18 @@ void MainWindow::maybeRestoreAutosave() {
       contigWidget->setModified(true);   // восстановленная сессия не сохранена в обычный проект
       updateWindowTitle();
     } else {
-      reportError("Restore session", "The autosaved session could not be loaded.");
-      QFile::remove(fi.absoluteFilePath());
+      // Файл не удаляем: его ещё можно попытаться открыть новой версией программы или вручную.
+      const QString failedPath = fi.absoluteDir().filePath(
+          "autosave-failed-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".ChromaZ");
+      if (QFile::rename(fi.absoluteFilePath(), failedPath)) {
+        reportError("Restore session",
+                    "The autosaved session could not be loaded. The file was kept as:\n" +
+                    QDir::toNativeSeparators(failedPath));
+      } else {
+        reportError("Restore session",
+                    "The autosaved session could not be loaded. The file was left in place:\n" +
+                    QDir::toNativeSeparators(fi.absoluteFilePath()));
+      }
     }
   } else {
     QFile::remove(fi.absoluteFilePath());

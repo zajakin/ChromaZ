@@ -1662,7 +1662,10 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel) {
     trObj["originalData"] = ab1Obj;
     
     QJsonObject algObj = trObj["alignment"].toObject();
-    algObj["alignedRef"] = tr.alignment.alignedRef;
+    // Строку референса пишем, только если она соответствует строке рида: иначе прежние
+    // версии ChromaZ отказались бы открывать проект.
+    const bool refMatchesRead = tr.alignment.alignedRef.size() == tr.alignment.alignedRead.size();
+    algObj["alignedRef"] = refMatchesRead ? tr.alignment.alignedRef : QString();
     algObj["alignedRead"] = tr.alignment.alignedRead;
     algObj["score"] = tr.alignment.score;
     algObj["identity"] = tr.alignment.identity;
@@ -1911,12 +1914,12 @@ bool ContigWidget::loadProject(const QString &filePath) {
         track.alignment.alignedRead.size() > MaxAlignmentLength) {
       return false;
     }
-    // Some valid tracks have alignedRef populated but alignedRead empty after a
-    // failed read alignment. If both are present, their column counts must match.
+    // Копия референса у трека нужна только для сохранения. После удаления гэпа в строке рида
+    // её длина расходится со строкой рида — такой проект всё равно открываем, а копию отбрасываем.
     if (!track.alignment.alignedRef.isEmpty() &&
         !track.alignment.alignedRead.isEmpty() &&
         track.alignment.alignedRef.size() != track.alignment.alignedRead.size()) {
-      return false;
+      track.alignment.alignedRef.clear();
     }
     
     newTracks.push_back(std::move(track));
