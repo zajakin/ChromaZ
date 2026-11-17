@@ -839,7 +839,7 @@ void MainWindow::loadReference() {
   }
 
   contigWidget->setReference(refSeq, true);   // одно действие отмены: смена референса + перевыравнивание
-  addRecent(path);
+  // В «Open Recent» не добавляем: оттуда файл открылся бы как рид, а не как референс.
   statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp)").arg(QFileInfo(path).fileName()).arg(refSeq.length()), 5000);
 }
 
