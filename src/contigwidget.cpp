@@ -78,7 +78,7 @@ struct CursorGuard {
   
   double getAAMolecularWeight(QChar aa) {
     switch (aa.toUpper().toLatin1()) {
-    case 'A': return 71.04; case 'R': return 156.19; case 'N': return 114.10;
+    case 'A': return 71.08; case 'R': return 156.19; case 'N': return 114.10;
     case 'D': return 115.09; case 'C': return 103.14; case 'E': return 129.12;
     case 'Q': return 128.13; case 'G': return 57.05;  case 'H': return 137.14;
     case 'I': return 113.16; case 'L': return 113.16; case 'K': return 128.17;
