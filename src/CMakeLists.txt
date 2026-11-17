@@ -96,6 +96,7 @@ add_executable(ChromaZ WIN32
     tmcalc.h
     gelmath.h
     projectio.h
+    uifont.h
     virtualgel.cpp
     virtualgel.h
     minimapwidget.cpp

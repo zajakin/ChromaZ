@@ -62,6 +62,7 @@
 #include "alignjob.h"
 #include "alignworker.h"
 #include "consensus.h"
+#include "uifont.h"
 #include "tmcalc.h"
 #include "virtualgel.h"
 #include <map>
@@ -198,7 +199,7 @@ struct CursorGuard {
         p.drawText(leftM + 5, topM + plotH - 5, bottomLabel);
       }
       
-      QFont seqFont("Monospace", 8, QFont::Bold);
+      QFont seqFont = monoFont(8, QFont::Bold);
       QFont tickFont("SansSerif", 6);
       double seqY = topM + plotH + 18;
       double tickY = topM + plotH + 32;
@@ -555,7 +556,7 @@ void ContigWidget::showEnzymeSelectionDialog() {
   
   QListView listView(&dialog);
   listView.setModel(&proxy);
-  listView.setFont(QFont("Monospace", 9));
+  listView.setFont(monoFont(9));
   layout->addWidget(&listView);
   
   QLabel *lblCount = new QLabel(&dialog);
@@ -1109,7 +1110,7 @@ void ContigWidget::showSequenceProperties() {
               nl->addWidget(new QLabel("<b>Nucleotide Sequence (with 1-based coordinates):</b>"));
               QPlainTextEdit *txtNucSeq = new QPlainTextEdit();
               txtNucSeq->setReadOnly(true);
-              txtNucSeq->setFont(QFont("Monospace", 9));
+              txtNucSeq->setFont(monoFont(9));
               txtNucSeq->setPlainText(formatSequenceWithCoordinates(seq, 60, 10));
               txtNucSeq->setMaximumHeight(140);
               nl->addWidget(txtNucSeq);
@@ -1221,7 +1222,7 @@ void ContigWidget::showSequenceProperties() {
                           pl->addWidget(new QLabel("<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
                           QPlainTextEdit *txtProtSeq = new QPlainTextEdit();
                           txtProtSeq->setReadOnly(true);
-                          txtProtSeq->setFont(QFont("Monospace", 9));
+                          txtProtSeq->setFont(monoFont(9));
                           txtProtSeq->setPlainText(formatSequenceWithCoordinates(aaSeq, 50, 10));
                           txtProtSeq->setMaximumHeight(130);
                           pl->addWidget(txtProtSeq);
@@ -1479,9 +1480,9 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
   
   QFont blockHeaderFont("SansSerif", 9, QFont::Bold);
   QFont labelFont("SansSerif", 7, QFont::Bold);
-  QFont seqFont("Monospace", 8, QFont::Bold);
-  QFont orfFont("Monospace", 6);
-  QFont coordFont("Monospace", 6);
+  QFont seqFont = monoFont(8, QFont::Bold);
+  QFont orfFont = monoFont(6);
+  QFont coordFont = monoFont(6);
   
   QFontMetrics fmTitle(blockHeaderFont, device);
   QFontMetrics fmLabel(labelFont, device);
@@ -2895,7 +2896,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   const int cutsC0 = std::max(0, c0 - static_cast<int>(std::ceil(400.0 / scaleX)));
 
   auto drawSequenceCoordinates = [&](int yTop, const RowIndex &ri, QColor col = Qt::darkGray) {
-    painter.setFont(QFont("Monospace", 6));
+    painter.setFont(monoFont(6));
     painter.setPen(col);
     const QString &seq = ri.str;
     const int end = std::min(static_cast<int>(seq.length()), c1);
@@ -2980,7 +2981,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   }
   
   int curY = 0; drawSequenceCoordinates(curY + 12, refIdx, Qt::darkGreen);
-  int startY = curY + 25; QFont seqFont("Monospace", 10, QFont::Bold); painter.setFont(seqFont);
+  int startY = curY + 25; QFont seqFont = monoFont(10, QFont::Bold); painter.setFont(seqFont);
   for (int i = c0; i < std::min(static_cast<int>(referenceSeq.length()), c1); ++i) {
     int x = leftMarginWidth + i * scaleX; QChar base = referenceSeq[i].toUpper();
     if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red); else painter.setPen(Qt::gray);
@@ -2990,7 +2991,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   
   if (showOrfA) {
     int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
-    QFont orfFont("Monospace", 8, QFont::Bold); painter.setFont(orfFont);
+    QFont orfFont = monoFont(8, QFont::Bold); painter.setFont(orfFont);
     for (int frame = 0; frame < 6; ++frame) {
       int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(0, frame);
       for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {
@@ -3038,7 +3039,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   
   if (showOrfB) {
     int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
-    QFont orfFont("Monospace", 8, QFont::Bold); painter.setFont(orfFont);
+    QFont orfFont = monoFont(8, QFont::Bold); painter.setFont(orfFont);
     for (int frame = 0; frame < 6; ++frame) {
       int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(1, frame);
       for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {

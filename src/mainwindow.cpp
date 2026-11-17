@@ -26,6 +26,7 @@
 #include <cstdio>
 #include "minimapwidget.h"
 #include "cli.h"
+#include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
 // (панели в одну строку) иначе перекрыло бы новую раскладку из 4 строк.
@@ -1113,7 +1114,7 @@ void MainWindow::showCliHelpDialog() {
   QVBoxLayout *l = new QVBoxLayout(&dlg);
   QPlainTextEdit *edit = new QPlainTextEdit(Cli::helpText());
   edit->setReadOnly(true);
-  edit->setFont(QFont("Monospace", 9));
+  edit->setFont(monoFont(9));
   edit->setLineWrapMode(QPlainTextEdit::NoWrap);
   l->addWidget(edit);
   QPushButton *btn = new QPushButton("Close");

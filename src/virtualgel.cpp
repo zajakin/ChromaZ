@@ -1,4 +1,5 @@
 #include "virtualgel.h"
+#include "uifont.h"
 #include "gelmath.h"
 #include <QCheckBox>
 #include <QFileDialog>
@@ -138,7 +139,7 @@ VirtualGelDialog::VirtualGelDialog(const QString &seqTitle, int seqLength, std::
   right->addWidget(d->gel, 3);
   d->report = new QPlainTextEdit();
   d->report->setReadOnly(true);
-  d->report->setFont(QFont("Monospace", 9));
+  d->report->setFont(monoFont(9));
   d->report->setMaximumHeight(170);
   right->addWidget(d->report, 1);
   auto *btns = new QHBoxLayout();
