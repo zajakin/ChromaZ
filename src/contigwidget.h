@@ -9,7 +9,10 @@
 #include <QDropEvent>
 #include <QEvent>
 #include <vector>
+#include <map>
+#include <memory>
 #include <QtGlobal>
+#include <QStringList>
 #include <QtTextToSpeech/QTextToSpeech>
 #include <QtTextToSpeech/QVoice>
 #include <QPagedPaintDevice>
@@ -231,6 +234,12 @@ protected:
   void leaveEvent(QEvent *event) override;
   
 private:
+  struct PaintCache;            // кэши отрисовки (индексы строк, рамки ORF, сайты рестрикции)
+  std::unique_ptr<PaintCache> paintCache;
+  quint64 enzymeRevision = 1;   // меняется при изменении набора включённых ферментов
+  const QString &cachedOrfLine(int which, int frame);   // which: 0 — референс, 1 — консенсус
+  const std::map<int, QStringList> &cachedCutsByColumn();
+
   void updateLayoutGeometry();
   void calculateConsensusAndSNPs();
   int getScrollX() const;

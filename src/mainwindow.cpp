@@ -21,6 +21,7 @@
 #include <QVBoxLayout>
 #include <QStatusBar>
 #include <QHash>
+#include <QScrollBar>
 #include <cmath>
 #include <cstdio>
 #include "minimapwidget.h"
@@ -43,6 +44,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   scrollArea->setWidget(contigWidget);
   scrollArea->setWidgetResizable(false);
   setCentralWidget(scrollArea);
+  // Закреплённая панель имён рисуется в точке прокрутки: при прокрутке Qt сдвигает уже
+  // нарисованные пиксели, и без полной перерисовки панель «уезжала» бы вместе с ними.
+  connect(scrollArea->horizontalScrollBar(), &QScrollBar::valueChanged, contigWidget, qOverload<>(&QWidget::update));
+  connect(scrollArea->verticalScrollBar(), &QScrollBar::valueChanged, contigWidget, qOverload<>(&QWidget::update));
   
   createActions();
   createCoverageDock();

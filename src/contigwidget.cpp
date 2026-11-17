@@ -58,6 +58,7 @@
 #include <QSet>
 #include <QDir>
 #include <QStandardPaths>
+#include <unordered_map>
 #include "alignjob.h"
 #include "alignworker.h"
 #include "consensus.h"
@@ -255,7 +256,157 @@ struct CursorGuard {
   };
 } // namespace
 
-ContigWidget::ContigWidget(QWidget *parent) : QWidget(parent) {
+namespace {
+
+// Индекс строки выравнивания для отрисовки видимой части без прохода по всей строке:
+// пролёт (первая и последняя буква) и счётчики оснований по блокам колонок.
+struct RowIndex {
+  static constexpr int kBlock = 1024;
+  QString str;                    // строка, по которой построен индекс (неявно разделяемая копия)
+  int firstLetter = -1, lastLetter = -1;     // не '-' и не ' '
+  int firstNonDash = -1, lastNonDash = -1;   // не '-'
+  std::vector<int> letterBlocks;  // букв левее колонки b·kBlock; последний элемент — всего
+  std::vector<int> nonDashBlocks; // символов не '-' левее колонки b·kBlock; последний — всего
+
+  bool isFor(const QString &s) const { return !letterBlocks.empty() && str == s; }
+
+  void build(const QString &s) {
+    str = s;
+    firstLetter = lastLetter = firstNonDash = lastNonDash = -1;
+    const int n = s.size();
+    const int nb = (n + kBlock - 1) / kBlock;
+    letterBlocks.assign(static_cast<size_t>(nb) + 1, 0);
+    nonDashBlocks.assign(static_cast<size_t>(nb) + 1, 0);
+    const QChar *d = s.constData();
+    int letters = 0, nonDash = 0;
+    for (int b = 0; b < nb; ++b) {
+      letterBlocks[b] = letters;
+      nonDashBlocks[b] = nonDash;
+      const int end = std::min(n, (b + 1) * kBlock);
+      for (int i = b * kBlock; i < end; ++i) {
+        if (d[i] == QLatin1Char('-')) continue;
+        ++nonDash;
+        if (firstNonDash < 0) firstNonDash = i;
+        lastNonDash = i;
+        if (d[i] == QLatin1Char(' ')) continue;
+        ++letters;
+        if (firstLetter < 0) firstLetter = i;
+        lastLetter = i;
+      }
+    }
+    letterBlocks[nb] = letters;
+    nonDashBlocks[nb] = nonDash;
+  }
+
+  int totalNonDash() const { return nonDashBlocks.back(); }
+
+  int lettersBefore(int col) const {
+    if (col <= 0) return 0;
+    if (col >= str.size()) return letterBlocks.back();
+    const int b = col / kBlock;
+    int cnt = letterBlocks[b];
+    const QChar *d = str.constData();
+    for (int i = b * kBlock; i < col; ++i) if (d[i] != QLatin1Char('-') && d[i] != QLatin1Char(' ')) ++cnt;
+    return cnt;
+  }
+
+  int nonDashBefore(int col) const {
+    if (col <= 0) return 0;
+    if (col >= str.size()) return nonDashBlocks.back();
+    const int b = col / kBlock;
+    int cnt = nonDashBlocks[b];
+    const QChar *d = str.constData();
+    for (int i = b * kBlock; i < col; ++i) if (d[i] != QLatin1Char('-')) ++cnt;
+    return cnt;
+  }
+
+  // Колонка k-го (с нуля) символа не '-'; -1, если такого нет.
+  int colOfNonDash(int k) const {
+    if (k < 0 || k >= totalNonDash()) return -1;
+    const auto it = std::upper_bound(nonDashBlocks.begin(), nonDashBlocks.end(), k);
+    const int b = static_cast<int>(it - nonDashBlocks.begin()) - 1;
+    int cnt = nonDashBlocks[b];
+    const QChar *d = str.constData();
+    for (int i = b * kBlock; i < str.size(); ++i) {
+      if (d[i] == QLatin1Char('-')) continue;
+      if (cnt == k) return i;
+      ++cnt;
+    }
+    return -1;
+  }
+};
+
+} // namespace
+
+// Кэши отрисовки. Каждый хранит копию исходной строки и пересчитывается, только если строка
+// (или таблица кода, набор ферментов) изменилась.
+struct ContigWidget::PaintCache {
+  RowIndex ref, cons;
+  std::unordered_map<quint64, RowIndex> rows;   // ключ: uid трека · 2 (+1 — строка без выравнивания в ориентации показа)
+  QString orfSrc[2];
+  int orfTable[2] = {-1, -1};
+  QString orfLines[2][6];
+  QString cutsSrc;
+  quint64 cutsEnzymeRevision = 0;
+  std::map<int, QStringList> cutsByCol;
+
+  const RowIndex &row(quint64 key, const QString &s, size_t trackCount) {
+    if (rows.size() > 4 * trackCount + 16) rows.clear();   // записи удалённых треков
+    RowIndex &ri = rows[key];
+    if (!ri.isFor(s)) ri.build(s);
+    return ri;
+  }
+  const RowIndex &refIndex(const QString &s) { if (!ref.isFor(s)) ref.build(s); return ref; }
+  const RowIndex &consIndex(const QString &s) { if (!cons.isFor(s)) cons.build(s); return cons; }
+};
+
+const QString &ContigWidget::cachedOrfLine(int which, int frame) {
+  PaintCache &pc = *paintCache;
+  const QString &src = which == 0 ? referenceSeq : consensusSeq;
+  if (pc.orfTable[which] != translationTable || pc.orfSrc[which] != src) {
+    pc.orfSrc[which] = src;
+    pc.orfTable[which] = translationTable;
+    for (int f = 0; f < 6; ++f) pc.orfLines[which][f] = getOrfLine(f, src);
+  }
+  return pc.orfLines[which][frame];
+}
+
+// Сайты разрезания включённых ферментов в консенсусе: колонка → имена ферментов.
+const std::map<int, QStringList> &ContigWidget::cachedCutsByColumn() {
+  PaintCache &pc = *paintCache;
+  if (pc.cutsEnzymeRevision == enzymeRevision && pc.cutsSrc == consensusSeq) return pc.cutsByCol;
+  pc.cutsSrc = consensusSeq;
+  pc.cutsEnzymeRevision = enzymeRevision;
+  pc.cutsByCol.clear();
+  QString ungapped; std::vector<int> colMap;
+  for (int i = 0; i < consensusSeq.length(); ++i) {
+    if (consensusSeq[i] != '-') {
+      ungapped += consensusSeq[i].toUpper();
+      colMap.push_back(i);
+    }
+  }
+  for (const auto& enz : restrictionEnzymes) {
+    if (!enz.enabled) continue;
+    int mLen = enz.motif.length();
+    if (ungapped.length() < mLen) continue;
+    for (int pos = 0; pos <= ungapped.length() - mLen; ++pos) {
+      bool match = true;
+      for (int j = 0; j < mLen; ++j) {
+        if (!matchIupac(ungapped[pos + j], enz.motif[j])) { match = false; break; }
+      }
+      if (match) {
+        int cutPoint = pos + enz.cutIdx;
+        if (cutPoint >= 0 && cutPoint < (int)colMap.size()) {
+          QStringList &names = pc.cutsByCol[colMap[cutPoint]];
+          if (!names.contains(enz.name)) names.append(enz.name);
+        }
+      }
+    }
+  }
+  return pc.cutsByCol;
+}
+
+ContigWidget::ContigWidget(QWidget *parent) : QWidget(parent), paintCache(std::make_unique<PaintCache>()) {
   QPalette p = palette();
   p.setColor(QPalette::Base, Qt::white);
   p.setColor(QPalette::Window, Qt::white);
@@ -298,6 +449,7 @@ void ContigWidget::setVoice(const QVoice &voice) {
 
 void ContigWidget::loadRestrictionEnzymes() {
   restrictionEnzymes.clear();
+  ++enzymeRevision;
   QString localPath = QCoreApplication::applicationDirPath() + "/bionetc.txt";
   QFile file(localPath);
   if (!file.exists()) file.setFileName(":/bionetc.txt");
@@ -466,6 +618,7 @@ void ContigWidget::showEnzymeSelectionDialog() {
     }
     QSettings settings("ChromaZ", "ChromaZ");
     settings.setValue("disabledEnzymes", disabledList);
+    ++enzymeRevision;
     update();
   }
 }
@@ -2678,12 +2831,25 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   int maxCols = getMaxCols();
   int scrollX = getScrollX();
   int numIn = getNumInContig();
-  
-  auto drawSequenceCoordinates = [&](int yTop, const QString &seq, QColor col = Qt::darkGray) {
+  PaintCache &pc = *paintCache;
+
+  // Рисуется только то, что попадает в область перерисовки: колонки [c0, c1) с запасом.
+  // При экспорте (render всего виджета) это все колонки.
+  const QRect clip = event->rect();
+  const int c0 = std::max(0, static_cast<int>(std::floor((clip.left() - leftMarginWidth) / scaleX)) - 3);
+  const int c1 = std::min(maxCols, static_cast<int>(std::ceil((clip.right() + 1 - leftMarginWidth) / scaleX)) + 3);
+  // Подписи (координаты, сайты рестрикции) начинаются в своей колонке и тянутся вправо —
+  // их берём и левее видимой области.
+  const int labelC0 = std::max(0, c0 - static_cast<int>(std::ceil(80.0 / scaleX)));
+  const int cutsC0 = std::max(0, c0 - static_cast<int>(std::ceil(400.0 / scaleX)));
+
+  auto drawSequenceCoordinates = [&](int yTop, const RowIndex &ri, QColor col = Qt::darkGray) {
     painter.setFont(QFont("Monospace", 6));
     painter.setPen(col);
-    int rawBaseCounter = 0;
-    for (int colIdx = 0; colIdx < seq.length(); ++colIdx) {
+    const QString &seq = ri.str;
+    const int end = std::min(static_cast<int>(seq.length()), c1);
+    int rawBaseCounter = ri.lettersBefore(labelC0);
+    for (int colIdx = labelC0; colIdx < end; ++colIdx) {
       if (seq[colIdx] != '-' && seq[colIdx] != ' ') {
         rawBaseCounter++;
         if (rawBaseCounter % 10 == 0 || rawBaseCounter == 1) {
@@ -2693,24 +2859,24 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       }
     }
   };
-  
+
   struct TrackRange { int first = -1; int last = -1; };
   std::vector<TrackRange> ranges(tracks.size());
   for (size_t t = 0; t < tracks.size(); ++t) {
     if (!tracks[t].inContig) continue;
     const QString &read = tracks[t].alignment.alignedRead.isEmpty() ? tracks[t].originalData.sequence : tracks[t].alignment.alignedRead;
-    for (int i = 0; i < read.length(); ++i) {
-      if (read[i] != '-' && read[i] != ' ') { if (ranges[t].first == -1) ranges[t].first = i; ranges[t].last = i; }
-    }
+    const RowIndex &ri = pc.row(tracks[t].uid * 2, read, tracks.size());
+    ranges[t].first = ri.firstLetter;
+    ranges[t].last = ri.lastLetter;
   }
-  
-  int refFirst = -1, refLast = -1;
-  for (int i = 0; i < referenceSeq.length(); ++i) { if (referenceSeq[i] != '-') { if (refFirst == -1) refFirst = i; refLast = i; } }
-  
+
+  const RowIndex &refIdx = pc.refIndex(referenceSeq);
+  const int refFirst = refIdx.firstNonDash, refLast = refIdx.lastNonDash;
+
   int totalHeaderH = calculateHeaderHeight();
   int activeSnpCol = (currentSnpIdx >= 0 && currentSnpIdx < (int)snpColumns.size()) ? snpColumns[currentSnpIdx] : -1;
-  
-  for (int col = 0; col < maxCols; ++col) {
+
+  for (int col = c0; col < c1; ++col) {
     int x = leftMarginWidth + col * scaleX;
     QChar targetBase = '?'; bool colIsMatch = true; int activeCount = 0;
     bool isSnp = std::binary_search(snpColumns.begin(), snpColumns.end(), col);   // snpColumns отсортирован по возрастанию
@@ -2762,9 +2928,9 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     if (h > 0) { painter.fillRect(x, y, w, h, QColor(33, 150, 243, 100)); painter.setPen(QPen(Qt::blue, 1, Qt::DashLine)); painter.drawRect(x, y, w, h); }
   }
   
-  int curY = 0; drawSequenceCoordinates(curY + 12, referenceSeq, Qt::darkGreen);
+  int curY = 0; drawSequenceCoordinates(curY + 12, refIdx, Qt::darkGreen);
   int startY = curY + 25; QFont seqFont("Monospace", 10, QFont::Bold); painter.setFont(seqFont);
-  for (int i = 0; i < referenceSeq.length(); ++i) {
+  for (int i = c0; i < std::min(static_cast<int>(referenceSeq.length()), c1); ++i) {
     int x = leftMarginWidth + i * scaleX; QChar base = referenceSeq[i].toUpper();
     if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red); else painter.setPen(Qt::gray);
     painter.drawText(x, startY, QString(base));
@@ -2775,8 +2941,8 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
     QFont orfFont("Monospace", 8, QFont::Bold); painter.setFont(orfFont);
     for (int frame = 0; frame < 6; ++frame) {
-      int yPos = orfY[frame]; QString orfSeq = getOrfLine(frame, referenceSeq);
-      for (int col = 0; col < orfSeq.length(); ++col) {
+      int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(0, frame);
+      for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {
         QChar aa = orfSeq[col];
         if (aa != ' ') {
           int x = leftMarginWidth + col * scaleX;
@@ -2788,42 +2954,16 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     curY += 85;
   }
   
-  drawSequenceCoordinates(curY + 12, consensusSeq, QColor(156, 39, 176));
-  
+  drawSequenceCoordinates(curY + 12, pc.consIndex(consensusSeq), QColor(156, 39, 176));
+
   if (showRestrictionSites && !consensusSeq.isEmpty() && !restrictionEnzymes.empty()) {
-    QString ungapped; std::vector<int> colMap;
-    for (int i = 0; i < consensusSeq.length(); ++i) {
-      if (consensusSeq[i] != '-') {
-        ungapped += consensusSeq[i].toUpper();
-        colMap.push_back(i);
-      }
-    }
     int consY = curY + 10;
-    std::map<int, QStringList> cutsByCol;
-    
-    for (const auto& enz : restrictionEnzymes) {
-      if (!enz.enabled) continue;
-      int mLen = enz.motif.length();
-      if (ungapped.length() < mLen) continue;
-      for (int pos = 0; pos <= ungapped.length() - mLen; ++pos) {
-        bool match = true;
-        for (int j = 0; j < mLen; ++j) {
-          if (!matchIupac(ungapped[pos + j], enz.motif[j])) { match = false; break; }
-        }
-        if (match) {
-          int cutPoint = pos + enz.cutIdx;
-          if (cutPoint >= 0 && cutPoint < (int)colMap.size()) {
-            int realCol = colMap[cutPoint];
-            if (!cutsByCol[realCol].contains(enz.name)) {
-              cutsByCol[realCol].append(enz.name);
-            }
-          }
-        }
-      }
-    }
-    
+    const std::map<int, QStringList> &cutsByCol = cachedCutsByColumn();   // поиск — только при изменении консенсуса или ферментов
+
     painter.setFont(QFont("SansSerif", 7, QFont::Bold));
-    for (const auto& [realCol, names] : cutsByCol) {
+    for (auto it = cutsByCol.lower_bound(cutsC0); it != cutsByCol.end() && it->first < c1; ++it) {
+      const int realCol = it->first;
+      const QStringList &names = it->second;
       int x = leftMarginWidth + realCol * scaleX;
       painter.setPen(Qt::darkRed);
       painter.drawLine(x, consY - 8, x, consY + 3);
@@ -2838,7 +2978,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   }
   
   startY = curY + 25; painter.setFont(seqFont);
-  for (int i = 0; i < consensusSeq.length(); ++i) {
+  for (int i = c0; i < std::min(static_cast<int>(consensusSeq.length()), c1); ++i) {
     int x = leftMarginWidth + i * scaleX; QChar base = consensusSeq[i].toUpper();
     if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red); else if (base == '-') painter.setPen(Qt::gray); else painter.setPen(QColor(156, 39, 176));
     painter.drawText(x, startY, QString(base));
@@ -2849,8 +2989,8 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
     QFont orfFont("Monospace", 8, QFont::Bold); painter.setFont(orfFont);
     for (int frame = 0; frame < 6; ++frame) {
-      int yPos = orfY[frame]; QString orfSeq = getOrfLine(frame, consensusSeq);
-      for (int col = 0; col < orfSeq.length(); ++col) {
+      int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(1, frame);
+      for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {
         QChar aa = orfSeq[col];
         if (aa != ' ') {
           int x = leftMarginWidth + col * scaleX;
@@ -2874,20 +3014,33 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     }
     
     auto &track = tracks[t];
-    Ab1Data dispData = Ab1Parser::getOrientedData(track.originalData, track.alignment.isReverseComplement);
-    const QString &readAligned = track.alignment.alignedRead.isEmpty() ? dispData.sequence : track.alignment.alignedRead;
-    drawSequenceCoordinates(currentY + 5, readAligned, Qt::gray);
-    
-    struct BasePoint { double x; int col; };
-    std::vector<BasePoint> basePoints;
-    for (int col = 0; col < readAligned.length(); ++col) {
-      if (readAligned[col] != '-') {
-        basePoints.push_back({leftMarginWidth + col * scaleX, col});
-      }
+    // Трек целиком вне области перерисовки пропускаем (вместе с подготовкой данных хроматограммы).
+    // Пики рисуются вверх от базовой линии и могут выходить за свою строку: трек ниже области
+    // пропускаем, только если его самый высокий пик до неё не достаёт.
+    bool offscreen = currentY + trackHeight <= clip.top();
+    if (!offscreen && currentY > clip.bottom()) {
+      int maxTrace = 0;
+      for (const std::vector<int> *tr : {&track.originalData.traceA, &track.originalData.traceC,
+                                         &track.originalData.traceG, &track.originalData.traceT})
+        for (int v : *tr) maxTrace = std::max(maxTrace, v);
+      offscreen = (currentY + trackHeight - 5) - maxTrace * scaleY > clip.bottom() + 1;
     }
-    
-    int rawBaseIdx = 0;
-    for (int col = 0; col < readAligned.length(); ++col) {
+    if (offscreen) {
+      currentY += trackHeight;
+      continue;
+    }
+
+    Ab1Data dispData = Ab1Parser::getOrientedData(track.originalData, track.alignment.isReverseComplement);
+    const bool aligned = !track.alignment.alignedRead.isEmpty();
+    const QString &readAligned = aligned ? track.alignment.alignedRead : dispData.sequence;
+    const RowIndex &ri = pc.row(track.uid * 2 + (aligned ? 0 : 1), readAligned, tracks.size());
+    drawSequenceCoordinates(currentY + 5, ri, Qt::gray);
+
+    const int rowEnd = std::min(static_cast<int>(readAligned.length()), c1);
+    // Номер основания в исходном риде для колонки c0 (пробел — удалённое основание — тоже занимает
+    // позицию); счётчик, как и раньше, не уходит дальше массива качества.
+    int rawBaseIdx = std::min(ri.nonDashBefore(c0), static_cast<int>(dispData.qualityScores.size()));
+    for (int col = c0; col < rowEnd; ++col) {
       int x = leftMarginWidth + col * scaleX; QChar base = readAligned[col];
       QChar refC = (col < referenceSeq.length()) ? referenceSeq[col].toUpper() : '?';
       bool isMismatchLetter = (base.isLetter() && base != '-' && base != ' ' && refC.isLetter() && refC != '?' && refC != '-' && base.toUpper() != refC);
@@ -2909,27 +3062,44 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     }
     
     const auto &ploc = dispData.basePositions;
-    size_t numBases = std::min(basePoints.size(), ploc.size());
-    if (numBases >= 2) {
+    const int numBases = std::min(ri.totalNonDash(), static_cast<int>(ploc.size()));
+    // Сегменты трассы — между соседними основаниями; нужны только основания с колонками в
+    // [c0 − 1, c1 + 1] и по одному соседу с каждой стороны.
+    struct BasePoint { double x; int col; };
+    std::vector<BasePoint> basePoints;
+    const int bpFirst = std::max(0, ri.nonDashBefore(c0 - 1) - 1);
+    int bpLast = std::min(numBases - 1, ri.nonDashBefore(c1 + 2));
+    if (numBases >= 2 && bpFirst < bpLast) {
+      basePoints.reserve(static_cast<size_t>(bpLast - bpFirst + 1));
+      for (int col = ri.colOfNonDash(bpFirst), k = bpFirst; col >= 0 && col < readAligned.length() && k <= bpLast; ++col) {
+        if (readAligned[col] != '-') { basePoints.push_back({leftMarginWidth + col * scaleX, col}); ++k; }
+      }
+      bpLast = bpFirst + static_cast<int>(basePoints.size()) - 1;
+    }
+    if (numBases >= 2 && bpFirst < bpLast) {
       int baseline = currentY + trackHeight - 5;
       auto drawContinuousTrace = [&](const std::vector<int>& trace, QColor col) {
-        if (trace.empty()) return; QPainterPath path;
-        for (size_t bp = 0; bp + 1 < numBases; ++bp) {
+        if (trace.empty()) return;
+        QPainterPath path;
+        bool started = false;   // первая точка пути — moveTo (иначе линия тянулась бы из (0, 0))
+        for (int bp = bpFirst; bp < bpLast; ++bp) {
+          const BasePoint &p0 = basePoints[static_cast<size_t>(bp - bpFirst)];
+          const BasePoint &p1 = basePoints[static_cast<size_t>(bp - bpFirst + 1)];
           int startS = ploc[bp], endS = ploc[bp + 1];
           if (startS >= (int)trace.size()) continue;
           endS = std::min(endS, (int)trace.size() - 1);
           if (startS >= endS) continue;
-          bool hasGap = (basePoints[bp + 1].col > basePoints[bp].col + 1);
+          bool hasGap = (p1.col > p0.col + 1);
           int midS = (startS + endS) / 2;
           for (int s = startS; s <= endS; ++s) {
             double xPos;
-            if (!hasGap) { double t_param = double(s - startS) / std::max(1, endS - startS); xPos = basePoints[bp].x + t_param * (basePoints[bp + 1].x - basePoints[bp].x); } 
+            if (!hasGap) { double t_param = double(s - startS) / std::max(1, endS - startS); xPos = p0.x + t_param * (p1.x - p0.x); }
             else {
-              if (s <= midS) { double t_param = double(s - startS) / std::max(1, midS - startS); xPos = basePoints[bp].x + t_param * (scaleX * 0.5); } 
-              else { double t_param = double(s - midS) / std::max(1, endS - midS); xPos = (basePoints[bp + 1].x - scaleX * 0.5) + t_param * (scaleX * 0.5); }
+              if (s <= midS) { double t_param = double(s - startS) / std::max(1, midS - startS); xPos = p0.x + t_param * (scaleX * 0.5); }
+              else { double t_param = double(s - midS) / std::max(1, endS - midS); xPos = (p1.x - scaleX * 0.5) + t_param * (scaleX * 0.5); }
             }
             double yPos = baseline - trace[s] * scaleY;
-            if (bp == 0 && s == startS) { path.moveTo(xPos, yPos); } else if (hasGap && s == midS + 1) { path.moveTo(xPos, baseline); path.lineTo(xPos, yPos); } else { path.lineTo(xPos, yPos); }
+            if (!started) { path.moveTo(xPos, yPos); started = true; } else if (hasGap && s == midS + 1) { path.moveTo(xPos, baseline); path.lineTo(xPos, yPos); } else { path.lineTo(xPos, yPos); }
           }
         }
         painter.setPen(QPen(col, 1.4)); painter.drawPath(path);
