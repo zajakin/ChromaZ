@@ -115,6 +115,8 @@ public:
   bool isModified() const { return modifiedFlag; }
   void setModified(bool m);
   int getRefineIterations() const { return refineIterations; }
+  // Сводка последнего выполненного задания выравнивания для строки состояния (может быть пустой).
+  QString lastAlignmentInfo() const { return lastJobInfo; }
   int getThreadCount() const { return threadCount; }
   void centerOnColumn(int col);
   bool exportPdfReport(const QString &path, int basesPerLine = 60);
@@ -162,6 +164,7 @@ signals:
   void alignmentStarted();
   void alignmentProgress(int done, int total, const QString &stage);
   void alignmentFinished(bool applied);
+  void alignmentFailed(const QString &message);  // задание не выполнено (испускается после alignmentFinished)
   void statsChanged();
   void modifiedChanged(bool modified);
   void filesDropped(const QStringList &files);   // открытие файлов обрабатывает MainWindow
@@ -270,6 +273,7 @@ private:
   bool pendingRerun = false;
   bool jobPushedUndo = false;
   std::vector<quint64> jobTrackUids;   // треки задания в порядке AlignJobInput::tracks
+  QString lastJobInfo;
   quint64 nextTrackUid = 1;
   int refineIterations = 0;
   int threadCount = 0;

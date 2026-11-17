@@ -336,6 +336,32 @@ class TestChromaZ : public QObject {
     }
   }
 
+  // Нехватка памяти — понятная ошибка задания (не «отмена»), без попытки выделить гигабайты.
+  void testHugeReferenceFailsFastWithError() {
+    AlignJobInput in;
+    in.reference = randomDna(13, 3000000);
+    AlignJobTrackIn t;
+    t.rawSeq = randomDna(14, 1000);
+    in.tracks.push_back(t);
+    in.algo = AlignmentAlgorithm::OverlapCAP3;
+    std::atomic<bool> cancel{false};
+    QElapsedTimer timer;
+    timer.start();
+    AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY2(timer.elapsed() < 3000, qPrintable(QString("took %1 ms").arg(timer.elapsed())));
+    QVERIFY(!out.cancelled);
+    QVERIFY(!out.error.isEmpty());
+    QVERIFY(out.error.contains("3000000"));
+    QVERIFY(out.reference.isEmpty());
+  }
+
+  void testAlignmentMemoryEstimate() {
+    QCOMPARE(estimateAlignmentBytes(AlignmentAlgorithm::Wavefront, 1000000, 1000), 0.0);
+    const double cap3 = estimateAlignmentBytes(AlignmentAlgorithm::OverlapCAP3, 999, 999);
+    QCOMPARE(cap3, 1000.0 * (1000.0 * 4 + 40.0));
+    QCOMPARE(estimateAlignmentBytes(AlignmentAlgorithm::AffineGapBlock, 999, 999), 3 * cap3);
+  }
+
   void testCancelledJob() {
     AlignJobInput in;
     for (int i = 0; i < 4; ++i) { AlignJobTrackIn t; t.rawSeq = randomDna(i + 1, 400); in.tracks.push_back(t); }

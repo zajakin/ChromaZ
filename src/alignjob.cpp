@@ -4,6 +4,10 @@
 #include <algorithm>
 #include <cctype>
 #include <array>
+#include <cstring>
+#include <mutex>
+#include <new>
+#include <stdexcept>
 #include <thread>
 
 namespace {
@@ -17,22 +21,44 @@ std::string cleanSeq(const QString &raw) {
 
 QString fromStd(const std::string &s) { return QString::fromStdString(s); }
 
-// Пул потоков на std::thread: fn(i) для i = 0..n-1.
-bool parallelFor(int n, int threads, const std::atomic<bool> &cancel, const std::function<void(int)> &fn) {
-  // По умолчанию не больше 8 потоков: каждый держит свои матрицы динамического программирования
-  // (для длинных контигов — десятки МБ), поэтому на многоядерных машинах память растёт быстро.
-  // Явное значение (поле Threads / --threads) не ограничивается.
+const char *kOutOfMemory =
+    "Not enough memory for the alignment. Use the Wavefront (WFA) algorithm, a shorter reference, "
+    "or fewer threads.";
+
+// Число потоков по умолчанию: не больше 8 — каждый держит свои матрицы динамического
+// программирования. Явное значение (поле Threads / --threads) ограничивается только бюджетом памяти.
+int resolveThreads(int threads) {
   int T = threads > 0 ? threads : std::min(8, (int)std::thread::hardware_concurrency());
-  if (T <= 0) T = 2;
-  T = std::max(1, std::min(T, n));
+  return T > 0 ? T : 2;
+}
+
+// Пул потоков на std::thread: fn(i) для i = 0..n-1. При исключении в fn возвращает false и
+// (если error != nullptr) текст первой ошибки.
+bool parallelFor(int n, int threads, const std::atomic<bool> &cancel, const std::function<void(int)> &fn,
+                 QString *error = nullptr) {
+  int T = std::max(1, std::min(resolveThreads(threads), n));
   std::atomic<int> next{0};
   std::atomic<bool> failed{false};
+  // Текст ошибки — в буфере без выделения памяти: при bad_alloc новое выделение могло бы не удаться.
+  std::mutex errMutex;
+  bool haveError = false, outOfMemory = false;
+  char what[256] = {0};
+  auto record = [&](bool oom, const char *msg) {
+    std::lock_guard<std::mutex> lock(errMutex);
+    if (haveError) return;
+    haveError = true;
+    outOfMemory = oom;
+    if (msg) std::strncpy(what, msg, sizeof(what) - 1);
+  };
   auto worker = [&]() {
     for (;;) {
       if (cancel.load() || failed.load()) return;
       int i = next.fetch_add(1);
       if (i >= n) return;
-      try { fn(i); } catch (...) { failed = true; return; }
+      try { fn(i); }
+      catch (const std::bad_alloc &) { record(true, nullptr); failed = true; return; }
+      catch (const std::exception &e) { record(false, e.what()); failed = true; return; }
+      catch (...) { record(false, "unknown error"); failed = true; return; }
     }
   };
   if (T == 1) { worker(); }
@@ -43,10 +69,60 @@ bool parallelFor(int n, int threads, const std::atomic<bool> &cancel, const std:
     worker();
     for (auto &th : pool) th.join();
   }
+  if (failed.load() && error) {
+    *error = outOfMemory ? QString::fromLatin1(kOutOfMemory)
+                         : QString("Alignment failed: %1").arg(QString::fromLocal8Bit(what));
+  }
   return !failed.load();
 }
 
+QString algorithmName(AlignmentAlgorithm a) {
+  switch (a) {
+  case AlignmentAlgorithm::OverlapCAP3:     return "CAP3 (OLC)";
+  case AlignmentAlgorithm::AffineGapBlock:  return "Gotoh (Affine)";
+  case AlignmentAlgorithm::NeedlemanWunsch: return "Needleman-Wunsch";
+  case AlignmentAlgorithm::SmithWaterman:   return "Smith-Waterman";
+  case AlignmentAlgorithm::BlastSeedExtend: return "BLAST (Seed)";
+  case AlignmentAlgorithm::BandedGlobal:    return "Banded DP";
+  case AlignmentAlgorithm::Wavefront:       return "Wavefront (WFA)";
+  case AlignmentAlgorithm::InternalClustal: return "Clustal-style";
+  }
+  return "?";
+}
+
+QString formatBytes(double b) {
+  if (b >= 1024.0 * 1024 * 1024) return QString("%1 GB").arg(b / (1024.0 * 1024 * 1024), 0, 'f', 1);
+  return QString("%1 MB").arg(b / (1024.0 * 1024), 0, 'f', 0);
+}
+
+// Сколько потоков можно запустить, не выходя за бюджет памяти; 0 — не помещается даже одно
+// выравнивание (тогда *error заполнен).
+int threadsWithinBudget(AlignmentAlgorithm algo, qint64 refLen, qint64 maxReadLen, int threads, QString *error) {
+  const int T = resolveThreads(threads);
+  const double per = estimateAlignmentBytes(algo, refLen, maxReadLen);
+  if (per <= 0.0) return T;
+  if (per > kAlignMemoryBudgetBytes) {
+    if (error) {
+      *error = QString("The %1 algorithm needs about %2 of memory to align one read here (reference %3 bp, "
+                       "longest read %4 bp), more than the %5 limit. Use the Wavefront (WFA) algorithm "
+                       "or a shorter reference.")
+                 .arg(algorithmName(algo), formatBytes(per)).arg(refLen).arg(maxReadLen)
+                 .arg(formatBytes(kAlignMemoryBudgetBytes));
+    }
+    return 0;
+  }
+  return std::max(1, std::min(T, (int)(kAlignMemoryBudgetBytes / per)));
+}
+
 } // namespace
+
+double estimateAlignmentBytes(AlignmentAlgorithm algo, qint64 refLen, qint64 readLen) {
+  int matrices = 1;                 // CAP3, Needleman-Wunsch, Smith-Waterman, BLAST, Banded
+  if (algo == AlignmentAlgorithm::AffineGapBlock || algo == AlignmentAlgorithm::InternalClustal) matrices = 3;
+  if (algo == AlignmentAlgorithm::Wavefront) return 0.0;
+  // Матрица — вектор строк: (refLen + 1) строк по (readLen + 1) int и ~40 байт служебных данных строки.
+  return double(matrices) * double(refLen + 1) * (double(readLen + 1) * sizeof(int) + 40.0);
+}
 
 // ---------------------------------------------------------------------------
 void reinsertDeletedBases(QString &alignedRef, QString &alignedRead, const QString &orientedRaw) {
@@ -153,7 +229,9 @@ QString consensusFromMaster(const MasterAlignment &master, const std::vector<boo
 }
 
 // ---------------------------------------------------------------------------
-AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
+namespace {
+
+AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
   AlignJobOutput out;
   const int n = (int)in.tracks.size();
   out.tracks.assign(n, AlignJobTrackOut());
@@ -191,7 +269,15 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
   auto tick = [&](const QString &stage) { int d = ++done; if (progress) progress(std::min(d, total), total, stage); };
   auto stageMsg = [&](const char *s) { if (progress) progress(done.load(), total, QString::fromLatin1(s)); };
 
-  auto finishCancelled = [&]() { out.cancelled = true; return out; };
+  QString jobError;               // причина сбоя (не отмены) — заполняется ниже
+  auto finishStopped = [&]() {
+    if (cancel.load()) { out.cancelled = true; return out; }
+    out.error = jobError.isEmpty() ? QString("Alignment failed.") : jobError;
+    return out;
+  };
+
+  qint64 maxReadLen = 0;
+  for (int i = 0; i < n; ++i) maxReadLen = std::max<qint64>(maxReadLen, clean[i].length());
 
   // ---- референс
   QString ref = in.reference;
@@ -201,16 +287,18 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
       if (in.tracks[seedIdx].fixedRC) seed = Ab1Parser::reverseComplement(seed);
     } else if (!voters.empty()) {
       stageMsg("Choosing seed orientation");
+      const int T = threadsWithinBudget(in.algo, seed.length(), maxReadLen, in.threads, &jobError);
+      if (T == 0) return finishStopped();
       std::atomic<int> fwdVotes{0}, revVotes{0};
-      bool ok = parallelFor((int)voters.size(), in.threads, cancel, [&](int v) {
+      bool ok = parallelFor((int)voters.size(), T, cancel, [&](int v) {
         const int i = voters[v];
         const QString read = (fixedVoters && in.tracks[i].fixedRC) ? Ab1Parser::reverseComplement(clean[i]) : clean[i];
         AlignmentResult f = AlignmentEngine::alignSemiGlobal(seed, read, in.algo, AlignmentEngine::RcMode::ForceForward);
         AlignmentResult r = AlignmentEngine::alignSemiGlobal(seed, Ab1Parser::reverseComplement(read), in.algo, AlignmentEngine::RcMode::ForceForward);
         if (r.score > f.score) ++revVotes; else ++fwdVotes;
         tick("Choosing seed orientation");
-      });
-      if (!ok || cancel.load()) return finishCancelled();
+      }, &jobError);
+      if (!ok || cancel.load()) return finishStopped();
       if (revVotes > fwdVotes) seed = Ab1Parser::reverseComplement(seed);
     }
     ref = seed;
@@ -219,8 +307,14 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
 
   // ---- выравнивание всех ридов к референсу
   auto alignAll = [&](const QString &reference, const QString &stage) -> bool {
+    // Память проверяется до запуска: иначе нехватка памяти обнаружилась бы посреди работы
+    // (или система начала бы использовать подкачку).
+    const int T = threadsWithinBudget(in.algo, reference.length(), maxReadLen, in.threads, &jobError);
+    if (T == 0) return false;
+    if (T < resolveThreads(in.threads) && T < nonEmpty)
+      out.info = QString("threads limited to %1 to fit the memory budget").arg(T);
     std::vector<QString> oriented(n);
-    bool ok = parallelFor(n, in.threads, cancel, [&](int i) {
+    bool ok = parallelFor(n, T, cancel, [&](int i) {
       AlignJobTrackOut &o = out.tracks[i];
       o = AlignJobTrackOut();
       if (clean[i].isEmpty()) return;
@@ -232,7 +326,7 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
       o.alignedRef = r.alignedRef; o.alignedRead = r.alignedRead;
       oriented[i] = r.isReverseComplement ? Ab1Parser::reverseComplement(clean[i]) : clean[i];
       tick(stage);
-    });
+    }, &jobError);
     if (!ok || cancel.load()) return false;
 
     if (msaMode) {
@@ -243,7 +337,8 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
       stageMsg("Progressive multiple alignment");
       auto cancelFn = [&]() { return cancel.load(); };
       std::vector<std::string> msa = Msa::progressiveAlign(rows, cancelFn);
-      if (msa.empty() || cancel.load()) return false;
+      if (cancel.load()) return false;
+      if (msa.empty()) { jobError = "The progressive multiple alignment failed."; return false; }
       const std::string &r0 = msa[0];
       for (size_t k = 0; k < idx.size(); ++k) {
         const std::string &rk = msa[k + 1];
@@ -268,21 +363,38 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
     return true;
   };
 
-  if (!alignAll(ref, "Aligning reads")) return finishCancelled();
+  if (!alignAll(ref, "Aligning reads")) return finishStopped();
 
   // ---- итеративное уточнение: консенсус становится новым референсом
   for (int round = 0; round < rounds; ++round) {
     MasterAlignment m = buildMaster(ref, out.tracks);
-    std::vector<bool> voters(n, false);
-    for (int i = 0; i < n; ++i) voters[i] = out.tracks[i].valid && out.tracks[i].identity >= in.minIdentity;
-    QString cons = consensusFromMaster(m, voters);
+    std::vector<bool> consVoters(n, false);
+    for (int i = 0; i < n; ++i) consVoters[i] = out.tracks[i].valid && out.tracks[i].identity >= in.minIdentity;
+    QString cons = consensusFromMaster(m, consVoters);
     if (cons.isEmpty() || cons == ref) break;
     ref = cons;
-    if (!alignAll(ref, QString("Refining consensus (round %1)").arg(round + 1))) return finishCancelled();
+    if (!alignAll(ref, QString("Refining consensus (round %1)").arg(round + 1))) return finishStopped();
     out.refineRounds = round + 1;
   }
 
   out.reference = ref;
   out.autoReference = autoRef;
   return out;
+}
+
+} // namespace
+
+AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
+  // Исключение не должно покинуть рабочий поток (QThread::run) — это завершило бы программу.
+  try {
+    return runAlignJobImpl(in, cancel, progress);
+  } catch (const std::bad_alloc &) {
+    AlignJobOutput out;
+    out.error = QString::fromLatin1(kOutOfMemory);
+    return out;
+  } catch (const std::exception &e) {
+    AlignJobOutput out;
+    out.error = QString("Alignment failed: %1").arg(QString::fromLocal8Bit(e.what()));
+    return out;
+  }
 }

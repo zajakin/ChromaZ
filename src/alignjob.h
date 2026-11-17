@@ -36,6 +36,8 @@ struct AlignJobTrackOut {
 
 struct AlignJobOutput {
   bool cancelled = false;
+  QString error;                  // непусто — задание не выполнено (нехватка памяти и т. п.)
+  QString info;                   // сводка для строки состояния (может быть пустой)
   QString reference;              // итоговый референс без гэпов
   bool autoReference = false;
   int refineRounds = 0;
@@ -43,6 +45,13 @@ struct AlignJobOutput {
 };
 
 using AlignProgressFn = std::function<void(int done, int total, const QString &stage)>;
+
+// Бюджет памяти на матрицы динамического программирования всех потоков задания.
+inline constexpr double kAlignMemoryBudgetBytes = 2.0 * 1024 * 1024 * 1024;
+
+// Оценка памяти одного попарного выравнивания (референс refLen против рида readLen); 0 — алгоритм
+// не хранит полную матрицу (Wavefront) и не проверяется.
+double estimateAlignmentBytes(AlignmentAlgorithm algo, qint64 refLen, qint64 readLen);
 
 AlignJobOutput runAlignJob(const AlignJobInput &input, const std::atomic<bool> &cancel,
                            const AlignProgressFn &progress = {});

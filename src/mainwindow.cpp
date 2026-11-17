@@ -96,9 +96,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   });
   connect(contigWidget, &ContigWidget::alignmentFinished, this, [this](bool applied) {
     progressLabel->hide(); progressBar->hide(); btnCancelAlign->hide();
-    statusBar()->showMessage(applied ? "Alignment complete" : "Alignment cancelled", 4000);
+    const QString info = contigWidget->lastAlignmentInfo();
+    if (!applied) statusBar()->showMessage("Alignment cancelled", 4000);
+    else statusBar()->showMessage(info.isEmpty() ? QString("Alignment complete") : "Alignment complete: " + info, 6000);
     updateWindowTitle();
     QTimer::singleShot(0, this, [this]() { runNextCliStep(); });
+  });
+  connect(contigWidget, &ContigWidget::alignmentFailed, this, [this](const QString &message) {
+    statusBar()->showMessage("Alignment failed", 6000);
+    reportError("Alignment", message);   // в пакетном режиме — stderr и код возврата 1
   });
   connect(contigWidget, &ContigWidget::modifiedChanged, this, [this](bool) { updateWindowTitle(); });
   // Очередь: диалоги (несохранённый проект, ошибки) не должны открываться внутри обработчика

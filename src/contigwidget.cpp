@@ -2289,6 +2289,15 @@ void ContigWidget::onAlignmentFinished() {
     return;
   }
 
+  lastJobInfo = out.info;
+  if (!out.error.isEmpty()) {
+    // Сбой (например, нехватка памяти) ведёт себя как отмена, но причина показывается пользователю.
+    if (jobPushedUndo && !undoStack.empty()) undoStack.pop_back();
+    emit alignmentFinished(false);
+    emit alignmentFailed(out.error);
+    return;
+  }
+
   bool applied = false;
   if (!out.cancelled && !out.reference.isEmpty()) {
     applyAlignmentResult(out);
