@@ -51,6 +51,7 @@ private slots:
   void showAboutDialog();
   void saveProjectAs();
   void showCliHelpDialog();
+  void openDroppedFiles(const QStringList &files);
   
 protected:
   void closeEvent(QCloseEvent *event) override;

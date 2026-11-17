@@ -55,6 +55,7 @@
 #include <QSettings>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QSet>
 #include "alignjob.h"
 #include "alignworker.h"
 #include "consensus.h"
@@ -513,7 +514,40 @@ QString ContigWidget::getSelectedSequence() const {
   return seq;
 }
 
-void ContigWidget::pushUndoState() {
+namespace {
+
+constexpr size_t kUndoMaxStates = 100;
+constexpr qint64 kUndoMemoryLimit = 512LL * 1024 * 1024;   // на каждый из стеков отмены и повтора
+
+// Оценка памяти снимка. Строки QString разделяются с текущими данными, пока не изменены, —
+// их учёт делает оценку завышенной (с запасом); векторы трасс копируются всегда.
+qint64 estimateStateBytes(const WidgetState &s) {
+  qint64 b = qint64(s.referenceSeq.size() + s.consensusSeq.size()) * 2;
+  for (const auto &t : s.tracks) {
+    const Ab1Data &d = t.originalData;
+    b += qint64(d.traceA.size() + d.traceC.size() + d.traceG.size() + d.traceT.size() +
+                d.basePositions.size() + d.qualityScores.size()) * qint64(sizeof(int));
+    b += qint64(d.sequence.size() + t.alignment.alignedRef.size() + t.alignment.alignedRead.size() +
+                t.filePath.size() + t.fileName.size()) * 2;
+    b += qint64(sizeof(AlignedTrack));
+  }
+  return b;
+}
+
+// Не больше kUndoMaxStates снимков и kUndoMemoryLimit памяти; самый новый снимок остаётся всегда.
+void trimStateStack(std::vector<WidgetState> &stack) {
+  if (stack.size() > kUndoMaxStates)
+    stack.erase(stack.begin(), stack.end() - static_cast<std::ptrdiff_t>(kUndoMaxStates));
+  qint64 total = 0;
+  for (const auto &s : stack) total += s.bytes;
+  size_t drop = 0;
+  while (stack.size() - drop > 1 && total > kUndoMemoryLimit) total -= stack[drop++].bytes;
+  if (drop > 0) stack.erase(stack.begin(), stack.begin() + static_cast<std::ptrdiff_t>(drop));
+}
+
+} // namespace
+
+WidgetState ContigWidget::captureState() const {
   WidgetState state;
   state.referenceSeq = referenceSeq;
   state.consensusSeq = consensusSeq;
@@ -527,8 +561,37 @@ void ContigWidget::pushUndoState() {
   state.isAutoReference = isAutoReference;
   state.currentAlgorithm = currentAlgorithm;
   state.minIdentityThreshold = minIdentityThreshold;
-  undoStack.push_back(state);
-  if (undoStack.size() > 100) undoStack.erase(undoStack.begin());
+  state.bytes = estimateStateBytes(state);
+  return state;
+}
+
+void ContigWidget::restoreFromState(WidgetState state) {
+  referenceSeq = std::move(state.referenceSeq);
+  consensusSeq = std::move(state.consensusSeq);
+  tracks = std::move(state.tracks);
+  selTrack = state.selTrack;
+  selStartCol = state.selStartCol;
+  selEndCol = state.selEndCol;
+  autoRCEnabled = state.autoRCEnabled;
+  showOrfA = state.showOrfA;
+  showOrfB = state.showOrfB;
+  isAutoReference = state.isAutoReference;
+  currentAlgorithm = state.currentAlgorithm;
+  minIdentityThreshold = state.minIdentityThreshold;
+  dragSourceTrackIdx = -2;      // перетаскивание трека прерывается: индексы треков изменились
+  isSelecting = false;
+  searchMatches.clear();        // найденные позиции относятся к прежнему состоянию
+  currentMatchIdx = -1;
+  emit autoRCChanged(autoRCEnabled);
+  emit showOrfAChanged(showOrfA); emit showOrfBChanged(showOrfB);
+  emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
+  emit minIdentityThresholdChanged(minIdentityThreshold);
+  calculateConsensusAndSNPs(); updateLayoutGeometry(); fitToWindowHeight(); update(); markModified();
+}
+
+void ContigWidget::pushUndoState() {
+  undoStack.push_back(captureState());
+  trimStateStack(undoStack);
   redoStack.clear();
   markModified();
 }
@@ -536,47 +599,21 @@ void ContigWidget::pushUndoState() {
 void ContigWidget::undo() {
   abortAlignment();
   if (undoStack.empty()) return;
-  WidgetState currentState;
-  currentState.referenceSeq = referenceSeq; currentState.consensusSeq = consensusSeq;
-  currentState.tracks = tracks; currentState.selTrack = selTrack;
-  currentState.selStartCol = selStartCol; currentState.selEndCol = selEndCol;
-  currentState.autoRCEnabled = autoRCEnabled; currentState.showOrfA = showOrfA; currentState.showOrfB = showOrfB; currentState.isAutoReference = isAutoReference;
-  currentState.currentAlgorithm = currentAlgorithm; currentState.minIdentityThreshold = minIdentityThreshold;
-  redoStack.push_back(currentState);
-  WidgetState prevState = undoStack.back(); undoStack.pop_back();
-  referenceSeq = prevState.referenceSeq; consensusSeq = prevState.consensusSeq;
-  tracks = prevState.tracks; selTrack = prevState.selTrack;
-  selStartCol = prevState.selStartCol; selEndCol = prevState.selEndCol;
-  autoRCEnabled = prevState.autoRCEnabled; showOrfA = prevState.showOrfA; showOrfB = prevState.showOrfB; isAutoReference = prevState.isAutoReference;
-  currentAlgorithm = prevState.currentAlgorithm; minIdentityThreshold = prevState.minIdentityThreshold;
-  emit autoRCChanged(autoRCEnabled);
-  emit showOrfAChanged(showOrfA); emit showOrfBChanged(showOrfB);
-  emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
-  emit minIdentityThresholdChanged(minIdentityThreshold);
-  calculateConsensusAndSNPs(); updateLayoutGeometry(); fitToWindowHeight(); update(); markModified();
+  redoStack.push_back(captureState());
+  trimStateStack(redoStack);
+  WidgetState prev = std::move(undoStack.back());
+  undoStack.pop_back();
+  restoreFromState(std::move(prev));
 }
 
 void ContigWidget::redo() {
   abortAlignment();
   if (redoStack.empty()) return;
-  WidgetState currentState;
-  currentState.referenceSeq = referenceSeq; currentState.consensusSeq = consensusSeq;
-  currentState.tracks = tracks; currentState.selTrack = selTrack;
-  currentState.selStartCol = selStartCol; currentState.selEndCol = selEndCol;
-  currentState.autoRCEnabled = autoRCEnabled; currentState.showOrfA = showOrfA; currentState.showOrfB = showOrfB; currentState.isAutoReference = isAutoReference;
-  currentState.currentAlgorithm = currentAlgorithm; currentState.minIdentityThreshold = minIdentityThreshold;
-  undoStack.push_back(currentState);
-  WidgetState nextState = redoStack.back(); redoStack.pop_back();
-  referenceSeq = nextState.referenceSeq; consensusSeq = nextState.consensusSeq;
-  tracks = nextState.tracks; selTrack = nextState.selTrack;
-  selStartCol = nextState.selStartCol; selEndCol = nextState.selEndCol;
-  autoRCEnabled = nextState.autoRCEnabled; showOrfA = nextState.showOrfA; showOrfB = nextState.showOrfB; isAutoReference = nextState.isAutoReference;
-  currentAlgorithm = nextState.currentAlgorithm; minIdentityThreshold = nextState.minIdentityThreshold;
-  emit autoRCChanged(autoRCEnabled);
-  emit showOrfAChanged(showOrfA); emit showOrfBChanged(showOrfB);
-  emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
-  emit minIdentityThresholdChanged(minIdentityThreshold);
-  calculateConsensusAndSNPs(); updateLayoutGeometry(); fitToWindowHeight(); update(); markModified();
+  undoStack.push_back(captureState());
+  trimStateStack(undoStack);
+  WidgetState next = std::move(redoStack.back());
+  redoStack.pop_back();
+  restoreFromState(std::move(next));
 }
 
 QChar ContigWidget::translateCodon(const QString& codon, int tableIndex) const {
@@ -674,24 +711,45 @@ bool ContigWidget::isFileLoaded(const QString &filePath) const {
   return false;
 }
 
-bool ContigWidget::addAb1Track(const QString &filePath, const Ab1Data &data) {
-  if (isFileLoaded(filePath)) return false;
+int ContigWidget::addTracks(const std::vector<SequenceRecord> &records, bool realign) {
+  QSet<QString> seen;
+  for (const auto &t : tracks) seen.insert(t.filePath);
+  std::vector<const SequenceRecord *> fresh;
+  for (const auto &r : records) {
+    if (r.name.isEmpty() || seen.contains(r.name)) continue;
+    seen.insert(r.name);
+    fresh.push_back(&r);
+  }
+  if (fresh.empty()) return 0;
+
   abortAlignment();
-  pushUndoState();
-  AlignedTrack track;
-  track.filePath = filePath;
-  track.fileName = QFileInfo(filePath).fileName();
-  track.originalData = data;
-  track.uid = nextTrackUid++;
-  // Гэпы из FASTA/TXT не относятся к риду: убираем их, чтобы индексы исходной последовательности
-  // совпадали с основаниями в выравнивании (у хроматограмм и FASTQ '-' в последовательности нет).
-  if (track.originalData.qualityScores.empty() && track.originalData.basePositions.empty())
-    track.originalData.sequence.remove('-');
-  tracks.push_back(track);
+  pushUndoState();              // один шаг отмены на всю загрузку
+  for (const SequenceRecord *r : fresh) {
+    AlignedTrack track;
+    track.filePath = r->name;
+    // Имя для подписи: «файл [запись]». Имена записей не содержат пробелов (берётся первое
+    // слово заголовка), поэтому последнее « [» отделяет путь от имени записи.
+    const int br = r->name.lastIndexOf(QLatin1String(" ["));
+    track.fileName = (br > 0 && r->name.endsWith(QLatin1Char(']')))
+                       ? QFileInfo(r->name.left(br)).fileName() + r->name.mid(br)
+                       : QFileInfo(r->name).fileName();
+    track.originalData = r->data;
+    track.uid = nextTrackUid++;
+    // Гэпы из FASTA/TXT не относятся к риду: убираем их, чтобы индексы исходной последовательности
+    // совпадали с основаниями в выравнивании (у хроматограмм и FASTQ '-' в последовательности нет).
+    if (track.originalData.qualityScores.empty() && track.originalData.basePositions.empty())
+      track.originalData.sequence.remove('-');
+    tracks.push_back(std::move(track));
+  }
   fitToWindowHeight();
   updateLayoutGeometry();
   update();
-  return true;
+  if (realign) { suppressUndo = true; runAlignment(); suppressUndo = false; }
+  return static_cast<int>(fresh.size());
+}
+
+bool ContigWidget::addAb1Track(const QString &filePath, const Ab1Data &data) {
+  return addTracks({SequenceRecord{filePath, data}}, false) > 0;
 }
 
 void ContigWidget::setAutoRC(bool enable) {
@@ -2826,38 +2884,16 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
 void ContigWidget::leaveEvent(QEvent *event) { QWidget::leaveEvent(event); if (hoverCol != -1) { hoverCol = -1; update(); } }
 void ContigWidget::dragEnterEvent(QDragEnterEvent *event) { if (event->mimeData()->hasUrls()) event->acceptProposedAction(); }
 void ContigWidget::dropEvent(QDropEvent *event) {
+  // Разбор файлов, сообщения об ошибках, список недавних и вопрос о несохранённом проекте —
+  // в MainWindow (тот же путь, что у «Open»).
+  QStringList files;
   for (const QUrl &url : event->mimeData()->urls()) {
-    QString filePath = url.toLocalFile(); if (filePath.isEmpty()) continue;
-    if (filePath.endsWith(".ChromaZ", Qt::CaseInsensitive)) {
-      if (modifiedFlag && !tracks.empty() &&
-          QMessageBox::question(this, "Open Project",
-              "Opening a project replaces the current workspace, which has unsaved changes.\nContinue?",
-              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
-      if (!loadProject(filePath)) {
-        QMessageBox::warning(this, "Open Project",
-                             "The project could not be loaded. The file may be unreadable, corrupted, or not a ChromaZ project.");
-      }
-      return;
-    }
-    if (filePath.endsWith(".fastq", Qt::CaseInsensitive) || filePath.endsWith(".fq", Qt::CaseInsensitive)) {
-      auto records = SequenceFileParser::parseFastq(filePath);
-      for (const auto &rec : records) { QString trackId = (records.size() > 1) ? filePath + " [" + rec.name + "]" : filePath; addAb1Track(trackId, rec.data); }
-      continue;
-    }
-    if (filePath.endsWith(".txt", Qt::CaseInsensitive)) {
-      auto records = SequenceFileParser::parseTxt(filePath);
-      for (const auto &rec : records) { QString trackId = (records.size() > 1) ? filePath + " [" + rec.name + "]" : filePath; addAb1Track(trackId, rec.data); }
-      continue;
-    }
-    if (isFileLoaded(filePath)) continue;
-    if (filePath.endsWith(".ab1", Qt::CaseInsensitive) || filePath.endsWith(".scf", Qt::CaseInsensitive)) {
-      Ab1Data data = Ab1Parser::parse(filePath); if (data.isValid) addAb1Track(filePath, data);
-    } else if (filePath.endsWith(".fasta", Qt::CaseInsensitive) || filePath.endsWith(".fa", Qt::CaseInsensitive) || filePath.endsWith(".gb", Qt::CaseInsensitive) || filePath.endsWith(".gbk", Qt::CaseInsensitive)) {
-      auto records = SequenceFileParser::parseFastaOrGbRecords(filePath);
-      for (const auto &rec : records) { QString trackId = (records.size() > 1) ? filePath + " [" + rec.name + "]" : filePath; addAb1Track(trackId, rec.data); }
-    }
+    const QString filePath = url.toLocalFile();
+    if (!filePath.isEmpty()) files << filePath;
   }
-  runAlignment();
+  if (files.isEmpty()) return;
+  event->acceptProposedAction();
+  emit filesDropped(files);
 }
 
 void ContigWidget::mousePressEvent(QMouseEvent *event) {
@@ -2865,7 +2901,10 @@ void ContigWidget::mousePressEvent(QMouseEvent *event) {
     int x = event->position().x(), scrollX = getScrollX();
     if (std::abs(x - (scrollX + leftMarginWidth - 5)) <= 8) { isResizingMargin = true; return; }
     int c = getColFromX(x), t = getTrackFromY(event->position().y());
-    if (x < scrollX + leftMarginWidth && t >= 0) { if (!isAligning()) dragSourceTrackIdx = t; return; }
+    if (x < scrollX + leftMarginWidth && t >= 0) {
+      if (!isAligning()) { dragSourceTrackIdx = t; dragUndoPushed = false; }
+      return;
+    }
     if (c >= 0 && t != SEL_NONE) { selTrack = t; selStartCol = c; selEndCol = c; isSelecting = true; update(); }
   }
 }
@@ -2874,9 +2913,18 @@ void ContigWidget::mouseMoveEvent(QMouseEvent *event) {
   int x = event->position().x(), scrollX = getScrollX(), y = event->position().y(), oldHover = hoverCol;
   if (!isSelecting && !isResizingMargin && dragSourceTrackIdx < 0) hoverCol = getColFromX(x); else hoverCol = -1;
   if (dragSourceTrackIdx >= 0 && (event->buttons() & Qt::LeftButton)) {
-    int targetTrack = getTrackFromY(y);
-    if (targetTrack >= 0 && targetTrack < (int)tracks.size() && targetTrack != dragSourceTrackIdx) {
-      if (tracks[dragSourceTrackIdx].inContig == tracks[targetTrack].inContig) { pushUndoState(); std::swap(tracks[dragSourceTrackIdx], tracks[targetTrack]); dragSourceTrackIdx = targetTrack; update(); }
+    if (dragSourceTrackIdx >= static_cast<int>(tracks.size())) { dragSourceTrackIdx = -2; return; }
+    const int targetTrack = getTrackFromY(y);
+    if (targetTrack >= 0 && targetTrack < static_cast<int>(tracks.size()) && targetTrack != dragSourceTrackIdx &&
+        tracks[dragSourceTrackIdx].inContig == tracks[targetTrack].inContig) {
+      if (!dragUndoPushed) { pushUndoState(); dragUndoPushed = true; }   // один шаг отмены на всё перетаскивание
+      std::swap(tracks[dragSourceTrackIdx], tracks[targetTrack]);
+      if (selTrack == dragSourceTrackIdx) selTrack = targetTrack;          // выделение едет вместе с треком
+      else if (selTrack == targetTrack) selTrack = dragSourceTrackIdx;
+      dragSourceTrackIdx = targetTrack;
+      searchMatches.clear();
+      currentMatchIdx = -1;
+      update();
     }
     return;
   }

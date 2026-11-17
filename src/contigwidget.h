@@ -76,6 +76,7 @@ struct WidgetState {
   bool isAutoReference = false;
   AlignmentAlgorithm currentAlgorithm = AlignmentAlgorithm::OverlapCAP3;
   double minIdentityThreshold = 45.0;
+  qint64 bytes = 0;             // оценка занимаемой памяти (для лимита стека отмены)
 };
 
 struct RestEnzyme {
@@ -120,6 +121,10 @@ public:
   
   // realign == true: после установки референса сразу перевыровнять риды (одно действие отмены)
   void setReference(const QString &seq, bool realign = false);
+  // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
+  // или «путь [запись]»). Уже загруженные идентификаторы пропускаются. Возвращает число добавленных.
+  // realign == true: затем выровнять (без второго шага отмены).
+  int addTracks(const std::vector<SequenceRecord> &records, bool realign);
   bool addAb1Track(const QString &filePath, const Ab1Data &data);
   bool isFileLoaded(const QString &filePath) const;
   void fitToWindowHeight(int viewportHeight = -1);
@@ -159,6 +164,7 @@ signals:
   void alignmentFinished(bool applied);
   void statsChanged();
   void modifiedChanged(bool modified);
+  void filesDropped(const QStringList &files);   // открытие файлов обрабатывает MainWindow
   
 public slots:
   void undo();
@@ -231,6 +237,8 @@ private:
   QChar translateCodon(const QString& codon, int tableIndex) const;
   QString getOrfLine(int frame, const QString &targetSeq) const;
   void pushUndoState();
+  WidgetState captureState() const;
+  void restoreFromState(WidgetState state);
   void applyTrimToTrack(AlignedTrack &tr, int trimLeftCount, int trimRightCount);
   int findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches);
   void loadRestrictionEnzymes();
@@ -282,6 +290,7 @@ private:
   int leftMarginWidth = 220;
   bool isResizingMargin = false;
   int dragSourceTrackIdx = -2;
+  bool dragUndoPushed = false;  // снимок для отмены уже сделан в текущем перетаскивании
   
   int hoverCol = -1;
   

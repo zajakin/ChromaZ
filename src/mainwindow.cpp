@@ -20,6 +20,7 @@
 #include <QPlainTextEdit>
 #include <QVBoxLayout>
 #include <QStatusBar>
+#include <QHash>
 #include <cmath>
 #include <cstdio>
 #include "minimapwidget.h"
@@ -100,6 +101,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     QTimer::singleShot(0, this, [this]() { runNextCliStep(); });
   });
   connect(contigWidget, &ContigWidget::modifiedChanged, this, [this](bool) { updateWindowTitle(); });
+  // Очередь: диалоги (несохранённый проект, ошибки) не должны открываться внутри обработчика
+  // перетаскивания — на Windows это блокирует Проводник до закрытия диалога.
+  connect(contigWidget, &ContigWidget::filesDropped, this, &MainWindow::openDroppedFiles, Qt::QueuedConnection);
   connect(contigWidget, &ContigWidget::projectLoaded, this, [this](const QString &path) {
     if (QFileInfo(path).absoluteFilePath() == QFileInfo(autosavePath()).absoluteFilePath()) { currentProjectPath.clear(); }
     else { currentProjectPath = path; addRecent(path); }
@@ -869,14 +873,19 @@ void MainWindow::openFiles() {
 
 bool MainWindow::loadFiles(const QStringList &files) {
   if (!contigWidget->hasTracks() && !contigWidget->isAligning()) currentProjectPath.clear();
-  int added = 0;
   QStringList failed;
+  std::vector<SequenceRecord> batch;   // все записи всех файлов — один шаг отмены
 
   auto addRecords = [&](const QString &file, const std::vector<SequenceRecord> &recs) {
     if (recs.empty()) { failed << QFileInfo(file).fileName(); return; }
+    QHash<QString, int> seen;          // одинаковые имена записей в одном файле: «имя #2», «имя #3»
     for (const auto &r : recs) {
-      QString id = (recs.size() > 1) ? file + " [" + r.name + "]" : file;
-      if (contigWidget->addAb1Track(id, r.data)) ++added;
+      QString id = file;
+      if (recs.size() > 1) {
+        const int k = ++seen[r.name];
+        id = file + " [" + r.name + (k > 1 ? QString(" #%1").arg(k) : QString()) + "]";
+      }
+      batch.push_back({id, r.data});
     }
     addRecent(file);
   };
@@ -885,7 +894,7 @@ bool MainWindow::loadFiles(const QStringList &files) {
     auto has = [&](const char *ext) { return file.endsWith(ext, Qt::CaseInsensitive); };
     if (has(".ab1") || has(".scf")) {
       Ab1Data d = Ab1Parser::parse(file);
-      if (d.isValid) { if (contigWidget->addAb1Track(file, d)) { ++added; addRecent(file); } }
+      if (d.isValid) { batch.push_back({file, d}); addRecent(file); }
       else failed << QFileInfo(file).fileName() + (d.errorMessage.isEmpty() ? QString() : " (" + d.errorMessage + ")");
     } else if (has(".fasta") || has(".fa") || has(".gb") || has(".gbk")) {
       addRecords(file, SequenceFileParser::parseFastaOrGbRecords(file));
@@ -898,10 +907,21 @@ bool MainWindow::loadFiles(const QStringList &files) {
     }
   }
 
+  contigWidget->addTracks(batch, true);   // выравнивание запускается, если что-то добавлено
   if (!failed.isEmpty()) reportError("Open Files", "Could not load:\n" + failed.join("\n"));
-  if (added > 0) contigWidget->runAlignment();
   updateWindowTitle();
   return failed.isEmpty();
+}
+
+void MainWindow::openDroppedFiles(const QStringList &files) {
+  QString project;
+  QStringList sequences;
+  for (const QString &f : files) {
+    if (f.endsWith(".ChromaZ", Qt::CaseInsensitive)) { if (project.isEmpty()) project = f; }
+    else sequences << f;
+  }
+  if (!project.isEmpty() && (!maybeSave() || !openProjectPath(project))) return;
+  if (!sequences.isEmpty()) loadFiles(sequences);
 }
 
 bool MainWindow::openProjectPath(const QString &path) {
