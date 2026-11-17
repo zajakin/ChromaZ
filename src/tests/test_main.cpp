@@ -234,6 +234,23 @@ class TestChromaZ : public QObject {
     QCOMPARE(recs[1].data.sequence, QStringLiteral("GGTT"));
   }
 
+  // Не-ASCII буквы (кириллические «А», «С») и прочие символы в последовательность не попадают;
+  // качество FASTQ берётся по позициям оставленных букв.
+  void testParsersKeepOnlyAsciiLetters() {
+    QTemporaryDir dir; QVERIFY(dir.isValid());
+    auto fa = SequenceFileParser::parseFastaOrGbRecords(writeTemp(dir, "c.fa", QByteArray(">r\n\xD0\x90\xD0\xA1GT-acg\n")));
+    QCOMPARE((int)fa.size(), 1);
+    QCOMPARE(fa[0].data.sequence, QStringLiteral("GT-ACG"));
+    auto fq = SequenceFileParser::parseFastq(writeTemp(dir, "c.fq", QByteArray("@r\nAC.GT\n+\n!+5?I\n")));
+    QCOMPARE((int)fq.size(), 1);
+    QCOMPARE(fq[0].data.sequence, QStringLiteral("ACGT"));
+    QCOMPARE(fq[0].data.qualityScores, (std::vector<int>{0, 10, 30, 40}));
+    QCOMPARE((int)fq[0].data.basePositions.size(), 4);
+    auto txt = SequenceFileParser::parseTxt(writeTemp(dir, "c.txt", QByteArray("\xD0\x90TG\xC3\xA9" "C\n")));
+    QCOMPARE((int)txt.size(), 1);
+    QCOMPARE(txt[0].data.sequence, QStringLiteral("TGC"));
+  }
+
   // ---------- удалённые основания: данные хроматограммы сохраняются ----------
   void testDeletedBasesSurviveRealignment() {
     const QString g = randomDna(11, 900);

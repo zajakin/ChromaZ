@@ -6,6 +6,15 @@
 #include <cstdlib>
 #include <algorithm>
 
+namespace {
+// Только латинские буквы: QChar::isLetter() пропустил бы, например, кириллические «А», «С», «Т»,
+// а выравнивание работает с байтами (toStdString) — строки получили бы разную длину.
+inline bool isAsciiLetter(QChar c) {
+  const char16_t u = c.unicode();
+  return (u >= u'A' && u <= u'Z') || (u >= u'a' && u <= u'z');
+}
+} // namespace
+
 struct DirEntry {
   char tag[4];
   uint32_t number;
@@ -355,7 +364,7 @@ std::vector<SequenceRecord> SequenceFileParser::parseFastaOrGbRecords(const QStr
   };
   auto addLetters = [&](const QString &line) {
     for (QChar c : line) {
-      if (c.isLetter() || c == '-') currentSeq += c.toUpper();
+      if (isAsciiLetter(c) || c == '-') currentSeq += c.toUpper();
     }
   };
 
@@ -399,21 +408,20 @@ std::vector<SequenceRecord> SequenceFileParser::parseFastq(const QString &filePa
     QString name = line1.mid(1).split(' ').first();
     if (name.isEmpty()) name = "Read";
 
-    QString seq = in.readLine().trimmed().toUpper();
+    const QString rawSeq = in.readLine().trimmed();
     in.readLine(); // '+'
     QString qStr = in.readLine().trimmed();
 
-    if (seq.isEmpty()) continue;
-
+    // Только латинские буквы; качество берётся по тем же позициям, что и оставленные буквы.
     Ab1Data data;
-    data.sequence = seq;
-    data.isValid = true;
-
-    for (int i = 0; i < qStr.length() && i < seq.length(); ++i) {
-      int q = static_cast<int>(qStr[i].toLatin1()) - 33;
-      data.qualityScores.push_back(std::max(0, q));
+    for (int i = 0; i < rawSeq.length(); ++i) {
+      if (!isAsciiLetter(rawSeq[i])) continue;
+      data.sequence += rawSeq[i].toUpper();
+      if (i < qStr.length()) data.qualityScores.push_back(std::max(0, static_cast<int>(qStr[i].toLatin1()) - 33));
     }
-    for (int i = 0; i < seq.length(); ++i) {
+    if (data.sequence.isEmpty()) continue;
+    data.isValid = true;
+    for (int i = 0; i < data.sequence.length(); ++i) {
       data.basePositions.push_back((i + 1) * 10);
     }
     records.push_back({name, data});
@@ -434,7 +442,7 @@ std::vector<SequenceRecord> SequenceFileParser::parseTxt(const QString &filePath
 
     QString seq;
     for (QChar c : line) {
-      if (c.isLetter() || c == '-') seq += c.toUpper();
+      if (isAsciiLetter(c) || c == '-') seq += c.toUpper();
     }
     if (!seq.isEmpty()) {
       Ab1Data d;
