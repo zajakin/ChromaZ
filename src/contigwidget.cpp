@@ -1828,9 +1828,22 @@ void ContigWidget::trimLowQualityEnds(int minPhred) {
 
     int trimLeft = start;
     int trimRight = n - 1 - end;
-    if (trimLeft > 0 || trimRight > 0) applyTrimToTrack(tr, trimLeft, trimRight);
+    if (trimLeft > 0 || trimRight > 0) {
+      applyTrimToTrack(tr, trimLeft, trimRight);
+      clearTrackAlignment(tr);
+    }
   }
+  calculateConsensusAndSNPs();
+  updateLayoutGeometry();
+  update();
   suppressUndo = true; runAlignment(); suppressUndo = false;
+}
+
+// Строка выравнивания относится к прежним данным рида. Очищаем её сразу: если пользователь отменит
+// перевыравнивание, буквы, качество и трасса не разойдутся (невыровненный рид не голосует в консенсусе).
+void ContigWidget::clearTrackAlignment(AlignedTrack &tr) {
+  tr.alignment.alignedRead.clear();
+  tr.alignment.alignedRef.clear();
 }
 
 int ContigWidget::findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches) {
@@ -1880,8 +1893,12 @@ void ContigWidget::trimVectors() {
     if (trimLeft > 0 || trimRight > 0) {
       if (trimLeft + trimRight >= seq.length()) { trimLeft = seq.length(); trimRight = 0; }
       applyTrimToTrack(tr, trimLeft, trimRight);
+      clearTrackAlignment(tr);
     }
   }
+  calculateConsensusAndSNPs();
+  updateLayoutGeometry();
+  update();
   suppressUndo = true; runAlignment(); suppressUndo = false;
 }
 
@@ -3457,7 +3474,13 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
     QString rcTitle = tracks[t].alignment.isReverseComplement ? "🔄 Revert to Forward Strand" : "🔄 Convert to Reverse Complement";
     QAction *toggleRCAct = menu.addAction(rcTitle);
     connect(toggleRCAct, &QAction::triggered, this, [this, t]() {
-      pushUndoState(); tracks[t].alignment.isReverseComplement = !tracks[t].alignment.isReverseComplement; tracks[t].overrideRC = true; suppressUndo = true; runAlignment(); suppressUndo = false;
+      if (t < 0 || t >= static_cast<int>(tracks.size())) return;
+      pushUndoState();
+      tracks[t].alignment.isReverseComplement = !tracks[t].alignment.isReverseComplement;
+      tracks[t].overrideRC = true;
+      clearTrackAlignment(tracks[t]);   // прежняя строка выравнивания — для другой ориентации
+      calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
+      suppressUndo = true; runAlignment(); suppressUndo = false;
     });
     QAction *deleteTrackAct = menu.addAction("❌ Delete Track");
     connect(deleteTrackAct, &QAction::triggered, this, [this, t]() {

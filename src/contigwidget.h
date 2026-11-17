@@ -260,6 +260,7 @@ private:
   WidgetState captureState() const;
   void restoreFromState(WidgetState state);
   void applyTrimToTrack(AlignedTrack &tr, int trimLeftCount, int trimRightCount);
+  static void clearTrackAlignment(AlignedTrack &tr);
   int findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches);
   void loadRestrictionEnzymes();
   bool matchIupac(QChar seqChar, QChar motifChar) const;
