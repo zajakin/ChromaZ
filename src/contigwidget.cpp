@@ -1519,7 +1519,10 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
   int hBar = opt.includeQuality ? int(5 * s) : 0;
   int hTrace = opt.includeTraces ? int(55 * s) : 0;
   
-  QRect pageRect = device->pageLayout().paintRectPixels(dpi);
+  // Начало координат QPainter уже совпадает с левым верхним углом области печати: смещение
+  // области (поля страницы) второй раз не прибавляем.
+  const QRect paintRect = device->pageLayout().paintRectPixels(dpi);
+  const QRect pageRect(0, 0, paintRect.width(), paintRect.height());
   int pageLeft = pageRect.left() + int(15 * s);
   int pageRight = pageRect.right() - int(15 * s);
   int pageTop = pageRect.top() + int(15 * s);
@@ -1536,6 +1539,19 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
   
   int currentY = pageTop;
   int totalBlocks = (maxCols + bpl - 1) / bpl;
+
+  // Масштаб трасс каждого трека — по самому высокому из четырёх каналов в пределах рида
+  // (между первым и последним пиком): постоянный предел срезал сильные сигналы.
+  std::vector<int> traceMax(tracks.size(), 0);
+  for (size_t t = 0; t < tracks.size(); ++t) {
+    const Ab1Data &d = tracks[t].originalData;
+    if (d.basePositions.empty()) continue;
+    const auto [lo, hi] = std::minmax_element(d.basePositions.begin(), d.basePositions.end());
+    for (const std::vector<int> *tr : {&d.traceA, &d.traceC, &d.traceG, &d.traceT}) {
+      const int last = std::min(*hi, static_cast<int>(tr->size()) - 1);
+      for (int s = std::max(0, *lo); s <= last; ++s) traceMax[t] = std::max(traceMax[t], (*tr)[s]);
+    }
+  }
   
   auto ensureVerticalSpace = [&](int neededHeight) {
     if (currentY + neededHeight > pageBottom) {
@@ -1740,7 +1756,7 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
         }
         
         int baseline = currentY + hTrace;
-        int maxVal = 1200;
+        int maxVal = std::max(1, traceMax[t]);
         double yFactor = (hTrace * 0.85) / maxVal;
         
         auto drawPrintTrace = [&](const std::vector<int> &trace, QColor col) {
