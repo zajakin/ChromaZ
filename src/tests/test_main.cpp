@@ -4,6 +4,7 @@
 #include "../alignmentengine.h"
 #include "../alignjob.h"
 #include "../consensus.h"
+#include "../heteroplasmy.h"
 #include "../msa.h"
 #include "../tmcalc.h"
 #include "../gelmath.h"
@@ -85,6 +86,43 @@ QString randomDna(unsigned seed, int n) {
   for (int i = 0; i < n; ++i) { x = x * 1103515245u + 12345u; s += QLatin1Char("ACGT"[(x >> 16) & 3]); }
   return s;
 }
+
+std::vector<int> &phChannel(Ab1Data &d, QChar base) {
+  switch (base.toLatin1()) {
+  case 'A': return d.traceA;
+  case 'C': return d.traceC;
+  case 'G': return d.traceG;
+  default: return d.traceT;
+  }
+}
+
+// Синтетический рид для поиска гетероплазмии: пики через 10 отсчётов, главный канал 1000,
+// фон 20 во всех каналах, качество 50.
+Ab1Data makePhRead(const QString &seq) {
+  Ab1Data d;
+  d.sequence = seq;
+  d.isValid = true;
+  d.traceA.assign(static_cast<size_t>(10 * seq.length() + 10), 20);
+  d.traceC = d.traceG = d.traceT = d.traceA;
+  for (int i = 0; i < seq.length(); ++i) {
+    const int pos = 5 + 10 * i;
+    d.basePositions.push_back(pos);
+    phChannel(d, seq[i])[static_cast<size_t>(pos)] = 1000;
+    d.qualityScores.push_back(50);
+  }
+  return d;
+}
+
+// Вторичный пик высотой h в канале base у основания i.
+void addSecondary(Ab1Data &d, int i, QChar base, int h) {
+  phChannel(d, base)[static_cast<size_t>(d.basePositions[static_cast<size_t>(i)])] = h;
+}
+
+// 30 оснований; [15] = 'A', [16] = 'A', [14] = 'C'.
+const QString kPhSeq = QStringLiteral("ACGTTGCAACGTTGCAACGTTGCAACGTTG");
+
+// Канал для вторичного пика у основания i — любой, кроме главного.
+QChar otherBase(int i) { return kPhSeq[i] == QLatin1Char('A') ? QLatin1Char('C') : QLatin1Char('A'); }
 
 } // namespace
 
@@ -514,6 +552,131 @@ class TestChromaZ : public QObject {
     QCOMPARE(fragmentSizes(1000, {}, false), (std::vector<int>{1000}));
     QCOMPARE(fragmentSizes(1000, {500}, true), (std::vector<int>{1000}));
     QCOMPARE(fragmentSizes(1000, {0, 1000, 250}, false), (std::vector<int>{750, 250}));
+  }
+
+  // ---------- точечная гетероплазмия (метод PHFinder) ----------
+  void testPhCleanSignalHasNoCalls() {
+    const PhTrackResult r = detectPointHeteroplasmy(makePhRead(kPhSeq), 0, 29, PhParams());
+    QCOMPARE(r.status, PhTrackResult::Analysed);
+    QCOMPARE(r.meanQuality, 50.0);
+    QVERIFY(r.calls.empty());
+  }
+
+  void testPhSecondaryPeakIsCalled() {
+    Ab1Data d = makePhRead(kPhSeq);
+    addSecondary(d, 15, 'G', 400);
+    const PhTrackResult r = detectPointHeteroplasmy(d, 0, 29, PhParams());
+    QCOMPARE(r.status, PhTrackResult::Analysed);
+    QCOMPARE(r.calls.size(), size_t(1));
+    const PhCall &c = r.calls[0];
+    QCOMPARE(c.baseIndex, 15);
+    QCOMPARE(c.primary, 'A');
+    QCOMPARE(c.secondary, 'G');
+    QCOMPARE(c.primaryHeight, 1000);
+    QCOMPARE(c.secondaryHeight, 400);
+    QCOMPARE(c.ratioPct, 40.0);
+
+    // порог MR включительно: 20 % — вызов, 19.9 % — нет
+    addSecondary(d, 15, 'G', 200);
+    QCOMPARE(detectPointHeteroplasmy(d, 0, 29, PhParams()).calls.size(), size_t(1));
+    addSecondary(d, 15, 'G', 199);
+    QVERIFY(detectPointHeteroplasmy(d, 0, 29, PhParams()).calls.empty());
+  }
+
+  void testPhNoisyNeighbourSuppressesCall() {
+    Ab1Data d = makePhRead(kPhSeq);
+    addSecondary(d, 15, 'G', 400);
+    addSecondary(d, 16, 'C', 200);           // у соседа вторичный пик выше SR · 400 = 160
+    QVERIFY(detectPointHeteroplasmy(d, 0, 29, PhParams()).calls.empty());
+    PhParams noSr;
+    noSr.secondaryRatio = 100.0;             // SR = 100 отключает фильтр соседей
+    const PhTrackResult r = detectPointHeteroplasmy(d, 0, 29, noSr);
+    QCOMPARE(r.calls.size(), size_t(2));
+    QCOMPARE(r.calls[0].baseIndex, 15);
+    QCOMPARE(r.calls[1].baseIndex, 16);
+  }
+
+  void testPhLowQualityReadIsSkipped() {
+    Ab1Data d = makePhRead(kPhSeq);
+    addSecondary(d, 15, 'G', 400);
+    std::fill(d.qualityScores.begin(), d.qualityScores.end(), 30);
+    PhTrackResult r = detectPointHeteroplasmy(d, 0, 29, PhParams());
+    QCOMPARE(r.status, PhTrackResult::LowQuality);
+    QCOMPARE(r.meanQuality, 30.0);
+    QVERIFY(r.calls.empty());
+
+    d.qualityScores.clear();                 // нет данных о качестве — фильтр AQ не применяется
+    r = detectPointHeteroplasmy(d, 0, 29, PhParams());
+    QCOMPARE(r.status, PhTrackResult::Analysed);
+    QCOMPARE(r.meanQuality, -1.0);
+    QCOMPARE(r.calls.size(), size_t(1));
+  }
+
+  void testPhRangeLimitsCalls() {
+    Ab1Data d = makePhRead(kPhSeq);
+    addSecondary(d, 15, 'G', 400);
+    QVERIFY(detectPointHeteroplasmy(d, 0, 10, PhParams()).calls.empty());
+    QCOMPARE(detectPointHeteroplasmy(d, 15, 15, PhParams()).calls.size(), size_t(1));   // соседи — вне участка
+    QCOMPARE(detectPointHeteroplasmy(d, 20, 10, PhParams()).status, PhTrackResult::OutsideRange);
+    QCOMPARE(detectPointHeteroplasmy(d, 40, 50, PhParams()).status, PhTrackResult::OutsideRange);
+
+    // среднее качество — только по участку: плохое начало рида не мешает анализу остального
+    for (int i = 0; i < 10; ++i) d.qualityScores[static_cast<size_t>(i)] = 5;
+    QCOMPARE(detectPointHeteroplasmy(d, 0, 29, PhParams()).status, PhTrackResult::LowQuality);
+    const PhTrackResult r = detectPointHeteroplasmy(d, 10, 29, PhParams());
+    QCOMPARE(r.status, PhTrackResult::Analysed);
+    QCOMPARE(r.calls.size(), size_t(1));
+  }
+
+  void testPhReverseComplementMirrorsCall() {
+    Ab1Data d = makePhRead(kPhSeq);
+    addSecondary(d, 15, 'G', 400);
+    const PhTrackResult r = detectPointHeteroplasmy(Ab1Parser::getOrientedData(d, true), 0, 29, PhParams());
+    QCOMPARE(r.calls.size(), size_t(1));
+    QCOMPARE(r.calls[0].baseIndex, 14);      // 30 − 1 − 15
+    QCOMPARE(r.calls[0].primary, 'T');       // комплемент A
+    QCOMPARE(r.calls[0].secondary, 'C');     // комплемент G
+    QCOMPARE(r.calls[0].ratioPct, 40.0);
+  }
+
+  void testPhReadEdgesAreNotCalled() {
+    for (int i : {0, 2, 27, 29}) {           // меньше трёх соседей с одной из сторон
+      Ab1Data d = makePhRead(kPhSeq);
+      addSecondary(d, i, otherBase(i), 400);
+      QVERIFY2(detectPointHeteroplasmy(d, 0, 29, PhParams()).calls.empty(), qPrintable(QString::number(i)));
+    }
+    for (int i : {3, 26}) {
+      Ab1Data d = makePhRead(kPhSeq);
+      addSecondary(d, i, otherBase(i), 400);
+      const PhTrackResult r = detectPointHeteroplasmy(d, 0, 29, PhParams());
+      QCOMPARE(r.calls.size(), size_t(1));
+      QCOMPARE(r.calls[0].baseIndex, i);
+    }
+  }
+
+  void testPhNoTraceAndReportTsv() {
+    Ab1Data fasta;
+    fasta.sequence = kPhSeq;
+    fasta.isValid = true;
+    QCOMPARE(detectPointHeteroplasmy(fasta, 0, 29, PhParams()).status, PhTrackResult::NoTrace);
+
+    PhReportRow call;
+    call.track = "r1.ab1";
+    call.refPos = 120; call.column = 131; call.readBase = 16; call.called = 'A';
+    call.call.primary = 'A'; call.call.secondary = 'G'; call.call.ratioPct = 40.0;
+    call.call.primaryHeight = 1000; call.call.secondaryHeight = 400;
+    call.meanQuality = 50.0;
+    PhReportRow low;
+    low.kind = PhReportRow::LowQuality;
+    low.track = "r2\tx.ab1";                 // табуляция в имени не ломает столбцы
+    low.reverse = true;
+    low.meanQuality = 31.5;
+    const QStringList lines = phReportTsv({call, low}).split('\n');
+    QCOMPARE(lines.size(), 4);               // заголовок, две строки и пустой хвост после '\n'
+    QCOMPARE(lines[0].split('\t').size(), 13);
+    QCOMPARE(lines[1], QString("r1.ab1\t+\tcall\t120\t131\t16\tA\tA\tG\t40.0\t1000\t400\t50.0"));
+    QCOMPARE(lines[2], QString("r2 x.ab1\t-\tlow_quality") + QString(10, '\t') + "31.5");
+    QVERIFY(lines[3].isEmpty());
   }
 };
 

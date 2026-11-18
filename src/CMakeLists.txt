@@ -90,6 +90,8 @@ add_executable(ChromaZ WIN32
     alignworker.h
     consensus.cpp
     consensus.h
+    heteroplasmy.cpp
+    heteroplasmy.h
     msa.cpp
     msa.h
     tmcalc.cpp
@@ -130,6 +132,8 @@ add_executable(ChromaZTests
     alignjob.h
     consensus.cpp
     consensus.h
+    heteroplasmy.cpp
+    heteroplasmy.h
     msa.cpp
     msa.h
     tmcalc.cpp
