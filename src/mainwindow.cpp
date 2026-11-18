@@ -26,8 +26,11 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
+#include <QStandardItemModel>
 #include "minimapwidget.h"
 #include "cli.h"
+#include "externaltools.h"
+#include "externaltoolsdialog.h"
 #include "heteroplasmydialogs.h"
 #include "uifont.h"
 
@@ -47,7 +50,13 @@ constexpr AlgorithmName kAlgorithmNames[] = {
   {AlignmentAlgorithm::BandedGlobal,    "Banded DP (Global)",          "Banded DP"},
   {AlignmentAlgorithm::Wavefront,       "Wavefront (WFA)",             "Wavefront (WFA)"},
   {AlignmentAlgorithm::InternalClustal, "Internal Clustal-style",      "Clustal-style"},
+  {AlignmentAlgorithm::Bowtie2,         "Bowtie 2 (reference)",        "Bowtie 2 (reference)"},
 };
+
+// Внешняя программа, которая выполняет алгоритм (только для isExternalAlgorithm).
+ExternalTools::Tool toolFor(AlignmentAlgorithm a) {
+  return a == AlignmentAlgorithm::Minimap2 ? ExternalTools::Tool::Minimap2 : ExternalTools::Tool::Bowtie2;
+}
 constexpr bool algorithmTableInOrder() {
   for (size_t i = 0; i < std::size(kAlgorithmNames); ++i)
     if (static_cast<size_t>(kAlgorithmNames[i].algo) != i) return false;
@@ -84,13 +93,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::showOrfAChanged, actToggleOrfA, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::showOrfBChanged, actToggleOrfB, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::consensusIupacChanged, actToggleIupac, &QAction::setChecked);
-  connect(contigWidget, &ContigWidget::alignmentAlgorithmChanged, this, [this](int index) {
-    if (algoCombo) { QSignalBlocker blocker(algoCombo); algoCombo->setCurrentIndex(index); }
-    if (index >= 0 && index < static_cast<int>(algoActions.size())) {
-      QSignalBlocker blocker(algoActions[static_cast<size_t>(index)]);
-      algoActions[static_cast<size_t>(index)]->setChecked(true);
-    }
-  });
+  connect(contigWidget, &ContigWidget::alignmentAlgorithmChanged, this, &MainWindow::syncAlgorithmUi);
+  connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateAlgorithmAvailability);
+  updateAlgorithmAvailability();
   connect(contigWidget, &ContigWidget::translationTableChanged, this, [this](int index) {
     if (tableCombo) { QSignalBlocker blocker(tableCombo); tableCombo->setCurrentIndex(index); }
   });
@@ -184,6 +189,7 @@ void MainWindow::writeSettings() {
   }
   
   settings.setValue("alignmentAlgorithm", static_cast<int>(contigWidget->getAlignmentAlgorithm()));
+  settings.setValue("bowtie2Dir", contigWidget->getBowtie2Dir());
   if (identitySpin) {
     settings.setValue("minIdentityThreshold", identitySpin->value());
   }
@@ -237,8 +243,11 @@ void MainWindow::readSettings() {
     }
   }
   
+  contigWidget->setBowtie2Dir(settings.value("bowtie2Dir").toString());
   if (settings.contains("alignmentAlgorithm")) {
     int algo = settings.value("alignmentAlgorithm", 0).toInt();
+    // Bowtie 2 и minimap2 при старте не восстанавливаются: референса ещё нет.
+    if (algo < 0 || algo >= kAlgorithmCount || isExternalAlgorithm(static_cast<AlignmentAlgorithm>(algo))) algo = 0;
     contigWidget->setAlignmentAlgorithm(algo);
     if (algoCombo && algo >= 0 && algo < algoCombo->count()) {
       algoCombo->setCurrentIndex(algo);
@@ -525,15 +534,17 @@ void MainWindow::createActions() {
     QAction *a = new QAction(kAlgorithmNames[i].menu, algoGroup);
     a->setCheckable(true);
     if (i == 0) a->setChecked(true);
-    connect(a, &QAction::triggered, this, [this, i]() {
-      contigWidget->setAlignmentAlgorithm(i);
-      if (algoCombo && algoCombo->currentIndex() != i) {
-        algoCombo->setCurrentIndex(i);
-      }
-      writeSettings();
-    });
+    connect(a, &QAction::triggered, this, [this, i]() { selectAlgorithm(i); });
     algoActions.push_back(a);
   }
+
+  actRemoveRef = new QAction("✖ Remove Reference (Auto Contig)", this);
+  actRemoveRef->setIconText("✖ Remove Reference");
+  connect(actRemoveRef, &QAction::triggered, contigWidget, &ContigWidget::removeReference);
+
+  actExternalTools = new QAction("🧰 External Tools...", this);
+  actExternalTools->setToolTip("Bowtie 2: status, location and how to install it");
+  connect(actExternalTools, &QAction::triggered, this, [this]() { showExternalTools(QString()); });
   
   actBlast = new QAction("🌐 BLASTn", this);
   actBlast->setToolTip("Send selected region to NCBI BLASTn in web browser");
@@ -568,6 +579,7 @@ void MainWindow::createMenus() {
   QMenu *fileMenu = menuBar()->addMenu("&File");
   fileMenu->addAction(actOpen);
   fileMenu->addAction(actLoadRef);
+  fileMenu->addAction(actRemoveRef);
   menuRecent = fileMenu->addMenu("🕘 Open Recent");
   connect(menuRecent, &QMenu::aboutToShow, this, &MainWindow::updateRecentMenu);
   fileMenu->addAction(actClear);
@@ -617,10 +629,13 @@ void MainWindow::createMenus() {
   
   QMenu *alignMenu = menuBar()->addMenu("&Alignment");
   QMenu *algoSub = alignMenu->addMenu("🧬 Algorithm");
+  algoSub->setToolTipsVisible(true);   // подсказка у отключённых пунктов внешних программ
   for (QAction *a : algoActions) {
     algoSub->addAction(a);
   }
   alignMenu->addAction(actToggleAutoRc);
+  alignMenu->addSeparator();
+  alignMenu->addAction(actExternalTools);
   
   QMenu *analysisMenu = menuBar()->addMenu("&Analysis");
   analysisMenu->addAction(actSelectEnzymes);
@@ -697,6 +712,7 @@ void MainWindow::createToolBars() {
   fileBar->setObjectName("FileToolBar");
   fileBar->addAction(actOpen);
   fileBar->addAction(actLoadRef);
+  fileBar->addAction(actRemoveRef);
   fileBar->addAction(actClear);
   fileBar->addAction(actSaveProj);
   fileBar->addAction(actPrintExport);
@@ -710,15 +726,9 @@ void MainWindow::createToolBars() {
   algoCombo->setToolTip("Select pairwise alignment algorithm");
   for (const AlgorithmName &n : kAlgorithmNames) algoCombo->addItem(n.combo);
   alignBar->addWidget(algoCombo);
-  
-  connect(algoCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
-    if (idx < 0) return;
-    contigWidget->setAlignmentAlgorithm(idx);
-    if (idx >= 0 && idx < static_cast<int>(algoActions.size())) {
-      algoActions[idx]->setChecked(true);
-    }
-    writeSettings();
-  });
+  alignBar->addAction(actExternalTools);
+
+  connect(algoCombo, &QComboBox::currentIndexChanged, this, [this](int idx) { if (idx >= 0) selectAlgorithm(idx); });
   
   alignBar->addWidget(new QLabel(" Min Id%: ", this));
   identitySpin = new QDoubleSpinBox(this);
@@ -1339,6 +1349,72 @@ void MainWindow::findSequenceDialog() {
     if (searchEdit) searchEdit->setText(q);
     contigWidget->findSequence(q, true);
   }
+}
+
+// ---------- алгоритмы и внешние программы ----------
+
+bool MainWindow::externalToolFound(AlignmentAlgorithm algo) const {
+  if (algo == AlignmentAlgorithm::Bowtie2)
+    return ExternalTools::locate(ExternalTools::Tool::Bowtie2, contigWidget->getBowtie2Dir()).found;
+  return false;
+}
+
+void MainWindow::syncAlgorithmUi(int index) {
+  if (algoCombo) { QSignalBlocker blocker(algoCombo); algoCombo->setCurrentIndex(index); }
+  if (index >= 0 && index < static_cast<int>(algoActions.size())) {
+    QSignalBlocker blocker(algoActions[static_cast<size_t>(index)]);
+    algoActions[static_cast<size_t>(index)]->setChecked(true);
+  }
+}
+
+// Выбор алгоритма в списке или меню. Внешняя программа, которой ещё нет, — окно «External Tools»
+// с её строкой; закрыли без установки — выбор возвращается к прежнему алгоритму.
+void MainWindow::selectAlgorithm(int index) {
+  if (index < 0 || index >= static_cast<int>(std::size(kAlgorithmNames))) return;
+  const AlignmentAlgorithm algo = kAlgorithmNames[index].algo;
+  const int previous = static_cast<int>(contigWidget->getAlignmentAlgorithm());
+  if (isExternalAlgorithm(algo) && contigWidget->hasUserReference() && !externalToolFound(algo) && !batchMode) {
+    showExternalTools(ExternalTools::info(toolFor(algo)).id);
+    if (!externalToolFound(algo)) { syncAlgorithmUi(previous); return; }
+  }
+  if (contigWidget->setAlignmentAlgorithm(index)) syncAlgorithmUi(index);   // при отказе виджет сам вернёт выбор
+  writeSettings();
+}
+
+// Пункты Bowtie 2 и minimap2 видны всегда; без пользовательского референса они отключены с подсказкой.
+void MainWindow::updateAlgorithmAvailability() {
+  const bool hasRef = contigWidget->hasUserReference();
+  auto *model = algoCombo ? qobject_cast<QStandardItemModel *>(algoCombo->model()) : nullptr;
+  for (int i = 0; i < static_cast<int>(std::size(kAlgorithmNames)); ++i) {
+    const AlignmentAlgorithm algo = kAlgorithmNames[i].algo;
+    if (!isExternalAlgorithm(algo)) continue;
+    const QString name = ExternalTools::info(toolFor(algo)).name;
+    const QString tip = hasRef ? QString("Align the reads to the reference with %1 (external program)").arg(name)
+                               : QString("Load a reference sequence to enable %1").arg(name);
+    if (QStandardItem *item = model ? model->item(i) : nullptr) {
+      item->setEnabled(hasRef);
+      item->setToolTip(tip);
+    }
+    if (i < static_cast<int>(algoActions.size())) {
+      algoActions[static_cast<size_t>(i)]->setEnabled(hasRef);
+      algoActions[static_cast<size_t>(i)]->setToolTip(tip);
+    }
+  }
+  if (actRemoveRef) {
+    actRemoveRef->setEnabled(hasRef);
+    actRemoveRef->setToolTip(hasRef ? QString("Forget the loaded reference: build the contig from the reads again and re-align")
+                                    : QString("No reference is loaded: the contig is built from the reads"));
+  }
+}
+
+void MainWindow::showExternalTools(const QString &focusId) {
+  QMap<QString, QString> dirs;
+  dirs.insert(ExternalTools::info(ExternalTools::Tool::Bowtie2).id, contigWidget->getBowtie2Dir());
+  ExternalToolsDialog dlg(dirs, focusId, this);
+  dlg.exec();
+  contigWidget->setBowtie2Dir(dlg.directories().value(ExternalTools::info(ExternalTools::Tool::Bowtie2).id));
+  writeSettings();
+  updateAlgorithmAvailability();
 }
 
 void MainWindow::showHeteroplasmySettings() {

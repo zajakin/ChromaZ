@@ -92,6 +92,10 @@ add_executable(ChromaZ WIN32
     bowtie2.h
     consensus.cpp
     consensus.h
+    externaltools.cpp
+    externaltools.h
+    externaltoolsdialog.cpp
+    externaltoolsdialog.h
     heteroplasmy.cpp
     heteroplasmy.h
     heteroplasmydialogs.cpp
@@ -142,6 +146,8 @@ add_executable(ChromaZTests
     bowtie2.h
     consensus.cpp
     consensus.h
+    externaltools.cpp
+    externaltools.h
     heteroplasmy.cpp
     heteroplasmy.h
     msa.cpp

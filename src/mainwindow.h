@@ -57,6 +57,11 @@ private slots:
   void showHeteroplasmySettings();
   void showHeteroplasmyReport();
   void updateHeteroplasmyActions();
+  void selectAlgorithm(int index);
+  void syncAlgorithmUi(int index);
+  void updateAlgorithmAvailability();
+  // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
+  void showExternalTools(const QString &focusId);
   
 protected:
   void closeEvent(QCloseEvent *event) override;
@@ -79,6 +84,7 @@ private:
   QString autosavePath() const;
   void reportError(const QString &title, const QString &message);
   void runNextCliStep();
+  bool externalToolFound(AlignmentAlgorithm algo) const;
   
   bool loadingSettings = false; // true во время readSettings(): игнорируем writeSettings()
   bool settingsLocked = false;  // параметры командной строки не переписывают сохранённые настройки
@@ -116,6 +122,8 @@ private:
   // Действия файлов
   QAction *actOpen = nullptr;
   QAction *actLoadRef = nullptr;
+  QAction *actRemoveRef = nullptr;
+  QAction *actExternalTools = nullptr;
   QAction *actClear = nullptr;
   QAction *actOpenProj = nullptr;
   QAction *actSaveProj = nullptr;
