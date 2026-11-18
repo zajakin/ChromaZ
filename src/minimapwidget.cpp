@@ -14,6 +14,7 @@ MiniMapWidget::MiniMapWidget(ContigWidget *c, QScrollArea *a, QWidget *parent) :
   p.setColor(QPalette::Window, Qt::white);
   setPalette(p);
   connect(contig, &ContigWidget::statsChanged, this, [this]() { update(); });
+  connect(contig, &ContigWidget::heteroplasmyChanged, this, [this]() { update(); });
   if (area && area->horizontalScrollBar()) {
     connect(area->horizontalScrollBar(), &QScrollBar::valueChanged, this, [this]() { update(); });
     connect(area->horizontalScrollBar(), &QScrollBar::rangeChanged, this, [this]() { update(); });
@@ -32,8 +33,8 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
   const ColumnStats &st = contig->columnStats();
   const int cols = (int)st.depth.size();
   const int W = width(), H = height();
-  const int qualH = 10, snpH = 8;
-  const int chartTop = 4, chartBottom = H - qualH - snpH - 4;
+  const int qualH = 10, snpH = 8, phH = 6;
+  const int chartTop = 4, chartBottom = H - qualH - snpH - phH - 4;
   if (cols <= 0 || st.maxDepth <= 0) {
     p.setPen(Qt::gray);
     p.drawText(rect(), Qt::AlignCenter, "No alignment");
@@ -68,6 +69,14 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
   for (int c : contig->snpColumnList()) {
     int x = std::min(W - 1, (int)(c * colW));
     p.drawLine(x, chartBottom + qualH + 5, x, chartBottom + qualH + 5 + snpH - 2);
+  }
+
+  // гетероплазмия — голубые метки строкой ниже SNP
+  p.setPen(QColor(0, 188, 212));
+  const int phTop = chartBottom + qualH + 5 + snpH;
+  for (int c : contig->phColumnList()) {
+    int x = std::min(W - 1, (int)(c * colW));
+    p.drawLine(x, phTop, x, phTop + phH - 2);
   }
 
   // видимая область

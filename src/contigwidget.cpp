@@ -76,6 +76,13 @@ struct CursorGuard {
   CursorGuard() { QGuiApplication::setOverrideCursor(Qt::WaitCursor); }
   ~CursorGuard() { QGuiApplication::restoreOverrideCursor(); }
 };
+
+// Гетероплазмия — циан: отличается от жёлтого (совпадение), персикового (SNP) и синего
+// (выделение, линия наведения).
+const QColor kPhMain(0, 188, 212);
+const QColor kPhHeaderFill(128, 222, 234, 200);
+const QColor kPhTrackFill(0, 188, 212, 70);
+const QColor kPhActive(0, 188, 212, 45);
   
   double getAAMolecularWeight(QChar aa) {
     switch (aa.toUpper().toLatin1()) {
@@ -1723,7 +1730,15 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
         QChar refC = (col < referenceSeq.length()) ? referenceSeq[col].toUpper() : '?';
         
         bool isMismatch = (base.isLetter() && base != '-' && base != ' ' && refC.isLetter() && refC != '?' && refC != '-' && base.toUpper() != refC);
-        if (isMismatch) {
+        if (track.ph.hasHitAt(col)) {
+          // Гетероплазмия — голубой фон; несовпадение с референсом в той же позиции — красная рамка.
+          painter.fillRect(x - 1, currentY, baseStepX, hSeq, kPhMain);
+          if (isMismatch) {
+            painter.setPen(QPen(QColor(229, 57, 53), std::max(1.0, s)));
+            painter.drawRect(QRectF(x - 1, currentY, baseStepX, hSeq));
+          }
+          painter.setPen(Qt::white);
+        } else if (isMismatch) {
           painter.fillRect(x - 1, currentY, baseStepX, hSeq, QColor(229, 57, 53));
           painter.setPen(Qt::white);
         } else {
@@ -2429,6 +2444,20 @@ void ContigWidget::calculateConsensusAndSNPs() {
 bool TrackHeteroplasmy::hasHitAt(int column) const {
   auto it = std::lower_bound(hits.begin(), hits.end(), column, [](const Hit &h, int c) { return h.column < c; });
   return it != hits.end() && it->column == column;
+}
+
+// Дополнение к подписи трека: число попаданий или почему рид не анализировался.
+static QString phLabelSuffix(const TrackHeteroplasmy &ph) {
+  switch (ph.state) {
+  case TrackHeteroplasmy::Analysed: return QString(" · PH: %1").arg(ph.hits.size());
+  case TrackHeteroplasmy::LowQuality: return QString(" · PH: low Q (%1)").arg(qRound(ph.meanQuality));
+  case TrackHeteroplasmy::OutsideRegion: return QStringLiteral(" · PH: outside region");
+  case TrackHeteroplasmy::NoTrace: return QStringLiteral(" · PH: no trace");
+  case TrackHeteroplasmy::NotAligned: return QStringLiteral(" · PH: not aligned");
+  case TrackHeteroplasmy::NotInContig:
+  case TrackHeteroplasmy::Off: break;
+  }
+  return QString();
 }
 
 std::vector<TrackHeteroplasmy> ContigWidget::detectHeteroplasmyAll() const {
@@ -3160,6 +3189,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
 
   int totalHeaderH = calculateHeaderHeight();
   int activeSnpCol = (currentSnpIdx >= 0 && currentSnpIdx < (int)snpColumns.size()) ? snpColumns[currentSnpIdx] : -1;
+  const int activePhCol = (currentPhIdx >= 0 && currentPhIdx < (int)phColumns.size()) ? phColumns[currentPhIdx] : -1;
 
   for (int col = c0; col < c1; ++col) {
     int x = leftMarginWidth + col * scaleX;
@@ -3175,15 +3205,23 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
         if (targetBase == '?') { targetBase = c; activeCount++; } else if (c != targetBase) { colIsMatch = false; break; } else { activeCount++; }
       }
     }
-    if (isSnp) {
-      if (col == activeSnpCol) {
-        painter.fillRect(x, 0, scaleX, height(), QColor(255, 87, 34, 45));
-        painter.fillRect(x, 0, scaleX, totalHeaderH, QColor(255, 112, 67, 210));
-        painter.setPen(QPen(QColor(211, 47, 47), 2));
-        painter.drawRect(x, 0, scaleX, totalHeaderH);
-      } else {
-        painter.fillRect(x, 0, scaleX, totalHeaderH, QColor(255, 204, 188, 180));
+    // Порядок: активный SNP → гетероплазмия (голубая) → SNP → совпадение (жёлтая).
+    const bool isPh = std::binary_search(phColumns.begin(), phColumns.end(), col);
+    if (col == activePhCol) painter.fillRect(x, 0, scaleX, height(), kPhActive);
+    if (isSnp && col == activeSnpCol) {
+      painter.fillRect(x, 0, scaleX, height(), QColor(255, 87, 34, 45));
+      painter.fillRect(x, 0, scaleX, totalHeaderH, QColor(255, 112, 67, 210));
+      painter.setPen(QPen(QColor(211, 47, 47), 2));
+      painter.drawRect(x, 0, scaleX, totalHeaderH);
+      if (isPh) { painter.fillRect(x, 0, scaleX, 4, kPhMain); painter.fillRect(x, totalHeaderH - 4, scaleX, 4, kPhMain); }
+    } else if (isPh) {
+      painter.fillRect(x, 0, scaleX, totalHeaderH, kPhHeaderFill);
+      if (isSnp) {   // и SNP — оранжевые «шапочки» сверху и снизу
+        painter.fillRect(x, 0, scaleX, 4, QColor(255, 112, 67));
+        painter.fillRect(x, totalHeaderH - 4, scaleX, 4, QColor(255, 112, 67));
       }
+    } else if (isSnp) {
+      painter.fillRect(x, 0, scaleX, totalHeaderH, QColor(255, 204, 188, 180));
     } else if (colIsMatch && activeCount >= 2 && targetBase != '?') {
       painter.fillRect(x, 0, scaleX, totalHeaderH, QColor(255, 245, 157, 180));
     }
@@ -3319,6 +3357,12 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     const bool aligned = !track.alignment.alignedRead.isEmpty();
     const QString &readAligned = aligned ? track.alignment.alignedRead : dispData.sequence;
     const RowIndex &ri = pc.row(track.uid * 2 + (aligned ? 0 : 1), readAligned, tracks.size());
+    // Гетероплазмия в этом риде — голубая полоса на высоту трека (под буквами и трассами).
+    for (auto it = std::lower_bound(track.ph.hits.begin(), track.ph.hits.end(), c0,
+                                    [](const TrackHeteroplasmy::Hit &h, int c) { return h.column < c; });
+         it != track.ph.hits.end() && it->column < c1; ++it) {
+      painter.fillRect(static_cast<int>(leftMarginWidth + it->column * scaleX), currentY, scaleX, trackHeight - 5, kPhTrackFill);
+    }
     drawSequenceCoordinates(currentY + 5, ri, Qt::gray);
 
     const int rowEnd = std::min(static_cast<int>(readAligned.length()), c1);
@@ -3432,6 +3476,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     painter.setFont(labelFont); painter.setPen(tracks[t].inContig ? Qt::darkBlue : Qt::red);
     QString rcMark = tracks[t].alignment.isReverseComplement ? " [RC]" : "";
     QString labelText = QString("%1%2 (%3%)").arg(tracks[t].fileName).arg(rcMark).arg(tracks[t].alignment.identity, 0, 'f', 1);
+    labelText += phLabelSuffix(tracks[t].ph);
     painter.drawText(nameRect, Qt::TextWordWrap | Qt::TextWrapAnywhere | Qt::AlignLeft | Qt::AlignTop, labelText);
   }
 }

@@ -6,12 +6,12 @@
 class ContigWidget;
 class QScrollArea;
 
-// Миникарта контига: глубина покрытия, цветовая полоса качества, SNP и видимая область.
+// Миникарта контига: глубина покрытия, цветовая полоса качества, SNP, гетероплазмия и видимая область.
 class MiniMapWidget : public QWidget {
 public:
   MiniMapWidget(ContigWidget *contig, QScrollArea *area, QWidget *parent = nullptr);
-  QSize sizeHint() const override { return QSize(700, 92); }
-  QSize minimumSizeHint() const override { return QSize(200, 70); }
+  QSize sizeHint() const override { return QSize(700, 98); }
+  QSize minimumSizeHint() const override { return QSize(200, 76); }
 
 protected:
   void paintEvent(QPaintEvent *event) override;
