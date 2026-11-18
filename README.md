@@ -157,7 +157,8 @@ Files and options are applied right after start-up (also available in the app: *
 | `files...` | Sequencing files (`.ab1 .scf .fasta .fa .gb .gbk .fastq .fq .txt`) and/or a `.ChromaZ` project |
 | `-p, --project <file>` | Open a `.ChromaZ` project |
 | `-r, --reference <file>` | Use the first record of a FASTA/GenBank file as the reference |
-| `-a, --algorithm <name>` | `cap3` (default), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (progressive MSA), or `0`–`7` |
+| `-a, --algorithm <name>` | `cap3` (default), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (progressive MSA), `bowtie2` (external program, needs `--reference` or a project with a reference), or `0`–`8` |
+| `--bowtie2-dir <dir>` | Folder with `bowtie2-align-s` and `bowtie2-build-s` (default: the usual places and `PATH`) |
 | `-i, --min-identity <percent>` | Minimum identity for a read to join the contig (default 45) |
 | `-t, --table <name>` | Genetic code: `standard`, `mito`, `bacterial` (or `0`–`2`) |
 | `--no-auto-rc` | Disable automatic reverse-complement detection |
@@ -184,6 +185,7 @@ ChromaZ read1.ab1 read2.ab1 --algorithm clustal --refine 2
 ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit
 ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit
 ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit
+ChromaZ reads/*.ab1 -r plasmid.fasta -a bowtie2 --export-fasta consensus.fasta --quit
 ```
 
 ---

@@ -157,7 +157,8 @@ ChromaZ [параметры] [файлы...]
 | `файлы...` | Файлы секвенирования (`.ab1 .scf .fasta .fa .gb .gbk .fastq .fq .txt`) и/или проект `.ChromaZ` |
 | `-p, --project <файл>` | Открыть проект `.ChromaZ` |
 | `-r, --reference <файл>` | Взять первую запись FASTA/GenBank как референс |
-| `-a, --algorithm <имя>` | `cap3` (по умолчанию), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (прогрессивное MSA) или `0`–`7` |
+| `-a, --algorithm <имя>` | `cap3` (по умолчанию), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (прогрессивное MSA), `bowtie2` (внешняя программа, нужен `--reference` или проект с референсом) или `0`–`8` |
+| `--bowtie2-dir <каталог>` | Каталог с `bowtie2-align-s` и `bowtie2-build-s` (по умолчанию — обычные места и `PATH`) |
 | `-i, --min-identity <процент>` | Минимальная идентичность рида для включения в контиг (по умолчанию 45) |
 | `-t, --table <имя>` | Генетический код: `standard`, `mito`, `bacterial` (или `0`–`2`) |
 | `--no-auto-rc` | Отключить автоопределение обратного комплемента |
@@ -184,6 +185,7 @@ ChromaZ read1.ab1 read2.ab1 --algorithm clustal --refine 2
 ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit
 ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit
 ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit
+ChromaZ reads/*.ab1 -r plasmid.fasta -a bowtie2 --export-fasta consensus.fasta --quit
 ```
 
 ---

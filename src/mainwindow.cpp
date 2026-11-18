@@ -1236,16 +1236,20 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   // по-прежнему запоминает окно и недавние файлы.
   static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "refine",
                                          "threads", "no-orf-a", "no-orf-b", "restriction", "heteroplasmy",
-                                         "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality"};
+                                         "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality", "bowtie2-dir"};
   bool changesSettings = false;
   for (const char *name : settingOptions) if (p.isSet(name)) changesSettings = true;
   settingsLocked = p.isSet("quit") || changesSettings;
   batchMode = p.isSet("quit");
   loadingSettings = true;
 
+  if (p.isSet("bowtie2-dir")) contigWidget->setBowtie2Dir(p.value("bowtie2-dir"));
+  int externalAlgorithm = -1;   // Bowtie 2 / minimap2 — отдельным шагом, когда референс уже загружен
   if (p.isSet("algorithm")) {
     int a = Cli::parseAlgorithm(p.value("algorithm"));
-    if (a < 0) reportError("Command line", "Unknown algorithm: " + p.value("algorithm")); else algoCombo->setCurrentIndex(a);
+    if (a < 0) reportError("Command line", "Unknown algorithm: " + p.value("algorithm"));
+    else if (isExternalAlgorithm(static_cast<AlignmentAlgorithm>(a))) externalAlgorithm = a;
+    else algoCombo->setCurrentIndex(a);
   }
   if (p.isSet("min-identity")) {
     bool ok = false; double v = p.value("min-identity").toDouble(&ok);
@@ -1302,6 +1306,22 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
       else if (!contigWidget->setReference(recs[0].data.sequence))
         reportError("Command line", QString("The reference in %1 is longer than %2 bp (or empty).")
                                         .arg(refPath).arg(ContigWidget::kMaxReferenceLength));
+    });
+  }
+  if (externalAlgorithm >= 0) {
+    // После проекта или референса: без пользовательского референса внешние программы недоступны.
+    cliSteps.push_back([this, externalAlgorithm]() {
+      const auto algo = static_cast<AlignmentAlgorithm>(externalAlgorithm);
+      const ExternalTools::Info &tool = ExternalTools::info(toolFor(algo));
+      if (!contigWidget->hasUserReference()) {
+        reportError("Command line", QString("%1 aligns reads to a reference: add --reference <file> "
+                                            "(or open a project that has a reference).").arg(tool.name));
+      } else if (!externalToolFound(algo)) {
+        reportError("Command line", QString("%1 was not found (%2). Install it (%3) or give its folder with --%4-dir.")
+                                        .arg(tool.name, tool.files, tool.aptHint, tool.id));
+      } else if (contigWidget->setAlignmentAlgorithm(externalAlgorithm)) {
+        syncAlgorithmUi(externalAlgorithm);
+      }
     });
   }
   if (!seqFiles.isEmpty()) cliSteps.push_back([this, seqFiles]() { loadFiles(seqFiles); });
