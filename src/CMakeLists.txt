@@ -92,6 +92,8 @@ add_executable(ChromaZ WIN32
     consensus.h
     heteroplasmy.cpp
     heteroplasmy.h
+    heteroplasmydialogs.cpp
+    heteroplasmydialogs.h
     msa.cpp
     msa.h
     tmcalc.cpp

@@ -22,10 +22,12 @@
 #include <QStatusBar>
 #include <QHash>
 #include <QScrollBar>
+#include <QToolButton>
 #include <cmath>
 #include <cstdio>
 #include "minimapwidget.h"
 #include "cli.h"
+#include "heteroplasmydialogs.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -79,7 +81,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
       if (speedSlider->value() != val) speedSlider->setValue(val);
     }
   });
-  
+  connect(contigWidget, &ContigWidget::heteroplasmyToggled, actToggleHeteroplasmy, &QAction::setChecked);
+  connect(contigWidget, &ContigWidget::heteroplasmyChanged, this, &MainWindow::updateHeteroplasmyActions);
+  updateHeteroplasmyActions();
+
   // Индикатор фонового выравнивания в строке состояния
   progressLabel = new QLabel(this);
   progressBar = new QProgressBar(this);
@@ -168,6 +173,11 @@ void MainWindow::writeSettings() {
   settings.setValue("iupacConsensus", contigWidget->isIupacConsensusEnabled());
   settings.setValue("refineIterations", contigWidget->getRefineIterations());
   settings.setValue("alignThreads", contigWidget->getThreadCount());
+  settings.setValue("heteroplasmy", contigWidget->isHeteroplasmyEnabled());
+  const PhParams &ph = contigWidget->heteroplasmyParams();   // участок поиска — только на сессию
+  settings.setValue("phMainRatio", ph.mainRatioPct);
+  settings.setValue("phSecondaryRatio", ph.secondaryRatio);
+  settings.setValue("phMinQuality", ph.minMeanQuality);
 }
 
 void MainWindow::readSettings() {
@@ -271,6 +281,23 @@ void MainWindow::readSettings() {
     if (threadsSpin) threadsSpin->setValue(v);
     contigWidget->setThreadCount(v);
   }
+  {
+    PhParams ph = contigWidget->heteroplasmyParams();
+    auto readDouble = [&settings](const char *key, double &value) {
+      bool ok = false;
+      const double v = settings.value(key).toDouble(&ok);
+      if (ok) value = v;           // повреждённое значение — остаётся значение по умолчанию
+    };
+    readDouble("phMainRatio", ph.mainRatioPct);
+    readDouble("phSecondaryRatio", ph.secondaryRatio);
+    readDouble("phMinQuality", ph.minMeanQuality);
+    contigWidget->setHeteroplasmyParams(ph);
+  }
+  if (settings.contains("heteroplasmy")) {
+    bool v = settings.value("heteroplasmy", false).toBool();
+    contigWidget->setHeteroplasmyEnabled(v);
+    if (actToggleHeteroplasmy) actToggleHeteroplasmy->setChecked(v);
+  }
   loadingSettings = false;
 }
 
@@ -360,7 +387,32 @@ void MainWindow::createActions() {
   actPrevSnp = new QAction("◀ SNP", this);
   actPrevSnp->setToolTip("Jump to previous Single Nucleotide Polymorphism");
   connect(actPrevSnp, &QAction::triggered, contigWidget, &ContigWidget::jumpPrevSNP);
-  
+
+  // Точечная гетероплазмия (метод PHFinder): в меню — полное название, на панели — iconText.
+  actToggleHeteroplasmy = new QAction("🔵 Point Heteroplasmy (Double Peaks)", this);
+  actToggleHeteroplasmy->setIconText("🔵 Heteroplasmy");
+  actToggleHeteroplasmy->setCheckable(true);
+  actToggleHeteroplasmy->setToolTip("Find double peaks (point heteroplasmy) in the chromatograms and mark them in cyan "
+                                    "(PHFinder method); the arrow opens settings and the report");
+  connect(actToggleHeteroplasmy, &QAction::toggled, this, [this](bool val) {
+    contigWidget->setHeteroplasmyEnabled(val);
+    writeSettings();
+    if (val) statusBar()->showMessage(QString("Heteroplasmy: double peaks in %1 column(s)").arg(contigWidget->phColumnList().size()), 5000);
+  });
+
+  actPhSettings = new QAction("⚙ Heteroplasmy Settings...", this);
+  actPhSettings->setToolTip("Detection thresholds (MR, SR, AQ) and the reference region to analyse");
+  connect(actPhSettings, &QAction::triggered, this, &MainWindow::showHeteroplasmySettings);
+
+  actPhReport = new QAction("📋 Heteroplasmy Report...", this);
+  actPhReport->setToolTip("Table of double peaks per read, with TSV export");
+  connect(actPhReport, &QAction::triggered, this, &MainWindow::showHeteroplasmyReport);
+
+  actNextPh = new QAction("PH ▶", this);
+  connect(actNextPh, &QAction::triggered, contigWidget, &ContigWidget::jumpNextPH);
+  actPrevPh = new QAction("◀ PH", this);
+  connect(actPrevPh, &QAction::triggered, contigWidget, &ContigWidget::jumpPrevPH);
+
   actTrimQuality = new QAction("✂ Trim Low Quality...", this);
   actTrimQuality->setToolTip("Trim read ends based on Phred Quality score");
   connect(actTrimQuality, &QAction::triggered, this, [this]() {
@@ -566,7 +618,13 @@ void MainWindow::createMenus() {
   analysisMenu->addSeparator();
   analysisMenu->addAction(actPrevSnp);
   analysisMenu->addAction(actNextSnp);
-  
+  analysisMenu->addSeparator();
+  analysisMenu->addAction(actToggleHeteroplasmy);
+  analysisMenu->addAction(actPhSettings);
+  analysisMenu->addAction(actPhReport);
+  analysisMenu->addAction(actPrevPh);
+  analysisMenu->addAction(actNextPh);
+
   QMenu *speechMenu = menuBar()->addMenu("&Speech");
   speechMenu->addAction(actReadAloud);
   speechMenu->addAction(actStopRead);
@@ -754,7 +812,9 @@ void MainWindow::createToolBars() {
   editBar->addSeparator();
   editBar->addAction(actPrevSnp);
   editBar->addAction(actNextSnp);
-  
+  editBar->addAction(actPrevPh);
+  editBar->addAction(actNextPh);
+
   // 5. Панель анализа и тримминга
   QToolBar *analysisBar = addToolBar("Analysis & Tools");
   analysisBar->setObjectName("AnalysisToolBar");
@@ -765,6 +825,18 @@ void MainWindow::createToolBars() {
   analysisBar->addAction(actBlast);
   analysisBar->addAction(actProps);
   analysisBar->addAction(actVirtualGel);
+  analysisBar->addSeparator();
+  // Щелчок включает и выключает поиск гетероплазмии, стрелка — параметры и отчёт.
+  auto *phButton = new QToolButton(this);
+  phButton->setDefaultAction(actToggleHeteroplasmy);
+  phButton->setPopupMode(QToolButton::MenuButtonPopup);
+  phButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  phButton->setAutoRaise(true);
+  auto *phMenu = new QMenu(phButton);
+  phMenu->addAction(actPhSettings);
+  phMenu->addAction(actPhReport);
+  phButton->setMenu(phMenu);
+  analysisBar->addWidget(phButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
   
@@ -1232,4 +1304,38 @@ void MainWindow::findSequenceDialog() {
     if (searchEdit) searchEdit->setText(q);
     contigWidget->findSequence(q, true);
   }
+}
+
+void MainWindow::showHeteroplasmySettings() {
+  PhSettingsDialog dlg(contigWidget->isHeteroplasmyEnabled(), contigWidget->heteroplasmyParams(),
+                       contigWidget->heteroplasmyRegionStart(), contigWidget->heteroplasmyRegionEnd(), this);
+  if (dlg.exec() != QDialog::Accepted) return;
+  contigWidget->setHeteroplasmyParams(dlg.params());
+  contigWidget->setHeteroplasmyRegion(dlg.regionStart(), dlg.regionEnd());
+  actToggleHeteroplasmy->setChecked(dlg.isDetectionEnabled());   // включает поиск и сохраняет настройки
+  writeSettings();
+}
+
+void MainWindow::showHeteroplasmyReport() {
+  if (!phReportDialog) {
+    phReportDialog = new PhReportDialog(contigWidget, this);   // немодальное: можно смотреть выравнивание
+    phReportDialog->setAttribute(Qt::WA_DeleteOnClose);
+  }
+  phReportDialog->show();
+  phReportDialog->raise();
+  phReportDialog->activateWindow();
+}
+
+// Переход по гетероплазмии доступен, когда поиск включён и что-то найдено; иначе кнопки
+// не прячутся, а отключаются с подсказкой.
+void MainWindow::updateHeteroplasmyActions() {
+  if (!actNextPh || !actPrevPh) return;
+  const bool on = contigWidget->isHeteroplasmyEnabled();
+  const bool found = !contigWidget->phColumnList().empty();
+  const QString why = !on ? QString("Turn on 🔵 Heteroplasmy to find double peaks")
+                    : (!found ? QString("No double peaks found with the current settings") : QString());
+  actNextPh->setEnabled(on && found);
+  actPrevPh->setEnabled(on && found);
+  actNextPh->setToolTip(why.isEmpty() ? QString("Jump to the next double peak (point heteroplasmy)") : why);
+  actPrevPh->setToolTip(why.isEmpty() ? QString("Jump to the previous double peak (point heteroplasmy)") : why);
 }

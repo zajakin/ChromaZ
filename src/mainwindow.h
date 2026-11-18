@@ -22,6 +22,8 @@
 #include <QSpinBox>
 #include <QDockWidget>
 #include <QTimer>
+#include <QDialog>
+#include <QPointer>
 #include "contigwidget.h"
 
 class MiniMapWidget;
@@ -52,6 +54,9 @@ private slots:
   void saveProjectAs();
   void showCliHelpDialog();
   void openDroppedFiles(const QStringList &files);
+  void showHeteroplasmySettings();
+  void showHeteroplasmyReport();
+  void updateHeteroplasmyActions();
   
 protected:
   void closeEvent(QCloseEvent *event) override;
@@ -130,6 +135,13 @@ private:
   QAction *actFindNext = nullptr;
   QAction *actNextSnp = nullptr;
   QAction *actPrevSnp = nullptr;
+  // Точечная гетероплазмия
+  QAction *actToggleHeteroplasmy = nullptr;
+  QAction *actPhSettings = nullptr;
+  QAction *actPhReport = nullptr;
+  QAction *actNextPh = nullptr;
+  QAction *actPrevPh = nullptr;
+  QPointer<QDialog> phReportDialog;
   
   // Тримминг и анализ
   QAction *actTrimQuality = nullptr;
