@@ -20,7 +20,8 @@ void setupParser(QCommandLineParser &p) {
     {{"p", "project"}, "Open a .ChromaZ project.", "file"},
     {{"r", "reference"}, "Use the first record of a FASTA/GenBank file as the reference (default: longest read).", "file"},
     {{"a", "algorithm"},
-        "Alignment algorithm: cap3 (default), gotoh, nw, sw, blast, banded, wfa, clustal (progressive MSA), or 0-7.", "name"},
+        "Alignment algorithm: cap3 (default), gotoh, nw, sw, blast, banded, wfa, clustal (progressive MSA), "
+        "bowtie2 or minimap2 (external programs; need --reference or a project with a reference), or 0-9.", "name"},
     {{"i", "min-identity"}, "Minimum identity (%) for a read to join the contig (default 45).", "percent"},
     {{"t", "table"}, "Genetic code: standard (default), mito, bacterial, or 0-2.", "name"},
     {"no-auto-rc", "Disable automatic reverse-complement detection."},
@@ -65,11 +66,13 @@ QString helpText() {
 
 int parseAlgorithm(const QString &text) {
   const QString t = text.trimmed().toLower();
-  static const char *names[] = {"cap3", "gotoh", "nw", "sw", "blast", "banded", "wfa", "clustal"};
-  for (int i = 0; i < 8; ++i) if (t == names[i]) return i;
+  static const char *names[] = {"cap3", "gotoh", "nw", "sw", "blast", "banded", "wfa", "clustal", "bowtie2", "minimap2"};
+  for (int i = 0; i < 10; ++i) if (t == names[i]) return i;
+  if (t == "bt2") return 8;
+  if (t == "mm2") return 9;
   bool ok = false;
   int v = t.toInt(&ok);
-  return (ok && v >= 0 && v <= 7) ? v : -1;
+  return (ok && v >= 0 && v <= 9) ? v : -1;
 }
 
 int parseTable(const QString &text) {

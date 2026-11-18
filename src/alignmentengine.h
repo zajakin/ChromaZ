@@ -11,8 +11,17 @@ enum class AlignmentAlgorithm {
     BlastSeedExtend = 4, // BLAST (k-mer Seed & Extend)
     BandedGlobal    = 5, // Banded DP (полосовое)
     Wavefront       = 6, // Wavefront (WFA)
-    InternalClustal = 7  // Встроенный многосторонний Clustal-Style Progressive MSA
+    InternalClustal = 7, // Встроенный многосторонний Clustal-Style Progressive MSA
+    Bowtie2         = 8, // внешняя программа Bowtie 2 — только с пользовательским референсом
+    Minimap2        = 9  // внешняя программа minimap2 — только с пользовательским референсом
 };
+
+inline constexpr int kAlgorithmCount = 10;   // допустимые коды: 0 … kAlgorithmCount − 1
+
+// Выравнивание выполняет внешняя программа (нужны пользовательский референс и сама программа).
+inline bool isExternalAlgorithm(AlignmentAlgorithm a) {
+  return a == AlignmentAlgorithm::Bowtie2 || a == AlignmentAlgorithm::Minimap2;
+}
 
 class AlignmentEngine {
 public:

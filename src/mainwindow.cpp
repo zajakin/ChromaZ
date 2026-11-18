@@ -25,6 +25,7 @@
 #include <QToolButton>
 #include <cmath>
 #include <cstdio>
+#include <iterator>
 #include "minimapwidget.h"
 #include "cli.h"
 #include "heteroplasmydialogs.h"
@@ -33,6 +34,27 @@
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
 // (панели в одну строку) иначе перекрыло бы новую раскладку из 4 строк.
 static const int kWindowStateVersion = 4;
+
+namespace {
+// Алгоритмы выравнивания: код (он же индекс в меню и в списке на панели), имя в меню, имя в списке.
+struct AlgorithmName { AlignmentAlgorithm algo; const char *menu; const char *combo; };
+constexpr AlgorithmName kAlgorithmNames[] = {
+  {AlignmentAlgorithm::OverlapCAP3,     "OLC / CAP3 (Sanger Default)", "CAP3 (OLC)"},
+  {AlignmentAlgorithm::AffineGapBlock,  "Affine-Gap Block (Gotoh)",    "Gotoh (Affine)"},
+  {AlignmentAlgorithm::NeedlemanWunsch, "Needleman-Wunsch (Global)",   "Needleman-Wunsch"},
+  {AlignmentAlgorithm::SmithWaterman,   "Smith-Waterman (Local)",      "Smith-Waterman"},
+  {AlignmentAlgorithm::BlastSeedExtend, "BLAST (Seed & Extend)",       "BLAST (Seed)"},
+  {AlignmentAlgorithm::BandedGlobal,    "Banded DP (Global)",          "Banded DP"},
+  {AlignmentAlgorithm::Wavefront,       "Wavefront (WFA)",             "Wavefront (WFA)"},
+  {AlignmentAlgorithm::InternalClustal, "Internal Clustal-style",      "Clustal-style"},
+};
+constexpr bool algorithmTableInOrder() {
+  for (size_t i = 0; i < std::size(kAlgorithmNames); ++i)
+    if (static_cast<size_t>(kAlgorithmNames[i].algo) != i) return false;
+  return true;
+}
+static_assert(algorithmTableInOrder(), "kAlgorithmNames: index must equal the algorithm code");
+} // namespace
 
 #ifndef CHROMAZ_VERSION
 #define CHROMAZ_VERSION "1.0.0"
@@ -499,18 +521,8 @@ void MainWindow::createActions() {
   });
   
   algoGroup = new QActionGroup(this);
-  const QStringList algoNames = {
-    "OLC / CAP3 (Sanger Default)",
-    "Affine-Gap Block (Gotoh)",
-    "Needleman-Wunsch (Global)",
-    "Smith-Waterman (Local)",
-    "BLAST (Seed & Extend)",
-    "Banded DP (Global)",
-    "Wavefront (WFA)",
-    "Internal Clustal-style"
-  };
-  for (int i = 0; i < algoNames.size(); ++i) {
-    QAction *a = new QAction(algoNames[i], algoGroup);
+  for (int i = 0; i < static_cast<int>(std::size(kAlgorithmNames)); ++i) {
+    QAction *a = new QAction(kAlgorithmNames[i].menu, algoGroup);
     a->setCheckable(true);
     if (i == 0) a->setChecked(true);
     connect(a, &QAction::triggered, this, [this, i]() {
@@ -696,17 +708,7 @@ void MainWindow::createToolBars() {
   alignBar->addWidget(new QLabel(" Algo: ", this));
   algoCombo = new QComboBox(this);
   algoCombo->setToolTip("Select pairwise alignment algorithm");
-  const QStringList algoNames = {
-    "CAP3 (OLC)",
-    "Gotoh (Affine)",
-    "Needleman-Wunsch",
-    "Smith-Waterman",
-    "BLAST (Seed)",
-    "Banded DP",
-    "Wavefront (WFA)",
-    "Clustal-style"
-  };
-  algoCombo->addItems(algoNames);
+  for (const AlgorithmName &n : kAlgorithmNames) algoCombo->addItem(n.combo);
   alignBar->addWidget(algoCombo);
   
   connect(algoCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {

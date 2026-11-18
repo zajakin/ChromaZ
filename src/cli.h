@@ -10,7 +10,8 @@ namespace Cli {
 void setupParser(QCommandLineParser &parser);
 QString helpText();
 
-// Индекс алгоритма (0..7) по имени (cap3, gotoh, nw, sw, blast, banded, wfa, clustal) или числу; -1 при ошибке.
+// Индекс алгоритма (0..9) по имени (cap3, gotoh, nw, sw, blast, banded, wfa, clustal, bowtie2/bt2,
+// minimap2/mm2) или числу; -1 при ошибке.
 int parseAlgorithm(const QString &text);
 // Индекс таблицы кода (0..2) по имени (standard, mito, bacterial) или числу; -1 при ошибке.
 int parseTable(const QString &text);

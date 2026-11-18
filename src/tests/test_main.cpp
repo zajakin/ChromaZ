@@ -684,6 +684,22 @@ class TestChromaZ : public QObject {
     QVERIFY(lines[4].isEmpty());
   }
 
+  void testCliAlgorithmNames() {
+    QCOMPARE(Cli::parseAlgorithm("cap3"), 0);
+    QCOMPARE(Cli::parseAlgorithm(" Clustal "), 7);
+    QCOMPARE(Cli::parseAlgorithm("bowtie2"), 8);
+    QCOMPARE(Cli::parseAlgorithm("BT2"), 8);
+    QCOMPARE(Cli::parseAlgorithm("minimap2"), 9);
+    QCOMPARE(Cli::parseAlgorithm("mm2"), 9);
+    QCOMPARE(Cli::parseAlgorithm("9"), 9);
+    QCOMPARE(Cli::parseAlgorithm("10"), -1);
+    QCOMPARE(Cli::parseAlgorithm("-1"), -1);
+    QCOMPARE(Cli::parseAlgorithm("bowtie"), -1);
+    QVERIFY(isExternalAlgorithm(AlignmentAlgorithm::Bowtie2) && isExternalAlgorithm(AlignmentAlgorithm::Minimap2));
+    QVERIFY(!isExternalAlgorithm(AlignmentAlgorithm::InternalClustal));
+    QVERIFY(estimateAlignmentBytes(AlignmentAlgorithm::Bowtie2, 1000000, 1000) == 0.0);   // память — у программы
+  }
+
   void testCliRegion() {
     int s = 0, e = 0;
     QVERIFY(Cli::parseRegion("16024-16569", s, e));

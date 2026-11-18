@@ -989,7 +989,7 @@ void ContigWidget::setShowOrfB(bool enable) {
 }
 
 void ContigWidget::setAlignmentAlgorithm(int algoIdx) {
-  if (algoIdx < 0 || algoIdx > 7) return;
+  if (algoIdx < 0 || algoIdx >= kAlgorithmCount) return;
   const auto algorithm = static_cast<AlignmentAlgorithm>(algoIdx);
   const bool changed = (currentAlgorithm != algorithm);
 
@@ -2306,7 +2306,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   minIdentityThreshold = std::clamp(savedThreshold, 0.0, 100.0);
   useIupacConsensus = newUseIupacConsensus;
   translationTable = std::clamp(savedTranslationTable, 0, 2);
-  currentAlgorithm = static_cast<AlignmentAlgorithm>(std::clamp(savedAlgorithm, 0, 7));
+  currentAlgorithm = static_cast<AlignmentAlgorithm>(std::clamp(savedAlgorithm, 0, kAlgorithmCount - 1));
   autoRCEnabled = newAutoRCEnabled;
   showOrfA = newShowOrfA;
   showOrfB = newShowOrfB;

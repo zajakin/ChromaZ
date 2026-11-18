@@ -86,6 +86,8 @@ QString algorithmName(AlignmentAlgorithm a) {
   case AlignmentAlgorithm::BandedGlobal:    return "Banded DP";
   case AlignmentAlgorithm::Wavefront:       return "Wavefront (WFA)";
   case AlignmentAlgorithm::InternalClustal: return "Clustal-style";
+  case AlignmentAlgorithm::Bowtie2:         return "Bowtie 2";
+  case AlignmentAlgorithm::Minimap2:        return "minimap2";
   }
   return "?";
 }
@@ -119,7 +121,7 @@ int threadsWithinBudget(AlignmentAlgorithm algo, qint64 refLen, qint64 maxReadLe
 double estimateAlignmentBytes(AlignmentAlgorithm algo, qint64 refLen, qint64 readLen) {
   int matrices = 1;                 // CAP3, Needleman-Wunsch, Smith-Waterman, BLAST, Banded
   if (algo == AlignmentAlgorithm::AffineGapBlock || algo == AlignmentAlgorithm::InternalClustal) matrices = 3;
-  if (algo == AlignmentAlgorithm::Wavefront) return 0.0;
+  if (algo == AlignmentAlgorithm::Wavefront || isExternalAlgorithm(algo)) return 0.0;   // память — у внешней программы
   // Матрица — вектор строк: (refLen + 1) строк по (readLen + 1) int и ~40 байт служебных данных строки.
   return double(matrices) * double(refLen + 1) * (double(readLen + 1) * sizeof(int) + 40.0);
 }

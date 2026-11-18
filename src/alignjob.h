@@ -50,7 +50,7 @@ using AlignProgressFn = std::function<void(int done, int total, const QString &s
 inline constexpr double kAlignMemoryBudgetBytes = 2.0 * 1024 * 1024 * 1024;
 
 // Оценка памяти одного попарного выравнивания (референс refLen против рида readLen); 0 — алгоритм
-// не хранит полную матрицу (Wavefront) и не проверяется.
+// не хранит полную матрицу (Wavefront) или выравнивает внешняя программа, и не проверяется.
 double estimateAlignmentBytes(AlignmentAlgorithm algo, qint64 refLen, qint64 readLen);
 
 AlignJobOutput runAlignJob(const AlignJobInput &input, const std::atomic<bool> &cancel,
