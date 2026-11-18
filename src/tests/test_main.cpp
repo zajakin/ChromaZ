@@ -3,6 +3,7 @@
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
+#include "../bowtie2.h"
 #include "../cli.h"
 #include "../consensus.h"
 #include "../heteroplasmy.h"
@@ -10,6 +11,7 @@
 #include "../tmcalc.h"
 #include "../gelmath.h"
 #include "../projectio.h"
+#include "../samalign.h"
 
 namespace {
 
@@ -124,6 +126,14 @@ const QString kPhSeq = QStringLiteral("ACGTTGCAACGTTGCAACGTTGCAACGTTG");
 
 // Канал для вторичного пика у основания i — любой, кроме главного.
 QChar otherBase(int i) { return kPhSeq[i] == QLatin1Char('A') ? QLatin1Char('C') : QLatin1Char('A'); }
+
+QString withoutGaps(QString s) { return s.remove(QLatin1Char('-')); }
+
+// Пара строк из SAM: успешна, одной длины, содержит весь референс и весь рид.
+bool pairOk(const QString &ref, const QString &read, int pos, const QString &cigar, QString &a, QString &b) {
+  if (!Sam::toPairwise(ref, read, pos, cigar, a, b)) return false;
+  return a.length() == b.length() && withoutGaps(a) == ref && withoutGaps(b) == read;
+}
 
 } // namespace
 
@@ -682,6 +692,111 @@ class TestChromaZ : public QObject {
     QCOMPARE(lines[2], QString("r2 x.ab1\t-\tlow_quality") + QString(10, '\t') + "31.5");
     QCOMPARE(lines[3], QString("r3.ab1\t+\tnone") + QString(10, '\t'));   // без данных о качестве — пусто
     QVERIFY(lines[4].isEmpty());
+  }
+
+  // ---------- внешние выравниватели: SAM → пара строк ----------
+  void testSamPairwiseMatchOnly() {
+    QString a, b;
+    QVERIFY(pairOk("ACGTACGTAC", "GTACG", 3, "5M", a, b));
+    QCOMPARE(a, QString("ACGTACGTAC"));
+    QCOMPARE(b, QString("--GTACG---"));
+  }
+
+  void testSamPairwiseInsertionDeletion() {
+    QString a, b;
+    QVERIFY(pairOk("AAAACCCCGGGGTTTT", "AATTCCCCGG", 3, "2M2I4M2D2M", a, b));
+    QCOMPARE(a, QString("AAAA--CCCCGGGGTTTT"));
+    QCOMPARE(b, QString("--AATTCCCC--GG----"));
+  }
+
+  void testSamPairwiseClipsInsideReference() {
+    // мягко обрезанные концы ложатся на референс без гэпов
+    QString a, b;
+    QVERIFY(pairOk("ACGTACGTACGTACGTACGT", "TTTACGTACGGG", 8, "3S6M3S", a, b));
+    QCOMPARE(a, QString("ACGTACGTACGTACGTACGT"));
+    QCOMPARE(b, QString("----TTTACGTACGGG----"));
+  }
+
+  void testSamPairwiseClipsBeyondBothEdges() {
+    QString a, b;
+    QVERIFY(pairOk("ACGTACGTAC", "TTTTGTACGTGGGGG", 3, "4S6M5S", a, b));
+    QCOMPARE(a, QString("--ACGTACGTAC---"));   // 2 основания свисают слева, 3 — справа
+    QCOMPARE(b, QString("TTTTGTACGTGGGGG"));
+  }
+
+  void testSamPairwiseReadLongerThanReference() {
+    QString a, b;
+    QVERIFY(pairOk("ACGT", "GGGACGTCCC", 1, "3S4M3S", a, b));
+    QCOMPARE(a, QString("---ACGT---"));
+    QCOMPARE(b, QString("GGGACGTCCC"));
+  }
+
+  void testSamPairwiseRejectsBadInput() {
+    QString a = "x", b = "y";
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 1, "5M", a, b));     // CIGAR длиннее рида
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 6, "4M", a, b));     // выходит за референс
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 0, "4M", a, b));     // позиция 0
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 1, "*", a, b));
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 1, "2H4M", a, b));   // жёсткая обрезка
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 1, "2M2S2M", a, b)); // S внутри
+    QVERIFY(!Sam::toPairwise("ACGTACGT", "ACGT", 1, "M4", a, b));
+    QCOMPARE(a, QString("x"));                                        // при ошибке строки не меняются
+  }
+
+  void testSamPrimaryRecords() {
+    const QString sam =
+        "@HD\tVN:1.0\n@SQ\tSN:ref\tLN:2000\n"
+        "r0\t0\tref\t301\t44\t399M3I199M10D192M\t*\t0\t0\tACGT\tIIII\tAS:i:1523\tXN:i:0\n"
+        "r0\t256\tref\t900\t0\t50M\t*\t0\t0\tACGT\tIIII\tAS:i:80\n"          // вторичная — пропуск
+        "r1\t2048\tref\t10\t60\t20M\t*\t0\t0\tACGT\tIIII\tAS:i:40\n"         // дополнительная — пропуск
+        "r1\t16\tref\t301\t44\t800M\t*\t0\t0\tACGT\tIIII\tAS:i:1600\r\n"
+        "r3\t4\t*\t0\t0\t*\t*\t0\t0\tACGT\tIIII\tYT:Z:UU\n"
+        "broken line\n";
+    const auto recs = Sam::primaryRecords(sam);
+    QCOMPARE(recs.size(), size_t(3));
+    QCOMPARE(recs.at("r0").pos, 301);
+    QCOMPARE(recs.at("r0").score, 1523);
+    QCOMPARE(recs.at("r0").cigar, QString("399M3I199M10D192M"));
+    QVERIFY(recs.at("r1").reverse() && !recs.at("r1").unmapped());
+    QCOMPARE(recs.at("r1").score, 1600);
+    QVERIFY(recs.at("r3").unmapped() && !recs.at("r3").hasScore);
+  }
+
+  void testToolFiles() {
+    QCOMPARE(ToolIO::sanitizeSequence("acgtRYn*"), QString("ACGTNNNN"));
+    QCOMPARE(ToolIO::fasta("ref", QString(170, 'A')), QByteArray(">ref\n") + QByteArray(80, 'A') + "\n" +
+                                                         QByteArray(80, 'A') + "\n" + QByteArray(10, 'A') + "\n");
+    ToolRead r{"r0", "ACGTA", {0, 40, 93, 120}};          // качество 120 → 93; пятое основание — Q40
+    ToolRead noQ{"r1", "AC", {}};
+    QCOMPARE(ToolIO::fastq({r, noQ}), QByteArray("@r0\nACGTA\n+\n!I~~I\n@r1\nAC\n+\nII\n"));
+    QByteArray err;
+    for (int i = 1; i <= 10; ++i) err += "line " + QByteArray::number(i) + "\n";
+    QCOMPARE(ToolIO::stderrSummary(err), QString("line 1\nline 2\n…\nline 7\nline 8\nline 9\nline 10"));
+    QCOMPARE(ToolIO::stderrSummary("only\n\n"), QString("only"));
+  }
+
+  void testBowtie2LocateAndVersion() {
+    QCOMPARE(Bowtie2::parseVersion("bowtie2-align-s version 2.5.4"), QString("2.5.4"));
+    QCOMPARE(Bowtie2::parseVersion("/opt/bt2/bowtie2-align-s version 2.5.5"), QString("2.5.5"));
+    QVERIFY(Bowtie2::parseVersion("garbage").isEmpty());
+#ifndef Q_OS_WIN
+    QTemporaryDir dir;
+    auto makeExe = [&](const QString &name) {
+      QFile f(dir.filePath(name));
+      QVERIFY(f.open(QIODevice::WriteOnly));
+      f.write("#!/bin/sh\n");
+      f.close();
+      f.setPermissions(f.permissions() | QFileDevice::ExeOwner);
+    };
+    makeExe("bowtie2-align-s");
+    const Bowtie2::Tools only = Bowtie2::locate(dir.path());
+    QVERIFY(only.align != dir.filePath("bowtie2-align-s"));      // одной программы мало
+    makeExe("bowtie2-build-s");
+    const Bowtie2::Tools both = Bowtie2::locate(dir.path());
+    QCOMPARE(both.align, QFileInfo(dir.filePath("bowtie2-align-s")).absoluteFilePath());
+    QCOMPARE(both.build, QFileInfo(dir.filePath("bowtie2-build-s")).absoluteFilePath());
+    QCOMPARE(Bowtie2::searchDirs(dir.path()).value(0), dir.path());
+#endif
   }
 
   void testCliAlgorithmNames() {

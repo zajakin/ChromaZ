@@ -88,6 +88,8 @@ add_executable(ChromaZ WIN32
     alignjob.cpp
     alignjob.h
     alignworker.h
+    bowtie2.cpp
+    bowtie2.h
     consensus.cpp
     consensus.h
     heteroplasmy.cpp
@@ -100,6 +102,8 @@ add_executable(ChromaZ WIN32
     tmcalc.h
     gelmath.h
     projectio.h
+    samalign.cpp
+    samalign.h
     uifont.h
     virtualgel.cpp
     virtualgel.h
@@ -134,12 +138,16 @@ add_executable(ChromaZTests
     alignmentengine.h
     alignjob.cpp
     alignjob.h
+    bowtie2.cpp
+    bowtie2.h
     consensus.cpp
     consensus.h
     heteroplasmy.cpp
     heteroplasmy.h
     msa.cpp
     msa.h
+    samalign.cpp
+    samalign.h
     tmcalc.cpp
     tmcalc.h
     gelmath.h
