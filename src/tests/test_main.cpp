@@ -3,6 +3,7 @@
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
+#include "../cli.h"
 #include "../consensus.h"
 #include "../heteroplasmy.h"
 #include "../msa.h"
@@ -671,12 +672,32 @@ class TestChromaZ : public QObject {
     low.track = "r2\tx.ab1";                 // табуляция в имени не ломает столбцы
     low.reverse = true;
     low.meanQuality = 31.5;
-    const QStringList lines = phReportTsv({call, low}).split('\n');
-    QCOMPARE(lines.size(), 4);               // заголовок, две строки и пустой хвост после '\n'
+    PhReportRow none;                        // рид проверен, пиков нет
+    none.kind = PhReportRow::NoCalls;
+    none.track = "r3.ab1";
+    const QStringList lines = phReportTsv({call, low, none}).split('\n');
+    QCOMPARE(lines.size(), 5);               // заголовок, три строки и пустой хвост после '\n'
     QCOMPARE(lines[0].split('\t').size(), 13);
     QCOMPARE(lines[1], QString("r1.ab1\t+\tcall\t120\t131\t16\tA\tA\tG\t40.0\t1000\t400\t50.0"));
     QCOMPARE(lines[2], QString("r2 x.ab1\t-\tlow_quality") + QString(10, '\t') + "31.5");
-    QVERIFY(lines[3].isEmpty());
+    QCOMPARE(lines[3], QString("r3.ab1\t+\tnone") + QString(10, '\t'));   // без данных о качестве — пусто
+    QVERIFY(lines[4].isEmpty());
+  }
+
+  void testCliRegion() {
+    int s = 0, e = 0;
+    QVERIFY(Cli::parseRegion("16024-16569", s, e));
+    QCOMPARE(s, 16024); QCOMPARE(e, 16569);
+    QVERIFY(Cli::parseRegion(" 5 .. 5 ", s, e));
+    QCOMPARE(s, 5); QCOMPARE(e, 5);
+    QVERIFY(Cli::parseRegion(QString::fromUtf8("100–200"), s, e));   // длинное тире
+    QVERIFY(Cli::parseRegion("1:9", s, e));
+    QCOMPARE(e, 9);
+    for (const char *bad : {"", "100", "200-100", "0-10", "-5-10", "a-b", "1-2-3", "1 2"}) {
+      s = e = -7;
+      QVERIFY2(!Cli::parseRegion(bad, s, e), bad);
+      QCOMPARE(s, -7);                       // при ошибке значения не меняются
+    }
   }
 };
 

@@ -14,6 +14,8 @@ QString helpText();
 int parseAlgorithm(const QString &text);
 // Индекс таблицы кода (0..2) по имени (standard, mito, bacterial) или числу; -1 при ошибке.
 int parseTable(const QString &text);
+// Участок «начало-конец» (с 1; разделитель '-', '–', ':' или '..'); false при ошибке или конце раньше начала.
+bool parseRegion(const QString &text, int &start, int &end);
 
 } // namespace Cli
 

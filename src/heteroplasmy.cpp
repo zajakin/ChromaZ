@@ -83,6 +83,7 @@ PhTrackResult detectPointHeteroplasmy(const Ab1Data &d, int firstBase, int lastB
 QString phRowKindKey(PhReportRow::Kind kind) {
   switch (kind) {
   case PhReportRow::Call: return QStringLiteral("call");
+  case PhReportRow::NoCalls: return QStringLiteral("none");
   case PhReportRow::LowQuality: return QStringLiteral("low_quality");
   case PhReportRow::NoTrace: return QStringLiteral("no_trace");
   case PhReportRow::OutsideRegion: return QStringLiteral("outside_region");

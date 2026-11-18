@@ -48,10 +48,11 @@ Pre-compiled standalone installers are available on the [Releases](https://githu
 ---
 
 ### 📈 Chromatogram Analysis & Phred Quality Scores
-* **Coverage Mini-map**: a dockable panel with read depth along the contig, a Phred-quality strip (green/yellow/red), SNP ticks and the visible region; click or drag to navigate. Statistics: covered columns, mean/max depth, low-quality columns.
+* **Coverage Mini-map**: a dockable panel with read depth along the contig, a Phred-quality strip (green/yellow/red), SNP and heteroplasmy ticks and the visible region; click or drag to navigate. Statistics: covered columns, mean/max depth, low-quality columns.
 * **Four-Color Chromatogram Plot**: Trace visualization for Sanger sequencing files (`.ab1` and `.scf`) using standard base colors (A — green, C — blue, G — black/yellow, T — red).
 * **Phred Quality Scores**: Color-coded quality visualization per base (Green $Q \ge 30$, Yellow $Q \ge 20$, Red $Q < 20$).
 * **Quality Trimming (Trim Low QC)**: Automated low-quality end-trimming based on Phred thresholds.
+* **Point Heteroplasmy (Double Peaks)**: the **🔵 Heteroplasmy** toolbar button finds bases where a second peak stands out of the background noise — the method of PHFinder ([Suárez Menéndez et al., PeerJ 2023](https://doi.org/10.7717/peerj.16028)): the secondary peak must reach MR % of the main one (default 20), the secondary peaks of three neighbours on each side must stay below SR × it (0.4), and reads with mean quality below AQ (40) are skipped; the search can be limited to a reference region. Hits are marked in cyan in the header, in the read and on the mini-map; **◀ PH / PH ▶** jump between them, and the report (arrow next to the button) lists them per read with TSV export.
 * **Nucleotide Coordinates & Ruler**: 1-based nucleotide position numbering displayed above each read, consensus, and reference (excluding gap columns).
 
 ---
@@ -165,10 +166,14 @@ Files and options are applied right after start-up (also available in the app: *
 | `--threads <n>` | Alignment threads (0 = automatic) |
 | `--no-orf-a`, `--no-orf-b` | Hide the 6-frame translation of the reference / consensus |
 | `--restriction` | Show restriction sites |
+| `--heteroplasmy` | Find point heteroplasmy (double peaks, PHFinder method) and mark it in cyan |
+| `--ph-main-ratio <percent>`, `--ph-secondary-ratio <ratio>`, `--ph-min-quality <phred>` | Heteroplasmy thresholds: MR (default 20), SR (0.4; 100 = off), AQ (40) |
+| `--ph-region <start-end>` | Look for heteroplasmy only at these reference positions, e.g. `16024-16569` |
 | `--trim-quality <phred>` | Trim low-quality read ends after alignment |
 | `--trim-vectors` | Trim vector / primer sequences from read ends |
 | `--export-fasta`, `--export-gbk`, `--export-png`, `--export-pdf <file>` | Write the consensus / view / report |
 | `--pdf-bases <n>` | Bases per line in the PDF report (default 60) |
+| `--export-ph <file>` | Write the heteroplasmy report as TSV (with the current thresholds, also without `--heteroplasmy`) |
 | `--save-project <file>` | Save the resulting workspace |
 | `--quit` | Exit after the requested steps (batch mode; use `QT_QPA_PLATFORM=offscreen` without a display) |
 | `-h, --help`, `-v, --version` | Help / version |
@@ -178,6 +183,7 @@ Options given on the command line do not change the saved settings. Examples:
 ChromaZ read1.ab1 read2.ab1 --algorithm clustal --refine 2
 ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit
 ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit
+ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit
 ```
 
 ---

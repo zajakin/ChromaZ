@@ -128,6 +128,8 @@ add_executable(ChromaZTests
     tests/test_main.cpp
     ab1parser.cpp
     ab1parser.h
+    cli.cpp
+    cli.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp

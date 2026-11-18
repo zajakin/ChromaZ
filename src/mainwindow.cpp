@@ -1217,7 +1217,8 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   // (иначе разовый запуск переписал бы их). Простое «Открыть с помощью» (ChromaZ file.ab1)
   // по-прежнему запоминает окно и недавние файлы.
   static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "refine",
-                                         "threads", "no-orf-a", "no-orf-b", "restriction"};
+                                         "threads", "no-orf-a", "no-orf-b", "restriction", "heteroplasmy",
+                                         "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality"};
   bool changesSettings = false;
   for (const char *name : settingOptions) if (p.isSet(name)) changesSettings = true;
   settingsLocked = p.isSet("quit") || changesSettings;
@@ -1243,6 +1244,26 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   if (p.isSet("no-orf-a")) actToggleOrfA->setChecked(false);
   if (p.isSet("no-orf-b")) actToggleOrfB->setChecked(false);
   if (p.isSet("restriction")) actToggleRestr->setChecked(true);
+  {
+    PhParams ph = contigWidget->heteroplasmyParams();
+    auto readPh = [&](const char *name, double lo, double hi, double &value) {
+      if (!p.isSet(name)) return;
+      bool ok = false;
+      const double v = p.value(name).toDouble(&ok);
+      if (!ok || v < lo || v > hi) reportError("Command line", QString("Invalid --%1 value: %2").arg(name, p.value(name)));
+      else value = v;
+    };
+    readPh("ph-main-ratio", 1.0, 100.0, ph.mainRatioPct);
+    readPh("ph-secondary-ratio", 0.01, 100.0, ph.secondaryRatio);
+    readPh("ph-min-quality", 0.0, 99.0, ph.minMeanQuality);
+    contigWidget->setHeteroplasmyParams(ph);
+  }
+  if (p.isSet("ph-region")) {
+    int start = 0, end = 0;
+    if (Cli::parseRegion(p.value("ph-region"), start, end)) contigWidget->setHeteroplasmyRegion(start, end);
+    else reportError("Command line", "Invalid --ph-region value (expected start-end, e.g. 16024-16569): " + p.value("ph-region"));
+  }
+  if (p.isSet("heteroplasmy")) actToggleHeteroplasmy->setChecked(true);
   loadingSettings = false;
 
   // Шаги выполняются по очереди; каждый, запускающий выравнивание, дожидается его окончания.
@@ -1283,6 +1304,10 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     const QString f = p.value("export-pdf");
     int bases = p.isSet("pdf-bases") ? p.value("pdf-bases").toInt() : 60;
     cliSteps.push_back([this, f, bases, reportOutput]() { reportOutput(contigWidget->exportPdfReport(f, bases), f, "PDF"); });
+  }
+  if (p.isSet("export-ph")) {
+    const QString f = p.value("export-ph");
+    cliSteps.push_back([this, f, reportOutput]() { reportOutput(contigWidget->exportHeteroplasmyTsv(f), f, "heteroplasmy report"); });
   }
   if (p.isSet("save-project")) {
     const QString f = p.value("save-project");

@@ -22,9 +22,10 @@ namespace {
 
 constexpr int kMaxRegion = 1000000000;
 
-QString skipReason(const PhReportRow &r, const PhParams &p) {
+QString statusText(const PhReportRow &r, const PhParams &p) {
   switch (r.kind) {
   case PhReportRow::Call: return QStringLiteral("Double peak");
+  case PhReportRow::NoCalls: return QStringLiteral("No double peaks");
   case PhReportRow::LowQuality:
     return QString("Skipped: mean quality %1 < %2").arg(r.meanQuality, 0, 'f', 1).arg(p.minMeanQuality, 0, 'f', 1);
   case PhReportRow::NoTrace: return QStringLiteral("Skipped: no chromatogram");
@@ -195,12 +196,14 @@ void PhReportDialog::refresh() {
   table->clearContents();
   table->setRowCount(static_cast<int>(rows.size()));
   int calls = 0;
-  QSet<quint64> readsWithCalls;
+  QSet<quint64> readsWithCalls, analysedReads;
   for (size_t i = 0; i < rows.size(); ++i) {
     const PhReportRow &r = rows[i];
     const int row = static_cast<int>(i);
     const bool call = r.kind == PhReportRow::Call;
+    const bool skipped = !call && r.kind != PhReportRow::NoCalls;
     if (call) { ++calls; readsWithCalls.insert(r.trackUid); }
+    if (!skipped) analysedReads.insert(r.trackUid);
     auto *name = textItem(r.track);
     name->setData(Qt::UserRole, row);
     table->setItem(row, 0, name);
@@ -215,14 +218,14 @@ void PhReportDialog::refresh() {
     table->setItem(row, 9, numberItem(r.call.primaryHeight, 0, call));
     table->setItem(row, 10, numberItem(r.call.secondaryHeight, 0, call));
     table->setItem(row, 11, numberItem(r.meanQuality, 1, r.meanQuality >= 0));
-    table->setItem(row, 12, textItem(skipReason(r, p)));
-    if (!call) for (int c = 0; c < table->columnCount(); ++c) if (auto *it = table->item(row, c)) it->setForeground(Qt::gray);
+    table->setItem(row, 12, textItem(statusText(r, p)));
+    if (skipped) for (int c = 0; c < table->columnCount(); ++c) if (auto *it = table->item(row, c)) it->setForeground(Qt::gray);
   }
   table->setSortingEnabled(true);
   table->resizeColumnsToContents();
 
-  QString text = QString("%1 double peak(s) in %2 read(s). MR %3 %, SR %4, AQ %5")
-                     .arg(calls).arg(readsWithCalls.size())
+  QString text = QString("%1 double peak(s) in %2 of %3 analysed read(s). MR %4 %, SR %5, AQ %6")
+                     .arg(calls).arg(readsWithCalls.size()).arg(analysedReads.size())
                      .arg(p.mainRatioPct, 0, 'f', 1).arg(p.secondaryRatio, 0, 'f', 2).arg(p.minMeanQuality, 0, 'f', 1);
   if (contig->heteroplasmyRegionStart() > 0 || contig->heteroplasmyRegionEnd() > 0) {
     text += QString(", region %1–%2")

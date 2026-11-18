@@ -1,5 +1,6 @@
 #include "cli.h"
 #include <QCoreApplication>
+#include <QRegularExpression>
 
 namespace Cli {
 
@@ -29,6 +30,13 @@ void setupParser(QCommandLineParser &p) {
     {"no-orf-a", "Hide the 6-frame translation of the reference (ORF A)."},
     {"no-orf-b", "Hide the 6-frame translation of the consensus (ORF B)."},
     {"restriction", "Show restriction sites."},
+    {"heteroplasmy", "Find point heteroplasmy (double peaks, PHFinder method) and mark it in cyan."},
+    {"ph-main-ratio", "Heteroplasmy: minimum secondary-to-main peak ratio, % (MR, default 20).", "percent"},
+    {"ph-secondary-ratio",
+        "Heteroplasmy: secondary peaks of the 3 neighbours on each side must not exceed this ratio "
+        "of the candidate's secondary peak (SR, default 0.4; 100 = off).", "ratio"},
+    {"ph-min-quality", "Heteroplasmy: skip reads whose mean Phred quality in the region is lower (AQ, default 40).", "phred"},
+    {"ph-region", "Heteroplasmy: analyse only these reference positions (1-based, e.g. 16024-16569).", "start-end"},
     {"trim-quality", "Trim low-quality read ends below this Phred score after alignment.", "phred"},
     {"trim-vectors", "Trim cloning-vector / primer sequences from read ends after alignment."},
     {"export-fasta", "Write the consensus as FASTA.", "file"},
@@ -36,6 +44,7 @@ void setupParser(QCommandLineParser &p) {
     {"export-png", "Save the alignment view as PNG.", "file"},
     {"export-pdf", "Write a PDF alignment report.", "file"},
     {"pdf-bases", "Bases per line in the PDF report (default 60).", "n"},
+    {"export-ph", "Write the heteroplasmy report as TSV (with the current thresholds, also without --heteroplasmy).", "file"},
     {"save-project", "Save the resulting workspace as a .ChromaZ project.", "file"},
     {"quit", "Exit after performing the requested exports (batch mode)."},
   });
@@ -49,6 +58,7 @@ QString helpText() {
        "  ChromaZ read1.ab1 read2.ab1 --algorithm clustal --refine 2\n"
        "  ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit\n"
        "  ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit\n"
+       "  ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit\n"
        "\nIn batch mode (--quit) run with QT_QPA_PLATFORM=offscreen on a machine without a display.\n";
   return t;
 }
@@ -70,6 +80,17 @@ int parseTable(const QString &text) {
   bool ok = false;
   int v = t.toInt(&ok);
   return (ok && v >= 0 && v <= 2) ? v : -1;
+}
+
+bool parseRegion(const QString &text, int &start, int &end) {
+  static const QRegularExpression re(QStringLiteral("^\\s*(\\d{1,9})\\s*(?:-|–|:|\\.\\.)\\s*(\\d{1,9})\\s*$"));
+  const QRegularExpressionMatch m = re.match(text);
+  if (!m.hasMatch()) return false;
+  const int s = m.captured(1).toInt(), e = m.captured(2).toInt();
+  if (s < 1 || e < s) return false;
+  start = s;
+  end = e;
+  return true;
 }
 
 } // namespace Cli

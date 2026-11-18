@@ -2606,6 +2606,7 @@ std::vector<PhReportRow> ContigWidget::heteroplasmyReport() const {
     row.meanQuality = res.meanQuality;
     switch (res.state) {
     case TrackHeteroplasmy::Analysed:
+      if (res.hits.empty()) { row.kind = PhReportRow::NoCalls; break; }   // рид проверен — пиков нет
       for (const auto &h : res.hits) {
         PhReportRow r = row;
         r.kind = PhReportRow::Call;
