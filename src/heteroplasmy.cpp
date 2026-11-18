@@ -87,6 +87,7 @@ QString phRowKindKey(PhReportRow::Kind kind) {
   case PhReportRow::NoTrace: return QStringLiteral("no_trace");
   case PhReportRow::OutsideRegion: return QStringLiteral("outside_region");
   case PhReportRow::NotAligned: return QStringLiteral("not_aligned");
+  case PhReportRow::NotInContig: return QStringLiteral("not_in_contig");
   }
   return QString();
 }

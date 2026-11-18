@@ -41,9 +41,10 @@ PhTrackResult detectPointHeteroplasmy(const Ab1Data &oriented, int firstBase, in
 
 // Строка отчёта: попадание или трек, который не анализировался.
 struct PhReportRow {
-  enum Kind { Call, LowQuality, NoTrace, OutsideRegion, NotAligned };
+  enum Kind { Call, LowQuality, NoTrace, OutsideRegion, NotAligned, NotInContig };
   Kind kind = Call;
   QString track;
+  quint64 trackUid = 0;          // для перехода из таблицы к треку (в TSV не пишется)
   bool reverse = false;          // рид показан обратным комплементом
   int refPos = 0;                // позиция референса без гэпов (с 1); 0 — левее референса или нет данных
   int column = 0;                // колонка выравнивания (с 1)
@@ -53,7 +54,7 @@ struct PhReportRow {
   double meanQuality = -1.0;
 };
 
-// Ключ состояния для TSV: call, low_quality, no_trace, outside_region, not_aligned.
+// Ключ состояния для TSV: call, low_quality, no_trace, outside_region, not_aligned, not_in_contig.
 QString phRowKindKey(PhReportRow::Kind kind);
 // Таблица с заголовком, поля через табуляцию, строки через '\n'.
 QString phReportTsv(const std::vector<PhReportRow> &rows);

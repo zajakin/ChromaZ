@@ -19,6 +19,7 @@
 #include <QRegion>
 #include "ab1parser.h"
 #include "alignmentengine.h"
+#include "heteroplasmy.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -52,6 +53,21 @@ static const int SEL_ORF_BREV1 = -12;
 static const int SEL_ORF_BREV2 = -13;
 static const int SEL_ORF_BREV3 = -14;
 
+// Результат поиска точечной гетероплазмии в треке (пересчитывается вместе с консенсусом,
+// в проект не пишется).
+struct TrackHeteroplasmy {
+  enum State { Off, NotInContig, NotAligned, NoTrace, OutsideRegion, LowQuality, Analysed };
+  struct Hit {
+    int column = -1;            // колонка выравнивания
+    int refPos = 0;             // позиция референса без гэпов (с 1); 0 — левее референса
+    PhCall call;                // call.baseIndex — номер основания в ориентации отображения (с 0)
+  };
+  State state = Off;
+  double meanQuality = -1.0;
+  std::vector<Hit> hits;        // по возрастанию колонки
+  bool hasHitAt(int column) const;
+};
+
 struct AlignedTrack {
   QString filePath;
   QString fileName;
@@ -60,6 +76,7 @@ struct AlignedTrack {
   bool inContig = true;
   bool overrideRC = false;
   quint64 uid = 0;              // идентификатор в пределах сессии; в проект не пишется
+  TrackHeteroplasmy ph;         // переезжает вместе с треком при сортировке и перетаскивании
 };
 
 struct SearchMatch {
@@ -115,6 +132,21 @@ public:
   bool isAligning() const { return worker != nullptr; }
   const ColumnStats &columnStats() const { return stats; }
   const std::vector<int> &snpColumnList() const { return snpColumns; }
+  // Колонки, где хотя бы у одного рида контига найдена гетероплазмия (по возрастанию; пусто, если поиск выключен).
+  const std::vector<int> &phColumnList() const { return phColumns; }
+  bool isHeteroplasmyEnabled() const { return showHeteroplasmy; }
+  const PhParams &heteroplasmyParams() const { return phParams; }
+  int heteroplasmyRegionStart() const { return phRegionStart; }
+  int heteroplasmyRegionEnd() const { return phRegionEnd; }
+  void setHeteroplasmyParams(const PhParams &p);
+  // Участок поиска в позициях референса без гэпов (с 1); 0 — без ограничения с этой стороны.
+  void setHeteroplasmyRegion(int start, int end);
+  // Отчёт по текущим параметрам: попадания всех треков и строки для пропущенных треков
+  // (считается заново, даже если подсветка выключена).
+  std::vector<PhReportRow> heteroplasmyReport() const;
+  bool exportHeteroplasmyTsv(const QString &filePath) const;
+  // Выделить колонку в треке с этим uid (или в консенсусе, если трека нет) и показать её.
+  void showColumnInTrack(int column, quint64 trackUid);
   int leftMargin() const { return leftMarginWidth; }
   double columnWidth() const { return scaleX; }
   bool hasTracks() const { return !tracks.empty(); }
@@ -175,7 +207,9 @@ signals:
   void statsChanged();
   void modifiedChanged(bool modified);
   void filesDropped(const QStringList &files);   // открытие файлов обрабатывает MainWindow
-  
+  void heteroplasmyToggled(bool enabled);
+  void heteroplasmyChanged();   // результаты поиска гетероплазмии пересчитаны
+
 public slots:
   void undo();
   void redo();
@@ -213,6 +247,9 @@ public slots:
   
   void jumpNextSNP();
   void jumpPrevSNP();
+  void setHeteroplasmyEnabled(bool enable);
+  void jumpNextPH();
+  void jumpPrevPH();
   void findSequence(const QString &query, bool forward = true);
   bool exportConsensusFasta(const QString &filePath);
   bool exportViewImage(const QString &filePath);
@@ -244,6 +281,9 @@ private:
 
   void updateLayoutGeometry();
   void calculateConsensusAndSNPs();
+  void computeHeteroplasmy();   // по флагу showHeteroplasmy: заполняет tracks[].ph и phColumns
+  std::vector<TrackHeteroplasmy> detectHeteroplasmyAll() const;   // по текущим параметрам, для всех треков
+  void jumpToPh(int direction);
   int getScrollX() const;
   QScrollArea *enclosingScrollArea() const;
   double visibleCenterX() const;
@@ -287,7 +327,15 @@ private:
   std::map<int, QChar> consensusOverrides;
   std::vector<int> snpColumns;
   int currentSnpIdx = -1;
-  
+
+  // Точечная гетероплазмия (метод PHFinder). Участок — только на сессию.
+  bool showHeteroplasmy = false;
+  PhParams phParams;
+  int phRegionStart = 0;
+  int phRegionEnd = 0;
+  std::vector<int> phColumns;
+  int currentPhIdx = -1;
+
   std::vector<SearchMatch> searchMatches;
   int currentMatchIdx = -1;
   QString lastSearchQuery;

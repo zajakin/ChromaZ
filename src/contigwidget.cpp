@@ -2421,6 +2421,191 @@ void ContigWidget::calculateConsensusAndSNPs() {
   snpColumns = std::move(r.snpColumns);
   currentSnpIdx = -1;
   computeColumnStats();
+  computeHeteroplasmy();
+}
+
+// ---------- точечная гетероплазмия (метод PHFinder, см. heteroplasmy.h) ----------
+
+bool TrackHeteroplasmy::hasHitAt(int column) const {
+  auto it = std::lower_bound(hits.begin(), hits.end(), column, [](const Hit &h, int c) { return h.column < c; });
+  return it != hits.end() && it->column == column;
+}
+
+std::vector<TrackHeteroplasmy> ContigWidget::detectHeteroplasmyAll() const {
+  std::vector<TrackHeteroplasmy> out(tracks.size());
+  // Позиция референса без гэпов (с 1) для каждой колонки: колонка-вставка наследует позицию
+  // предыдущего основания референса, колонки левее референса — 0.
+  const int maxCols = getMaxCols();
+  std::vector<int> refPosAt(static_cast<size_t>(maxCols), 0);
+  for (int c = 0, pos = 0; c < maxCols; ++c) {
+    if (c < referenceSeq.length() && referenceSeq[c] != '-' && referenceSeq[c] != ' ') ++pos;
+    refPosAt[static_cast<size_t>(c)] = pos;
+  }
+  const bool limited = phRegionStart > 0 || phRegionEnd > 0;
+  const int regionFrom = phRegionStart > 0 ? phRegionStart : 1;
+  const int regionTo = phRegionEnd > 0 ? phRegionEnd : std::numeric_limits<int>::max();
+
+  for (size_t t = 0; t < tracks.size(); ++t) {
+    const AlignedTrack &tr = tracks[t];
+    TrackHeteroplasmy &res = out[t];
+    // Риды ниже линии контига выровнены плохо: их не анализируем, как и в консенсусе.
+    if (!tr.inContig) { res.state = TrackHeteroplasmy::NotInContig; continue; }
+    const QString &read = tr.alignment.alignedRead;
+    if (read.isEmpty()) { res.state = TrackHeteroplasmy::NotAligned; continue; }
+    const Ab1Data &raw = tr.originalData;
+    if (raw.basePositions.empty() ||
+        (raw.traceA.empty() && raw.traceC.empty() && raw.traceG.empty() && raw.traceT.empty())) {
+      res.state = TrackHeteroplasmy::NoTrace;
+      continue;
+    }
+    const Ab1Data od = Ab1Parser::getOrientedData(raw, tr.alignment.isReverseComplement);
+    // Каждый символ строки выравнивания, кроме '-', — основание рида (пробел — удалённое основание).
+    std::vector<int> colOfBase;
+    colOfBase.reserve(od.basePositions.size());
+    for (int c = 0; c < read.length(); ++c) if (read[c] != '-') colOfBase.push_back(c);
+    const int nBases = std::min(static_cast<int>(colOfBase.size()), static_cast<int>(od.basePositions.size()));
+    int first = 0, last = nBases - 1;
+    if (limited) {
+      first = nBases; last = -1;
+      for (int b = 0; b < nBases; ++b) {
+        const int rp = refPosAt[static_cast<size_t>(colOfBase[static_cast<size_t>(b)])];
+        if (rp >= regionFrom && rp <= regionTo) { first = std::min(first, b); last = b; }
+      }
+    }
+    const PhTrackResult r = detectPointHeteroplasmy(od, first, last, phParams);
+    res.meanQuality = r.meanQuality;
+    switch (r.status) {
+    case PhTrackResult::NoTrace: res.state = TrackHeteroplasmy::NoTrace; break;
+    case PhTrackResult::OutsideRange: res.state = TrackHeteroplasmy::OutsideRegion; break;
+    case PhTrackResult::LowQuality: res.state = TrackHeteroplasmy::LowQuality; break;
+    case PhTrackResult::Analysed: res.state = TrackHeteroplasmy::Analysed; break;
+    }
+    for (const PhCall &call : r.calls) {
+      if (call.baseIndex < 0 || call.baseIndex >= nBases) continue;
+      const int col = colOfBase[static_cast<size_t>(call.baseIndex)];
+      if (read[col] == ' ') continue;   // удалённое основание кандидатом не является
+      res.hits.push_back({col, refPosAt[static_cast<size_t>(col)], call});
+    }
+  }
+  return out;
+}
+
+void ContigWidget::computeHeteroplasmy() {
+  phColumns.clear();
+  currentPhIdx = -1;
+  if (showHeteroplasmy) {
+    std::vector<TrackHeteroplasmy> all = detectHeteroplasmyAll();
+    for (size_t t = 0; t < tracks.size(); ++t) {
+      tracks[t].ph = std::move(all[t]);
+      for (const auto &h : tracks[t].ph.hits) phColumns.push_back(h.column);
+    }
+    std::sort(phColumns.begin(), phColumns.end());
+    phColumns.erase(std::unique(phColumns.begin(), phColumns.end()), phColumns.end());
+  } else {
+    for (auto &tr : tracks) tr.ph = TrackHeteroplasmy();
+  }
+  emit heteroplasmyChanged();
+}
+
+void ContigWidget::setHeteroplasmyEnabled(bool enable) {
+  if (showHeteroplasmy == enable) return;
+  showHeteroplasmy = enable;
+  computeHeteroplasmy();
+  emit heteroplasmyToggled(enable);
+  update();
+}
+
+void ContigWidget::setHeteroplasmyParams(const PhParams &p) {
+  phParams.mainRatioPct = std::clamp(p.mainRatioPct, 1.0, 100.0);
+  phParams.secondaryRatio = std::clamp(p.secondaryRatio, 0.01, 100.0);
+  phParams.minMeanQuality = std::clamp(p.minMeanQuality, 0.0, 99.0);
+  computeHeteroplasmy();
+  update();
+}
+
+void ContigWidget::setHeteroplasmyRegion(int start, int end) {
+  start = std::max(0, start);
+  end = std::max(0, end);
+  if (start > 0 && end > 0 && start > end) std::swap(start, end);
+  phRegionStart = start;
+  phRegionEnd = end;
+  computeHeteroplasmy();
+  update();
+}
+
+void ContigWidget::jumpNextPH() { jumpToPh(+1); }
+void ContigWidget::jumpPrevPH() { jumpToPh(-1); }
+
+void ContigWidget::jumpToPh(int direction) {
+  if (phColumns.empty()) return;
+  const int n = static_cast<int>(phColumns.size());
+  const int idx = currentPhIdx < 0 ? (direction > 0 ? 0 : n - 1) : (currentPhIdx + direction + n) % n;
+  const int col = phColumns[static_cast<size_t>(idx)];
+  quint64 uid = 0;              // первый трек контига, где найден пик
+  for (const auto &tr : tracks) if (tr.ph.hasHitAt(col)) { uid = tr.uid; break; }
+  showColumnInTrack(col, uid);
+}
+
+void ContigWidget::showColumnInTrack(int column, quint64 trackUid) {
+  if (column < 0) return;
+  const int t = trackUid != 0 ? trackIndexByUid(trackUid) : -1;
+  selTrack = t >= 0 ? t : SEL_CONSENSUS;
+  selStartCol = selEndCol = column;
+  isSelecting = false;
+  auto it = std::lower_bound(phColumns.begin(), phColumns.end(), column);
+  currentPhIdx = (it != phColumns.end() && *it == column) ? static_cast<int>(it - phColumns.begin()) : -1;
+  centerOnColumn(column);
+  QScrollArea *sa = enclosingScrollArea();
+  if (t >= 0 && sa && sa->verticalScrollBar()) {
+    QScrollBar *vb = sa->verticalScrollBar();
+    const int y = getTrackY(t), h = sa->viewport()->height();
+    if (y < vb->value() || y + trackHeight > vb->value() + h) vb->setValue(y - std::max(0, (h - trackHeight) / 2));
+  }
+  update();
+}
+
+std::vector<PhReportRow> ContigWidget::heteroplasmyReport() const {
+  const std::vector<TrackHeteroplasmy> all = detectHeteroplasmyAll();
+  std::vector<PhReportRow> rows;
+  for (size_t t = 0; t < tracks.size(); ++t) {
+    const AlignedTrack &tr = tracks[t];
+    const TrackHeteroplasmy &res = all[t];
+    PhReportRow row;
+    row.track = tr.fileName;
+    row.trackUid = tr.uid;
+    row.reverse = tr.alignment.isReverseComplement;
+    row.meanQuality = res.meanQuality;
+    switch (res.state) {
+    case TrackHeteroplasmy::Analysed:
+      for (const auto &h : res.hits) {
+        PhReportRow r = row;
+        r.kind = PhReportRow::Call;
+        r.refPos = h.refPos;
+        r.column = h.column + 1;
+        r.readBase = h.call.baseIndex + 1;
+        r.called = h.column < tr.alignment.alignedRead.length() ? tr.alignment.alignedRead[h.column] : QChar('?');
+        r.call = h.call;
+        rows.push_back(r);
+      }
+      continue;
+    case TrackHeteroplasmy::LowQuality: row.kind = PhReportRow::LowQuality; break;
+    case TrackHeteroplasmy::NoTrace: row.kind = PhReportRow::NoTrace; break;
+    case TrackHeteroplasmy::OutsideRegion: row.kind = PhReportRow::OutsideRegion; break;
+    case TrackHeteroplasmy::NotAligned: row.kind = PhReportRow::NotAligned; break;
+    case TrackHeteroplasmy::NotInContig: row.kind = PhReportRow::NotInContig; break;
+    case TrackHeteroplasmy::Off: continue;
+    }
+    rows.push_back(row);
+  }
+  return rows;
+}
+
+bool ContigWidget::exportHeteroplasmyTsv(const QString &filePath) const {
+  QSaveFile file(filePath);
+  if (!file.open(QIODevice::WriteOnly)) return false;
+  const QByteArray data = phReportTsv(heteroplasmyReport()).toUtf8();
+  if (file.write(data) != data.size()) { file.cancelWriting(); return false; }
+  return file.commit();
 }
 
 void ContigWidget::jumpNextSNP() {
@@ -2549,6 +2734,7 @@ void ContigWidget::clearAll() {
   currentMatchIdx = -1;
   lastSearchQuery.clear();
   computeColumnStats();         // миникарта и строка статистики не должны показывать старое покрытие
+  computeHeteroplasmy();
   updateLayoutGeometry();
   update();
 }
