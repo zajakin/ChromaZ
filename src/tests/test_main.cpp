@@ -923,6 +923,11 @@ class TestChromaZ : public QObject {
     QVERIFY(bt.url.startsWith("https://github.com/BenLangmead/bowtie2/releases/download/v2.5.5/"));
     QCOMPARE(bt.sha256.length(), 64);
     QVERIFY(bt.files.contains("bowtie2-align-s.exe") && bt.files.contains("bowtie2-build-s.exe"));
+    // minimap2 для Windows — своя сборка (tools.yml); пока хэш zip не внесён, загрузка не предлагается.
+    const ExternalTools::Download &mm = ExternalTools::info(ExternalTools::Tool::Minimap2).windows;
+    QVERIFY(mm.url.startsWith("https://github.com/") && mm.url.contains("/tools-minimap2-") && mm.url.endsWith("-win64.zip"));
+    QVERIFY(mm.files == QStringList({"minimap2.exe"}));
+    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Minimap2));
 #ifndef Q_OS_WIN
     QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Bowtie2));   // кнопка — только на Windows
     QVERIFY(ExternalTools::systemPrograms().curl.isEmpty());

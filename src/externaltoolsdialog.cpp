@@ -77,8 +77,12 @@ ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const 
       connect(downloadBtn, &QPushButton::clicked, this, [this, i]() { download(i); });
     } else {
 #if defined(Q_OS_WIN)
-      const QString hint = QString("Download the Windows version from the <a href=\"%1\">home page</a> and choose its "
-                                   "folder with Browse.").arg(inf.homepage);
+      // Сборка для Windows ещё не опубликована (нет хэша) — ссылка на страницу программы.
+      const QString hint = !inf.windows.url.isEmpty()
+          ? QString("A Windows build will be offered here by a later version of ChromaZ. If you already have %1, "
+                    "choose its folder with Browse (<a href=\"%2\">home page</a>).").arg(inf.files, inf.homepage)
+          : QString("Download the Windows version from the <a href=\"%1\">home page</a> and choose its "
+                    "folder with Browse.").arg(inf.homepage);
 #elif defined(Q_OS_MACOS)
       const QString hint = QString("Install with Homebrew: <code>%1</code>").arg(inf.brewHint);
 #else

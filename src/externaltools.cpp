@@ -26,11 +26,21 @@ const Info &info(Tool t) {
                                      57LL * 1024 * 1024,
                                      {QStringLiteral("bowtie2-align-s.exe"), QStringLiteral("bowtie2-build-s.exe")},
                                      {QStringLiteral("LICENSE")}}};
+  // minimap2 для Windows (статическая сборка mingw-w64 из неизменённых исходников) собирает проект
+  // ChromaZ: workflow .github/workflows/tools.yml, предрелиз tools-minimap2-<версия>. SHA-256 zip
+  // вносится сюда после первого запуска workflow; пока его нет, кнопка «Download…» скрыта.
   static const Info minimap2{Tool::Minimap2, QStringLiteral("minimap2"), QStringLiteral("minimap2"),
                              QStringLiteral("minimap2"), QStringLiteral("MIT"),
                              QStringLiteral("https://github.com/lh3/minimap2"),
                              QStringLiteral("sudo apt install minimap2"), QStringLiteral("brew install minimap2"),
-                             Download{}};
+                             Download{QStringLiteral("2.31"),
+                                      QStringLiteral("https://github.com/zajakin/ChromaZ/releases/download/"
+                                                     "tools-minimap2-2.31/minimap2-2.31-win64.zip"),
+                                      QString(),   // SHA-256 zip — после запуска tools.yml
+                                      1LL * 1024 * 1024,
+                                      {QStringLiteral("minimap2.exe")},
+                                      {QStringLiteral("LICENSE.txt"), QStringLiteral("THIRD-PARTY-zlib.txt"),
+                                       QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")}}};
   return t == Tool::Bowtie2 ? bowtie2 : minimap2;
 }
 

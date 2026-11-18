@@ -1,0 +1,182 @@
+name: Build external tools for Windows
+
+# Сборки сторонних программ, которые ChromaZ скачивает по кнопке «Download…» в окне External Tools.
+# В пакеты ChromaZ эти программы не входят. Запуск вручную: Actions → «Build external tools for
+# Windows» → tool, version. Результат — предрелиз tools-<tool>-<version>: zip с программой, архив
+# исходников (те же байты, что скачаны) и SHA256SUMS.txt. После первого запуска SHA-256 zip нужно
+# внести в описатель программы в src/externaltools.cpp — до этого кнопка «Download…» скрыта.
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: 'Program to build'
+        required: true
+        type: choice
+        options:
+          - minimap2
+      version:
+        description: 'Version (e.g. 2.31)'
+        required: true
+        default: '2.31'
+
+permissions:
+  contents: write
+
+env:
+  # SHA-256 официальных архивов исходников. Новую версию сначала проверить и внести сюда.
+  MINIMAP2_2_31_SHA256: c1351de6319c123369c2f4f37ba0ccf18c7ace47e2b1c0a35e30056b4a3bd9c9
+
+jobs:
+  build-minimap2:
+    if: inputs.tool == 'minimap2'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make bzip2 ca-certificates curl zip file mingw-w64 libz-mingw-w64-dev
+
+      - name: Download and verify the sources
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          key="MINIMAP2_$(echo "$VERSION" | tr . _)_SHA256"
+          expected="$(printenv "$key" || true)"
+          if [ -z "$expected" ]; then
+            echo "No pinned SHA-256 for minimap2 $VERSION: add $key to env in .github/workflows/tools.yml"
+            exit 1
+          fi
+          curl --fail --location --proto =https --proto-redir =https -o "minimap2-$VERSION.tar.bz2" \
+            "https://github.com/lh3/minimap2/releases/download/v$VERSION/minimap2-$VERSION.tar.bz2"
+          echo "$expected  minimap2-$VERSION.tar.bz2" | sha256sum -c -
+          tar -xjf "minimap2-$VERSION.tar.bz2"
+
+      - name: Build minimap2.exe (unmodified sources, static mingw-w64)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          cd "minimap2-$VERSION"
+          # Предупреждения -Wformat и -Wreturn-type относятся к чужому коду — исходники не правим.
+          make -j"$(nproc)" CC=x86_64-w64-mingw32-gcc AR=x86_64-w64-mingw32-ar LIBS="-static -lm -lz -lpthread" minimap2
+          ls -la minimap2.exe
+          file minimap2.exe
+          # Только системные библиотеки Windows: zlib и winpthreads должны войти статически.
+          dlls="$(x86_64-w64-mingw32-objdump -p minimap2.exe | awk '/DLL Name/ {print tolower($3)}' | sort -u)"
+          echo "$dlls"
+          for d in $dlls; do
+            case "$d" in
+              kernel32.dll|msvcrt.dll) ;;
+              *) echo "Unexpected DLL dependency: $d"; exit 1 ;;
+            esac
+          done
+
+      - name: Pack minimap2-<version>-win64.zip
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          mkdir -p dist/minimap2
+          cp "minimap2-$VERSION/minimap2.exe" dist/minimap2/
+          cp "minimap2-$VERSION/LICENSE.txt" dist/minimap2/LICENSE.txt
+          cp /usr/share/doc/libz-mingw-w64-dev/copyright dist/minimap2/THIRD-PARTY-zlib.txt
+          cp /usr/share/doc/mingw-w64-x86-64-dev/copyright dist/minimap2/THIRD-PARTY-mingw-w64.txt
+          cat > dist/minimap2/README.txt <<EOF
+          minimap2 $VERSION for Windows (64-bit)
+
+          Built by the ChromaZ project from the unmodified sources:
+          https://github.com/lh3/minimap2/releases/download/v$VERSION/minimap2-$VERSION.tar.bz2
+
+          Build command (Debian trixie, mingw-w64):
+          make CC=x86_64-w64-mingw32-gcc AR=x86_64-w64-mingw32-ar LIBS="-static -lm -lz -lpthread" minimap2
+
+          minimap2 is distributed under the MIT licence: see LICENSE.txt.
+          zlib and the mingw-w64 runtime (winpthreads) are linked in statically:
+          see THIRD-PARTY-zlib.txt and THIRD-PARTY-mingw-w64.txt.
+          EOF
+          (cd dist && zip -r "minimap2-$VERSION-win64.zip" minimap2)
+          cp "minimap2-$VERSION.tar.bz2" dist/
+          (cd dist && sha256sum "minimap2-$VERSION-win64.zip" "minimap2-$VERSION.tar.bz2" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: minimap2-win64
+          path: |
+            dist/*.zip
+            dist/*.tar.bz2
+            dist/SHA256SUMS.txt
+
+  verify-minimap2:
+    needs: build-minimap2
+    runs-on: windows-latest
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: minimap2-win64
+
+      - name: Align three reads with minimap2.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive -Path (Get-ChildItem -Filter '*-win64.zip').FullName -DestinationPath .
+          $exe = Join-Path $PWD 'minimap2\minimap2.exe'
+          & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw 'minimap2 --version failed' }
+          # Случайный референс 3000 п.н.; риды: прямой, обратный комплемент, с заменой.
+          $rng = [System.Random]::new(7)
+          $ref = -join (1..3000 | ForEach-Object { 'ACGT'[$rng.Next(4)] })
+          function RevComp([string]$s) {
+            $map = @{ A = 'T'; C = 'G'; G = 'C'; T = 'A' }
+            -join ($s.ToCharArray()[($s.Length - 1)..0] | ForEach-Object { $map[[string]$_] })
+          }
+          $fwd = $ref.Substring(500, 800)
+          $rev = RevComp $ref.Substring(1500, 800)
+          $sub = $ref.Substring(2000, 800).ToCharArray()
+          $sub[400] = if ($sub[400] -eq 'A') { 'C' } else { 'A' }
+          $sub = -join $sub
+          [IO.File]::WriteAllText("$PWD\ref.fa", ">ref`n$ref`n")
+          [IO.File]::WriteAllText("$PWD\reads.fa", ">fwd`n$fwd`n>rev`n$rev`n>sub`n$sub`n")
+          & $exe -a -x map-ont --secondary=no -o out.sam ref.fa reads.fa
+          if ($LASTEXITCODE -ne 0) { throw 'minimap2 failed' }
+          $expected = @{ fwd = @(0, 501); rev = @(16, 1501); sub = @(0, 2001) }
+          foreach ($line in (Get-Content out.sam | Where-Object { $_ -notmatch '^@' })) {
+            $f = $line -split "`t"
+            $want = $expected[$f[0]]
+            if (-not $want) { continue }
+            if ([int]$f[1] -ne $want[0] -or [int]$f[3] -ne $want[1]) {
+              throw "Read $($f[0]): flag $($f[1]) position $($f[3]); expected flag $($want[0]) position $($want[1])"
+            }
+            Write-Host "$($f[0]): flag $($f[1]) position $($f[3]) OK"
+            $expected.Remove($f[0])
+          }
+          if ($expected.Count -ne 0) { throw "Not aligned: $($expected.Keys -join ', ')" }
+
+  release-minimap2:
+    needs: [build-minimap2, verify-minimap2]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: minimap2-win64
+          path: dist
+
+      - name: Publish the pre-release tools-minimap2-<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -eu
+          # Предрелиз, не «latest»: ссылки releases/latest в README ведут на ChromaZ, а chocolatey.yml
+          # предрелизы пропускает.
+          gh release create "tools-minimap2-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "minimap2 $VERSION for Windows (used by ChromaZ)" \
+            --notes "minimap2 $VERSION built for Windows from the unmodified sources by the ChromaZ project; ChromaZ downloads it with Alignment → External Tools → Download. minimap2 is MIT-licensed; zlib and the mingw-w64 runtime are linked in statically (see THIRD-PARTY-*.txt in the zip). Checksums: SHA256SUMS.txt." \
+            dist/*.zip dist/*.tar.bz2 dist/SHA256SUMS.txt
+          echo "Put the SHA-256 of the zip into the minimap2 descriptor in src/externaltools.cpp:"
+          cat dist/SHA256SUMS.txt
