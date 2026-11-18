@@ -48,6 +48,8 @@ struct Located {
 Located locate(Tool t, const QString &preferredDir);
 // Запускает программу (--version): вызывать по требованию, не при старте.
 QString version(Tool t, const Located &where);
+// Почему найденная версия не подходит (minimap2 старше 2.19); пусто — подходит.
+QString versionProblem(Tool t, const QString &version);
 
 // ---- загрузка (Windows 10 1803+: системные curl.exe и tar.exe) ----
 

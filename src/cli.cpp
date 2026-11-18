@@ -23,6 +23,9 @@ void setupParser(QCommandLineParser &p) {
         "Alignment algorithm: cap3 (default), gotoh, nw, sw, blast, banded, wfa, clustal (progressive MSA), "
         "bowtie2 or minimap2 (external programs; need --reference or a project with a reference), or 0-9.", "name"},
     {"bowtie2-dir", "Folder with bowtie2-align-s and bowtie2-build-s (default: the usual places and PATH).", "dir"},
+    {"minimap2-dir", "Folder with minimap2 (default: the usual places and PATH).", "dir"},
+    {"minimap2-preset", "minimap2 preset: map-ont (default; Sanger and Nanopore reads), lr:hq, map-hifi, sr.", "name"},
+    {"max-reads", "Load at most this many reads from one FASTA/FASTQ file, as a random sample (0 = all, default 2000).", "n"},
     {{"i", "min-identity"}, "Minimum identity (%) for a read to join the contig (default 45).", "percent"},
     {{"t", "table"}, "Genetic code: standard (default), mito, bacterial, or 0-2.", "name"},
     {"no-auto-rc", "Disable automatic reverse-complement detection."},
@@ -61,6 +64,7 @@ QString helpText() {
        "  ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit\n"
        "  ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit\n"
        "  ChromaZ reads/*.ab1 -r plasmid.fasta -a bowtie2 --export-fasta consensus.fasta --quit\n"
+       "  ChromaZ nanopore.fastq -r plasmid.fasta -a minimap2 --max-reads 300 --export-fasta consensus.fasta --quit\n"
        "  ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit\n"
        "\nIn batch mode (--quit) run with QT_QPA_PLATFORM=offscreen on a machine without a display.\n";
   return t;

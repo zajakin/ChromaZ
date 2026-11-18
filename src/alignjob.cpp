@@ -2,6 +2,7 @@
 #include "msa.h"
 #include "ab1parser.h"
 #include "bowtie2.h"
+#include "minimap2.h"
 #include "samalign.h"
 #include <algorithm>
 #include <cctype>
@@ -240,14 +241,23 @@ QString consensusFromMaster(const MasterAlignment &master, const std::vector<boo
 // ---------------------------------------------------------------------------
 namespace {
 
-// Выравнивание внешней программой (Bowtie 2) к пользовательскому референсу. Риды с заданной
-// ориентацией отправляются уже повёрнутыми и выравниваются только как есть; остальные — в той
-// цепи, которую выбрала программа. Невыровненный рид размещается без гэпов с начала референса.
+// Сколько символов строки raw (с удалёнными основаниями ' ') занимают первые bases оснований.
+int rawPrefixFor(const QString &raw, int bases) {
+  int p = 0;
+  for (int seen = 0; p < raw.length() && seen < bases; ++p)
+    if (raw[p] != QLatin1Char(' ') && raw[p] != QLatin1Char('-')) ++seen;
+  return p;
+}
+
+// Выравнивание внешней программой (Bowtie 2, minimap2) к пользовательскому референсу. Риды с
+// заданной ориентацией отправляются уже повёрнутыми и выравниваются только как есть; остальные — в
+// той цепи, которую выбрала программа. Невыровненный рид размещается без гэпов с начала референса.
 AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString> &clean,
                               const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
   AlignJobOutput out;
   const int n = (int)in.tracks.size();
   out.tracks.assign(n, AlignJobTrackOut());
+  const bool bowtie = in.algo == AlignmentAlgorithm::Bowtie2;
   const QString name = algorithmName(in.algo);
   const QString ref = in.reference;
   if (ref.isEmpty()) {
@@ -255,18 +265,27 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
     return out;
   }
   const Bowtie2::Tools tools{in.bowtie2Align, in.bowtie2Build};
-  if (in.algo != AlignmentAlgorithm::Bowtie2) {
-    out.error = QString("%1 is not supported in this version.").arg(name);
+  if (bowtie ? !tools.found() : in.minimap2.isEmpty()) {
+    out.error = QString("%1 was not found. Install it (Alignment → External Tools…) or choose another algorithm.").arg(name);
     return out;
   }
-  if (!tools.found()) {
-    out.error = QStringLiteral("Bowtie 2 was not found. Install it (Alignment → External Tools…) or choose another algorithm.");
-    return out;
+  if (!bowtie) {
+    // minimap2: версия не ниже 2.19, у пресета может быть свой минимум (lr:hq — 2.27).
+    const QString ver = Minimap2::version(in.minimap2);
+    if (!Minimap2::versionAtLeast(ver, 2, Minimap2::kMinMinor)) {
+      out.error = QString("minimap2 %1 is too old: version 2.%2 or later is needed — update minimap2.")
+                      .arg(ver.isEmpty() ? QStringLiteral("(unknown version)") : ver).arg(Minimap2::kMinMinor);
+      return out;
+    }
+    for (const Minimap2::Preset &p : Minimap2::presets()) {
+      if (p.id == in.minimap2Preset && !Minimap2::versionAtLeast(ver, 2, p.minMinor)) {
+        out.error = QString("The %1 preset needs minimap2 2.%2 or later (installed: %3).").arg(p.id).arg(p.minMinor).arg(ver);
+        return out;
+      }
+    }
   }
 
-  Bowtie2::RunInput run;
-  run.reference = ref;
-  run.threads = resolveThreads(in.threads);
+  std::vector<ToolRead> autoReads, fixedReads;
   auto isFixed = [&](int i) { return !in.autoRC || in.tracks[i].fixedOrientation; };
   for (int i = 0; i < n; ++i) {
     if (clean[i].isEmpty()) continue;
@@ -282,24 +301,42 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
       r.seq = Ab1Parser::reverseComplement(r.seq);
       std::reverse(r.qual.begin(), r.qual.end());
     }
-    (isFixed(i) ? run.fixedReads : run.autoReads).push_back(std::move(r));
+    (isFixed(i) ? fixedReads : autoReads).push_back(std::move(r));
   }
 
   std::map<QString, SamRecord> recs;
   QString err;
   auto stage = [&](const QString &s) { if (progress) progress(0, 0, s); };   // 0 из 0 — индикатор «занят»
-  if (!Bowtie2::run(tools, run, cancel, stage, recs, &err)) {
+  bool ran = false;
+  if (bowtie) {
+    Bowtie2::RunInput run;
+    run.reference = ref;
+    run.threads = resolveThreads(in.threads);
+    run.autoReads = std::move(autoReads);
+    run.fixedReads = std::move(fixedReads);
+    ran = Bowtie2::run(tools, run, cancel, stage, recs, &err);
+  } else {
+    Minimap2::RunInput run;
+    run.reference = ref;
+    run.threads = resolveThreads(in.threads);
+    run.preset = in.minimap2Preset;
+    run.autoReads = std::move(autoReads);
+    run.fixedReads = std::move(fixedReads);
+    ran = Minimap2::run(in.minimap2, run, cancel, stage, recs, &err);
+  }
+  if (!ran) {
     if (cancel.load()) { out.cancelled = true; return out; }
     out.error = err.isEmpty() ? QString("%1 failed.").arg(name) : err;
     return out;
   }
 
-  int aligned = 0, notAligned = 0;
+  int aligned = 0, notAligned = 0, clippedReads = 0;
   for (int i = 0; i < n; ++i) {
     if (clean[i].isEmpty()) continue;
     AlignJobTrackOut &o = out.tracks[i];
     o.valid = true;
     bool placed = false;
+    int cutStart = 0, cutEnd = 0;   // основания длинного рида за краями референса, которые отрезаются
     auto it = recs.find(QStringLiteral("r%1").arg(i));
     if (it != recs.end() && !it->second.unmapped()) {
       const SamRecord &s = it->second;
@@ -309,8 +346,31 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
       if (Sam::toPairwise(ref, read, s.pos, s.cigar, o.alignedRef, o.alignedRead)) {
         o.isRC = rc;
         o.score = s.score;
-        o.identity = AlignmentEngine::overlapIdentity(o.alignedRef, o.alignedRead);
         placed = true;
+        if (read.length() > kLongReadLength) {
+          // Свисающие концы длинного рида (нанопоровое прочтение плазмиды целиком, адаптеры) иначе
+          // добавили бы тысячи колонок по краям.
+          const int L = o.alignedRef.length();
+          int lead = 0, trail = 0;
+          while (lead < L && o.alignedRef[lead] == QLatin1Char('-')) ++lead;
+          while (trail < L - lead && o.alignedRef[L - 1 - trail] == QLatin1Char('-')) ++trail;
+          if (lead <= kMaxOverhang) lead = 0;
+          if (trail <= kMaxOverhang) trail = 0;
+          if (lead > 0 || trail > 0) {
+            auto letters = [](const QString &s) {
+              int k = 0;
+              for (QChar c : s) if (c != QLatin1Char('-')) ++k;
+              return k;
+            };
+            cutStart = letters(o.alignedRead.left(lead));
+            cutEnd = letters(o.alignedRead.right(trail));
+            o.alignedRef = o.alignedRef.mid(lead, L - lead - trail);
+            o.alignedRead = o.alignedRead.mid(lead, L - lead - trail);
+            o.clippedBases = cutStart + cutEnd;
+            ++clippedReads;
+          }
+        }
+        o.identity = AlignmentEngine::overlapIdentity(o.alignedRef, o.alignedRead);
       }
     }
     if (placed) {
@@ -326,13 +386,25 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
       o.alignedRef = ref + QString(len - ref.length(), QLatin1Char('-'));
       o.alignedRead = read + QString(len - read.length(), QLatin1Char('-'));
     }
-    // Вернуть удалённые основания (' '), как и у встроенных алгоритмов.
-    const QString orientedRaw = o.isRC ? Ab1Parser::reverseComplement(in.tracks[i].rawSeq) : in.tracks[i].rawSeq;
+    // Вернуть удалённые основания (' '), как и у встроенных алгоритмов. Отрезанные концы длинного
+    // рида — без них; сколько символов рида (исходная ориентация) отрезать, узнаёт ContigWidget.
+    QString orientedRaw = o.isRC ? Ab1Parser::reverseComplement(in.tracks[i].rawSeq) : in.tracks[i].rawSeq;
+    if (cutStart > 0 || cutEnd > 0) {
+      const int rawStart = rawPrefixFor(orientedRaw, cutStart);
+      QString reversed = orientedRaw;
+      std::reverse(reversed.begin(), reversed.end());
+      const int rawEnd = rawPrefixFor(reversed, cutEnd);
+      orientedRaw = orientedRaw.mid(rawStart, orientedRaw.length() - rawStart - rawEnd);
+      o.trimLeft = o.isRC ? rawEnd : rawStart;
+      o.trimRight = o.isRC ? rawStart : rawEnd;
+    }
     reinsertDeletedBases(o.alignedRef, o.alignedRead, orientedRaw);
   }
   out.reference = ref;
   out.autoReference = false;
-  out.info = QString("%1: %2 aligned, %3 not aligned").arg(name).arg(aligned).arg(notAligned);
+  const QString who = bowtie ? name : QString("%1 (%2)").arg(name, in.minimap2Preset);
+  out.info = QString("%1: %2 aligned, %3 not aligned").arg(who).arg(aligned).arg(notAligned);
+  if (clippedReads > 0) out.info += QString("; %1 long read(s) clipped at the reference ends").arg(clippedReads);
   return out;
 }
 

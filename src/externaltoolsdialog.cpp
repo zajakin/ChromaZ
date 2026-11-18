@@ -119,7 +119,12 @@ void ExternalToolsDialog::refreshRow(size_t i) {
   const ExternalTools::Located where = ExternalTools::locate(row.tool, chosen);
   const QString ver = ExternalTools::version(row.tool, where);
   QGuiApplication::restoreOverrideCursor();
-  if (where.found) {
+  const QString problem = where.found ? ExternalTools::versionProblem(row.tool, ver) : QString();
+  if (where.found && !problem.isEmpty()) {
+    row.status->setText(QString("<span style=\"color:#e65100\">⚠ Version %1: %2</span>")
+                            .arg(ver.isEmpty() ? QStringLiteral("unknown") : ver.toHtmlEscaped(), problem.toHtmlEscaped()));
+    row.path->setText(QDir::toNativeSeparators(where.dir));
+  } else if (where.found) {
     row.status->setText(QString("<span style=\"color:#2e7d32\">✔ Installed%1</span>")
                             .arg(ver.isEmpty() ? QString() : QStringLiteral(" — version ") + ver.toHtmlEscaped()));
     row.path->setText(QDir::toNativeSeparators(where.dir));

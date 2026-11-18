@@ -27,11 +27,15 @@
 #include <cstdio>
 #include <iterator>
 #include <QStandardItemModel>
+#include <QAbstractItemView>
 #include "minimapwidget.h"
 #include "cli.h"
 #include "externaltools.h"
 #include "externaltoolsdialog.h"
 #include "heteroplasmydialogs.h"
+#include "minimap2.h"
+#include "readselect.h"
+#include <QDialogButtonBox>
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -51,6 +55,7 @@ constexpr AlgorithmName kAlgorithmNames[] = {
   {AlignmentAlgorithm::Wavefront,       "Wavefront (WFA)",             "Wavefront (WFA)"},
   {AlignmentAlgorithm::InternalClustal, "Internal Clustal-style",      "Clustal-style"},
   {AlignmentAlgorithm::Bowtie2,         "Bowtie 2 (reference)",        "Bowtie 2 (reference)"},
+  {AlignmentAlgorithm::Minimap2,        "minimap2 (reference)",        "minimap2 (reference)"},
 };
 
 // Внешняя программа, которая выполняет алгоритм (только для isExternalAlgorithm).
@@ -95,6 +100,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::consensusIupacChanged, actToggleIupac, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::alignmentAlgorithmChanged, this, &MainWindow::syncAlgorithmUi);
   connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateAlgorithmAvailability);
+  connect(contigWidget, &ContigWidget::minimap2PresetChanged, this, &MainWindow::syncPresetUi);
+  updatePresetUi();
   updateAlgorithmAvailability();
   connect(contigWidget, &ContigWidget::translationTableChanged, this, [this](int index) {
     if (tableCombo) { QSignalBlocker blocker(tableCombo); tableCombo->setCurrentIndex(index); }
@@ -190,6 +197,9 @@ void MainWindow::writeSettings() {
   
   settings.setValue("alignmentAlgorithm", static_cast<int>(contigWidget->getAlignmentAlgorithm()));
   settings.setValue("bowtie2Dir", contigWidget->getBowtie2Dir());
+  settings.setValue("minimap2Dir", contigWidget->getMinimap2Dir());
+  settings.setValue("minimap2Preset", contigWidget->getMinimap2Preset());
+  settings.setValue("maxReadsPerFile", maxReadsPerFile);
   if (identitySpin) {
     settings.setValue("minIdentityThreshold", identitySpin->value());
   }
@@ -244,6 +254,13 @@ void MainWindow::readSettings() {
   }
   
   contigWidget->setBowtie2Dir(settings.value("bowtie2Dir").toString());
+  contigWidget->setMinimap2Dir(settings.value("minimap2Dir").toString());
+  contigWidget->setMinimap2Preset(settings.value("minimap2Preset", Minimap2::defaultPreset()).toString());
+  {
+    bool ok = false;
+    const int v = settings.value("maxReadsPerFile", ReadSelection::kDefaultMaxReadsPerFile).toInt(&ok);
+    maxReadsPerFile = ok && v >= 0 ? v : ReadSelection::kDefaultMaxReadsPerFile;
+  }
   if (settings.contains("alignmentAlgorithm")) {
     int algo = settings.value("alignmentAlgorithm", 0).toInt();
     // Bowtie 2 и minimap2 при старте не восстанавливаются: референса ещё нет.
@@ -543,7 +560,21 @@ void MainWindow::createActions() {
   connect(actRemoveRef, &QAction::triggered, contigWidget, &ContigWidget::removeReference);
 
   actExternalTools = new QAction("🧰 External Tools...", this);
-  actExternalTools->setToolTip("Bowtie 2: status, location and how to install it");
+  actExternalTools->setToolTip("Bowtie 2 and minimap2: status, location and how to install them");
+
+  // Пресет minimap2 (-x): подменю Alignment и список на панели (виден только при выбранном minimap2).
+  presetGroup = new QActionGroup(this);
+  for (const Minimap2::Preset &p : Minimap2::presets()) {
+    QAction *a = new QAction(p.label, presetGroup);
+    a->setCheckable(true);
+    a->setData(p.id);
+    a->setChecked(p.id == Minimap2::defaultPreset());
+    connect(a, &QAction::triggered, this, [this, id = p.id]() {
+      contigWidget->setMinimap2Preset(id);
+      writeSettings();
+    });
+    presetActions.push_back(a);
+  }
   connect(actExternalTools, &QAction::triggered, this, [this]() { showExternalTools(QString()); });
   
   actBlast = new QAction("🌐 BLASTn", this);
@@ -633,6 +664,9 @@ void MainWindow::createMenus() {
   for (QAction *a : algoActions) {
     algoSub->addAction(a);
   }
+  QMenu *presetMenu = alignMenu->addMenu("⚙ minimap2 Preset");
+  presetMenu->setToolTipsVisible(true);
+  for (QAction *a : presetActions) presetMenu->addAction(a);
   alignMenu->addAction(actToggleAutoRc);
   alignMenu->addSeparator();
   alignMenu->addAction(actExternalTools);
@@ -726,6 +760,21 @@ void MainWindow::createToolBars() {
   algoCombo->setToolTip("Select pairwise alignment algorithm");
   for (const AlgorithmName &n : kAlgorithmNames) algoCombo->addItem(n.combo);
   alignBar->addWidget(algoCombo);
+  presetLabelAction = alignBar->addWidget(new QLabel(" Preset: ", this));
+  presetCombo = new QComboBox(this);
+  presetCombo->setToolTip("minimap2 preset (-x): map-ont suits both Sanger and Nanopore reads");
+  for (const Minimap2::Preset &p : Minimap2::presets()) presetCombo->addItem(p.label, p.id);
+  // Поле узкое (строка панелей и так тесная), раскрывающийся список — с полными подписями.
+  presetCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  presetCombo->setMinimumContentsLength(10);
+  presetCombo->view()->setMinimumWidth(presetCombo->view()->sizeHintForColumn(0) + 24);
+  presetCombo->setCurrentIndex(presetCombo->findData(Minimap2::defaultPreset()));
+  presetComboAction = alignBar->addWidget(presetCombo);
+  connect(presetCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
+    if (idx < 0) return;
+    contigWidget->setMinimap2Preset(presetCombo->itemData(idx).toString());
+    writeSettings();
+  });
   alignBar->addAction(actExternalTools);
 
   connect(algoCombo, &QComboBox::currentIndexChanged, this, [this](int idx) { if (idx >= 0) selectAlgorithm(idx); });
@@ -1001,9 +1050,13 @@ bool MainWindow::loadFiles(const QStringList &files) {
       if (d.isValid) { batch.push_back({file, d}); addRecent(file); }
       else failed << QFileInfo(file).fileName() + (d.errorMessage.isEmpty() ? QString() : " (" + d.errorMessage + ")");
     } else if (has(".fasta") || has(".fa") || has(".gb") || has(".gbk")) {
-      addRecords(file, SequenceFileParser::parseFastaOrGbRecords(file));
+      std::vector<bool> keep;
+      if (!chooseRecords(file, false, keep)) continue;   // большой набор ридов: пользователь отказался
+      addRecords(file, SequenceFileParser::parseFastaOrGbRecords(file, keep));
     } else if (has(".fastq") || has(".fq")) {
-      addRecords(file, SequenceFileParser::parseFastq(file));
+      std::vector<bool> keep;
+      if (!chooseRecords(file, true, keep)) continue;
+      addRecords(file, SequenceFileParser::parseFastq(file, keep));
     } else if (has(".txt")) {
       addRecords(file, SequenceFileParser::parseTxt(file));
     } else {
@@ -1236,7 +1289,8 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   // по-прежнему запоминает окно и недавние файлы.
   static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "refine",
                                          "threads", "no-orf-a", "no-orf-b", "restriction", "heteroplasmy",
-                                         "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality", "bowtie2-dir"};
+                                         "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality", "bowtie2-dir",
+                                         "minimap2-dir", "minimap2-preset", "max-reads"};
   bool changesSettings = false;
   for (const char *name : settingOptions) if (p.isSet(name)) changesSettings = true;
   settingsLocked = p.isSet("quit") || changesSettings;
@@ -1244,6 +1298,18 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   loadingSettings = true;
 
   if (p.isSet("bowtie2-dir")) contigWidget->setBowtie2Dir(p.value("bowtie2-dir"));
+  if (p.isSet("minimap2-dir")) contigWidget->setMinimap2Dir(p.value("minimap2-dir"));
+  if (p.isSet("minimap2-preset")) {
+    const QString preset = p.value("minimap2-preset").trimmed();
+    if (Minimap2::isValidPreset(preset)) contigWidget->setMinimap2Preset(preset);
+    else reportError("Command line", "Unknown --minimap2-preset (use map-ont, lr:hq, map-hifi or sr): " + preset);
+  }
+  if (p.isSet("max-reads")) {
+    bool ok = false;
+    const int v = p.value("max-reads").toInt(&ok);
+    if (!ok || v < 0) reportError("Command line", "Invalid --max-reads value (a number, 0 = no limit): " + p.value("max-reads"));
+    else maxReadsPerFile = v;
+  }
   int externalAlgorithm = -1;   // Bowtie 2 / minimap2 — отдельным шагом, когда референс уже загружен
   if (p.isSet("algorithm")) {
     int a = Cli::parseAlgorithm(p.value("algorithm"));
@@ -1376,6 +1442,8 @@ void MainWindow::findSequenceDialog() {
 bool MainWindow::externalToolFound(AlignmentAlgorithm algo) const {
   if (algo == AlignmentAlgorithm::Bowtie2)
     return ExternalTools::locate(ExternalTools::Tool::Bowtie2, contigWidget->getBowtie2Dir()).found;
+  if (algo == AlignmentAlgorithm::Minimap2)
+    return ExternalTools::locate(ExternalTools::Tool::Minimap2, contigWidget->getMinimap2Dir()).found;
   return false;
 }
 
@@ -1384,6 +1452,48 @@ void MainWindow::syncAlgorithmUi(int index) {
   if (index >= 0 && index < static_cast<int>(algoActions.size())) {
     QSignalBlocker blocker(algoActions[static_cast<size_t>(index)]);
     algoActions[static_cast<size_t>(index)]->setChecked(true);
+  }
+  updatePresetUi();
+}
+
+void MainWindow::syncPresetUi(const QString &preset) {
+  if (presetCombo) {
+    QSignalBlocker blocker(presetCombo);
+    const int i = presetCombo->findData(preset);
+    if (i >= 0) presetCombo->setCurrentIndex(i);
+  }
+  for (QAction *a : presetActions) {
+    QSignalBlocker blocker(a);
+    a->setChecked(a->data().toString() == preset);
+  }
+}
+
+// Список пресетов minimap2 на панели виден только при выбранном minimap2; пресеты, которых нет в
+// установленной версии (lr:hq — с 2.27), отключены с подсказкой.
+void MainWindow::updatePresetUi() {
+  const bool mm2 = contigWidget->getAlignmentAlgorithm() == AlignmentAlgorithm::Minimap2;
+  if (presetLabelAction) presetLabelAction->setVisible(mm2);
+  if (presetComboAction) presetComboAction->setVisible(mm2);
+  if (!mm2 || !presetCombo) return;
+  const QString exe = Minimap2::locate(contigWidget->getMinimap2Dir());
+  if (exe != minimap2VersionPath) {     // версия — запуск программы: только при смене пути
+    minimap2VersionPath = exe;
+    minimap2Version = Minimap2::version(exe);
+  }
+  auto *model = qobject_cast<QStandardItemModel *>(presetCombo->model());
+  const std::vector<Minimap2::Preset> &list = Minimap2::presets();
+  for (size_t i = 0; i < list.size(); ++i) {
+    const bool ok = exe.isEmpty() || Minimap2::versionAtLeast(minimap2Version, 2, list[i].minMinor);
+    const QString tip = ok ? QString("minimap2 -x %1").arg(list[i].id)
+                           : QString("Needs minimap2 2.%1 or later (installed: %2)").arg(list[i].minMinor).arg(minimap2Version);
+    if (QStandardItem *item = model ? model->item(static_cast<int>(i)) : nullptr) {
+      item->setEnabled(ok);
+      item->setToolTip(tip);
+    }
+    if (i < presetActions.size()) {
+      presetActions[i]->setEnabled(ok);
+      presetActions[i]->setToolTip(tip);
+    }
   }
 }
 
@@ -1428,13 +1538,81 @@ void MainWindow::updateAlgorithmAvailability() {
 }
 
 void MainWindow::showExternalTools(const QString &focusId) {
+  const QString bt2 = ExternalTools::info(ExternalTools::Tool::Bowtie2).id;
+  const QString mm2 = ExternalTools::info(ExternalTools::Tool::Minimap2).id;
   QMap<QString, QString> dirs;
-  dirs.insert(ExternalTools::info(ExternalTools::Tool::Bowtie2).id, contigWidget->getBowtie2Dir());
+  dirs.insert(bt2, contigWidget->getBowtie2Dir());
+  dirs.insert(mm2, contigWidget->getMinimap2Dir());
   ExternalToolsDialog dlg(dirs, focusId, this);
   dlg.exec();
-  contigWidget->setBowtie2Dir(dlg.directories().value(ExternalTools::info(ExternalTools::Tool::Bowtie2).id));
+  contigWidget->setBowtie2Dir(dlg.directories().value(bt2));
+  contigWidget->setMinimap2Dir(dlg.directories().value(mm2));
   writeSettings();
   updateAlgorithmAvailability();
+  updatePresetUi();
+}
+
+// Файл FASTA/FASTQ с множеством записей (нанопоровые и другие наборы ридов): загрузить все,
+// случайные или самые длинные N. Первый проход читает только длины записей — весь файл в память
+// не загружается. false — файл не загружать.
+bool MainWindow::chooseRecords(const QString &file, bool fastq, std::vector<bool> &keep) {
+  keep.clear();
+  if (maxReadsPerFile <= 0) return true;
+  const std::vector<int> lengths = fastq ? SequenceFileParser::recordLengthsFastq(file)
+                                         : SequenceFileParser::recordLengthsFastaOrGb(file);
+  const int total = static_cast<int>(lengths.size());
+  if (total <= maxReadsPerFile) return true;
+  const QString name = QFileInfo(file).fileName();
+  if (batchMode) {                      // --max-reads: случайная выборка
+    keep = ReadSelection::random(total, maxReadsPerFile);
+    std::printf("ChromaZ: %s: loading a random sample of %d of %d reads (--max-reads)\n",
+                name.toLocal8Bit().constData(), maxReadsPerFile, total);
+    return true;
+  }
+  qint64 bases = 0;
+  for (int l : lengths) bases += l;
+  const double mb = ReadSelection::estimatedBytes(lengths) / (1024.0 * 1024.0);
+  const QString memory = mb >= 1024 ? QString("%1 GB").arg(mb / 1024.0, 0, 'f', 1) : QString("%1 MB").arg(mb, 0, 'f', 0);
+
+  QDialog dlg(this);
+  dlg.setWindowTitle("Large Read Set");
+  auto *layout = new QVBoxLayout(&dlg);
+  auto *text = new QLabel(QString("<b>%1</b> contains %2 reads (%3 bases). Loading all of them needs about %4 of "
+                                  "memory and makes the alignment slow.")
+                              .arg(name.toHtmlEscaped(), QLocale().toString(total), QLocale().toString(bases), memory), &dlg);
+  text->setWordWrap(true);
+  layout->addWidget(text);
+  auto *row = new QHBoxLayout;
+  row->addWidget(new QLabel("Reads to load:", &dlg));
+  auto *spin = new QSpinBox(&dlg);
+  spin->setRange(1, total);
+  spin->setValue(std::min(ReadSelection::kDefaultSample, total));
+  row->addWidget(spin);
+  row->addStretch(1);
+  layout->addLayout(row);
+  auto *buttons = new QDialogButtonBox(&dlg);
+  QPushButton *all = buttons->addButton("Load All", QDialogButtonBox::AcceptRole);
+  QPushButton *random = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
+  QPushButton *longest = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
+  buttons->addButton(QDialogButtonBox::Cancel);
+  random->setToolTip("A random sample (always the same for the same file), in the original order");
+  longest->setToolTip("The longest reads, in the original order");
+  auto relabel = [=]() {
+    random->setText(QString("Random %1").arg(spin->value()));
+    longest->setText(QString("Longest %1").arg(spin->value()));
+  };
+  relabel();
+  connect(spin, &QSpinBox::valueChanged, &dlg, relabel);
+  QAbstractButton *clicked = nullptr;
+  connect(buttons, &QDialogButtonBox::clicked, &dlg, [&clicked](QAbstractButton *b) { clicked = b; });
+  connect(buttons, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  random->setDefault(true);
+  layout->addWidget(buttons);
+  if (dlg.exec() != QDialog::Accepted || !clicked) return false;
+  if (clicked == all) return true;
+  keep = clicked == longest ? ReadSelection::longest(lengths, spin->value()) : ReadSelection::random(total, spin->value());
+  return true;
 }
 
 void MainWindow::showHeteroplasmySettings() {

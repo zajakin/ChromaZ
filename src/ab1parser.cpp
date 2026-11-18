@@ -344,7 +344,19 @@ QString SequenceFileParser::parseFastaOrGb(const QString &filePath) {
   return "";
 }
 
-std::vector<SequenceRecord> SequenceFileParser::parseFastaOrGbRecords(const QString &filePath) {
+std::vector<SequenceRecord> SequenceFileParser::parseFastaOrGbRecords(const QString &filePath, const std::vector<bool> &keep) {
+  return readFastaOrGb(filePath, keep, nullptr);
+}
+
+std::vector<int> SequenceFileParser::recordLengthsFastaOrGb(const QString &filePath) {
+  std::vector<int> lengths;
+  readFastaOrGb(filePath, {}, &lengths);
+  return lengths;
+}
+
+// Один разбор для загрузки и для подсчёта длин: lengths != nullptr — только длины записей.
+std::vector<SequenceRecord> SequenceFileParser::readFastaOrGb(const QString &filePath, const std::vector<bool> &keep,
+                                                              std::vector<int> *lengths) {
   std::vector<SequenceRecord> records;
   QFile file(filePath);
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return records;
@@ -352,19 +364,33 @@ std::vector<SequenceRecord> SequenceFileParser::parseFastaOrGbRecords(const QStr
   QTextStream in(&file);
   QString currentName;
   QString currentSeq;
+  int recIdx = 0;          // номер непустой записи (как в keep и lengths)
+  int curSymbols = 0;      // буквы и '-' текущей записи: запись без них не считается
+  int curBases = 0;        // буквы текущей записи
   bool isGenBank = false; // внутри записи GenBank (после LOCUS)
   bool inOrigin = false;  // внутри секции ORIGIN — только там лежит последовательность
 
+  auto wanted = [&]() { return !lengths && (keep.empty() || (recIdx < (int)keep.size() && keep[recIdx])); };
   auto flush = [&]() {
-    if (!currentSeq.isEmpty()) {
-      Ab1Data d; d.sequence = currentSeq; d.isValid = true;
-      records.push_back({currentName.isEmpty() ? QString("Sequence") : currentName, d});
+    if (curSymbols > 0) {
+      if (lengths) lengths->push_back(curBases);
+      else if (wanted()) {
+        Ab1Data d; d.sequence = currentSeq; d.isValid = true;
+        records.push_back({currentName.isEmpty() ? QString("Sequence") : currentName, d});
+      }
+      ++recIdx;
     }
     currentSeq.clear();
+    curSymbols = curBases = 0;
   };
   auto addLetters = [&](const QString &line) {
+    const bool store = wanted();
     for (QChar c : line) {
-      if (isAsciiLetter(c) || c == '-') currentSeq += c.toUpper();
+      const bool letter = isAsciiLetter(c);
+      if (!letter && c != '-') continue;
+      ++curSymbols;
+      if (letter) ++curBases;
+      if (store) currentSeq += c.toUpper();
     }
   };
 
@@ -395,22 +421,41 @@ std::vector<SequenceRecord> SequenceFileParser::parseFastaOrGbRecords(const QStr
   return records;
 }
 
-std::vector<SequenceRecord> SequenceFileParser::parseFastq(const QString &filePath) {
+std::vector<SequenceRecord> SequenceFileParser::parseFastq(const QString &filePath, const std::vector<bool> &keep) {
+  return readFastq(filePath, keep, nullptr);
+}
+
+std::vector<int> SequenceFileParser::recordLengthsFastq(const QString &filePath) {
+  std::vector<int> lengths;
+  readFastq(filePath, {}, &lengths);
+  return lengths;
+}
+
+std::vector<SequenceRecord> SequenceFileParser::readFastq(const QString &filePath, const std::vector<bool> &keep,
+                                                          std::vector<int> *lengths) {
   std::vector<SequenceRecord> records;
   QFile file(filePath);
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return records;
 
   QTextStream in(&file);
+  int recIdx = 0;          // номер непустой записи (как в keep и lengths)
   while (!in.atEnd()) {
     QString line1 = in.readLine().trimmed();
     if (line1.isEmpty() || !line1.startsWith('@')) continue;
 
-    QString name = line1.mid(1).split(' ').first();
-    if (name.isEmpty()) name = "Read";
-
     const QString rawSeq = in.readLine().trimmed();
     in.readLine(); // '+'
     QString qStr = in.readLine().trimmed();
+
+    int bases = 0;
+    for (QChar c : rawSeq) if (isAsciiLetter(c)) ++bases;
+    if (bases == 0) continue;            // запись без оснований не считается
+    const int idx = recIdx++;
+    if (lengths) { lengths->push_back(bases); continue; }
+    if (!keep.empty() && (idx >= (int)keep.size() || !keep[idx])) continue;
+
+    QString name = line1.mid(1).split(' ').first();
+    if (name.isEmpty()) name = "Read";
 
     // Только латинские буквы; качество берётся по тем же позициям, что и оставленные буквы.
     Ab1Data data;

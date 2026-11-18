@@ -102,8 +102,12 @@ add_executable(ChromaZ WIN32
     heteroplasmy.h
     heteroplasmydialogs.cpp
     heteroplasmydialogs.h
+    minimap2.cpp
+    minimap2.h
     msa.cpp
     msa.h
+    readselect.cpp
+    readselect.h
     tmcalc.cpp
     tmcalc.h
     gelmath.h
@@ -154,8 +158,12 @@ add_executable(ChromaZTests
     externaltools.h
     heteroplasmy.cpp
     heteroplasmy.h
+    minimap2.cpp
+    minimap2.h
     msa.cpp
     msa.h
+    readselect.cpp
+    readselect.h
     samalign.cpp
     samalign.h
     tmcalc.cpp

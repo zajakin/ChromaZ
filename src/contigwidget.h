@@ -78,6 +78,7 @@ struct AlignedTrack {
   quint64 uid = 0;              // идентификатор в пределах сессии; в проект не пишется
   TrackHeteroplasmy ph;         // переезжает вместе с треком при сортировке и перетаскивании
   bool placedUnaligned = false; // внешняя программа рид не выровняла: размещён без гэпов, вне контига
+  int clippedBeyondReference = 0;   // длинный рид: сколько оснований отрезано за краями референса
 };
 
 struct SearchMatch {
@@ -98,6 +99,7 @@ struct WidgetState {
   bool showOrfB;
   bool isAutoReference = false;
   AlignmentAlgorithm currentAlgorithm = AlignmentAlgorithm::OverlapCAP3;
+  QString minimap2Preset;
   double minIdentityThreshold = 45.0;
   std::map<int, QChar> consensusOverrides;
   qint64 bytes = 0;             // оценка занимаемой памяти (для лимита стека отмены)
@@ -154,9 +156,12 @@ public:
   bool isModified() const { return modifiedFlag; }
   void setModified(bool m);
   int getRefineIterations() const { return refineIterations; }
-  // Каталог с Bowtie 2, выбранный пользователем (пусто — искать в обычных местах).
+  // Каталоги с Bowtie 2 и minimap2, выбранные пользователем (пусто — искать в обычных местах).
   void setBowtie2Dir(const QString &dir) { bowtie2Dir = dir; }
   QString getBowtie2Dir() const { return bowtie2Dir; }
+  void setMinimap2Dir(const QString &dir) { minimap2Dir = dir; }
+  QString getMinimap2Dir() const { return minimap2Dir; }
+  QString getMinimap2Preset() const { return minimap2Preset; }
   // Сводка последнего выполненного задания выравнивания для строки состояния (может быть пустой).
   QString lastAlignmentInfo() const { return lastJobInfo; }
   int getThreadCount() const { return threadCount; }
@@ -219,6 +224,7 @@ signals:
   void heteroplasmyToggled(bool enabled);
   void heteroplasmyChanged();   // результаты поиска гетероплазмии пересчитаны
   void userReferenceChanged(bool hasReference);
+  void minimap2PresetChanged(const QString &preset);
 
 public slots:
   void undo();
@@ -231,6 +237,8 @@ public slots:
   bool setAlignmentAlgorithm(int algoIdx);
   // Вернуться к автоматическому референсу (один шаг отмены) и перевыровнять риды.
   void removeReference();
+  // Пресет minimap2 (-x); при выбранном minimap2 — перевыравнивание (один шаг отмены).
+  void setMinimap2Preset(const QString &preset);
   void setTranslationTable(int tableIdx);
   void setConsensusIupac(bool enable);
   void setMinIdentityThreshold(double val);
@@ -274,6 +282,7 @@ public slots:
   void copySelectionAsImageToClipboard();
   
 protected:
+  bool event(QEvent *event) override;   // подсказка над панелью имён
   void paintEvent(QPaintEvent *event) override;
   void wheelEvent(QWheelEvent *event) override;
   void mousePressEvent(QMouseEvent *event) override;
@@ -369,6 +378,8 @@ private:
   int refineIterations = 0;
   int threadCount = 0;
   QString bowtie2Dir;
+  QString minimap2Dir;
+  QString minimap2Preset = QStringLiteral("map-ont");   // Minimap2::defaultPreset()
   bool modifiedFlag = false;
   ColumnStats stats;
   std::vector<AlignedTrack> tracks;

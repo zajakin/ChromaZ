@@ -157,8 +157,10 @@ Files and options are applied right after start-up (also available in the app: *
 | `files...` | Sequencing files (`.ab1 .scf .fasta .fa .gb .gbk .fastq .fq .txt`) and/or a `.ChromaZ` project |
 | `-p, --project <file>` | Open a `.ChromaZ` project |
 | `-r, --reference <file>` | Use the first record of a FASTA/GenBank file as the reference |
-| `-a, --algorithm <name>` | `cap3` (default), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (progressive MSA), `bowtie2` (external program, needs `--reference` or a project with a reference), or `0`–`8` |
-| `--bowtie2-dir <dir>` | Folder with `bowtie2-align-s` and `bowtie2-build-s` (default: the usual places and `PATH`) |
+| `-a, --algorithm <name>` | `cap3` (default), `gotoh`, `nw`, `sw`, `blast`, `banded`, `wfa`, `clustal` (progressive MSA), `bowtie2` or `minimap2` (external programs, need `--reference` or a project with a reference), or `0`–`9` |
+| `--bowtie2-dir <dir>`, `--minimap2-dir <dir>` | Folder with Bowtie 2 (`bowtie2-align-s`, `bowtie2-build-s`) / `minimap2` (default: the usual places and `PATH`) |
+| `--minimap2-preset <name>` | `map-ont` (default; Sanger and Nanopore reads), `lr:hq` (accurate long reads), `map-hifi` (PacBio HiFi), `sr` (short reads) |
+| `--max-reads <n>` | Load at most this many reads from one FASTA/FASTQ file, as a random sample (`0` = all, default 2000) |
 | `-i, --min-identity <percent>` | Minimum identity for a read to join the contig (default 45) |
 | `-t, --table <name>` | Genetic code: `standard`, `mito`, `bacterial` (or `0`–`2`) |
 | `--no-auto-rc` | Disable automatic reverse-complement detection |
@@ -186,6 +188,7 @@ ChromaZ -p sample.ChromaZ --export-fasta consensus.fasta --quit
 ChromaZ reads/*.ab1 -r plasmid.gb --trim-quality 20 --trim-vectors --export-pdf report.pdf --quit
 ChromaZ mito/*.ab1 -r rCRS.fasta --heteroplasmy --ph-region 16024-16569 --export-ph ph.tsv --quit
 ChromaZ reads/*.ab1 -r plasmid.fasta -a bowtie2 --export-fasta consensus.fasta --quit
+ChromaZ nanopore.fastq -r plasmid.fasta -a minimap2 --max-reads 300 --export-fasta consensus.fasta --quit
 ```
 
 ---

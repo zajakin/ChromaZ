@@ -31,9 +31,17 @@ struct AlignJobInput {
   QString minimap2Preset = QStringLiteral("map-ont");
 };
 
+// Длинные риды (нанопоровые, PacBio): свисающий за край референса конец длиннее kMaxOverhang
+// оснований не разворачивается в колонки, а отрезается от рида (как обрезка по качеству).
+inline constexpr int kLongReadLength = 2000;   // риды Сэнгера короче — не затрагиваются
+inline constexpr int kMaxOverhang = 100;
+
 struct AlignJobTrackOut {
   bool valid = false;             // false — у рида нет последовательности
   bool unaligned = false;         // внешняя программа рид не выровняла: он размещён без гэпов с начала референса
+  int trimLeft = 0;               // длинный рид: отрезать столько символов rawSeq слева (исходная ориентация)
+  int trimRight = 0;              // … и справа; выравнивание уже без них
+  int clippedBases = 0;           // сколько оснований отрезано за краями референса
   bool isRC = false;
   double identity = 0.0;
   int score = 0;

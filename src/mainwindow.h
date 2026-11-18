@@ -59,6 +59,8 @@ private slots:
   void updateHeteroplasmyActions();
   void selectAlgorithm(int index);
   void syncAlgorithmUi(int index);
+  void syncPresetUi(const QString &preset);
+  void updatePresetUi();
   void updateAlgorithmAvailability();
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -85,6 +87,11 @@ private:
   void reportError(const QString &title, const QString &message);
   void runNextCliStep();
   bool externalToolFound(AlignmentAlgorithm algo) const;
+  // Большой файл FASTA/FASTQ: какие записи загружать (пустая маска — все); false — файл не загружать.
+  bool chooseRecords(const QString &file, bool fastq, std::vector<bool> &keep);
+  int maxReadsPerFile = 2000;   // ReadSelection::kDefaultMaxReadsPerFile; настройка и --max-reads
+  QString minimap2VersionPath;  // для какой программы запомнена версия
+  QString minimap2Version;
   
   bool loadingSettings = false; // true во время readSettings(): игнорируем writeSettings()
   bool settingsLocked = false;  // параметры командной строки не переписывают сохранённые настройки
@@ -124,6 +131,11 @@ private:
   QAction *actLoadRef = nullptr;
   QAction *actRemoveRef = nullptr;
   QAction *actExternalTools = nullptr;
+  QComboBox *presetCombo = nullptr;          // пресет minimap2 на панели
+  QAction *presetLabelAction = nullptr;
+  QAction *presetComboAction = nullptr;
+  QActionGroup *presetGroup = nullptr;
+  std::vector<QAction*> presetActions;       // подменю Alignment → minimap2 Preset
   QAction *actClear = nullptr;
   QAction *actOpenProj = nullptr;
   QAction *actSaveProj = nullptr;

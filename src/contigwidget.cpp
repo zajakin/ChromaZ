@@ -62,7 +62,9 @@
 #include "alignjob.h"
 #include "alignworker.h"
 #include "bowtie2.h"
+#include "minimap2.h"
 #include "consensus.h"
+#include <QToolTip>
 #include "uifont.h"
 #include "tmcalc.h"
 #include "virtualgel.h"
@@ -736,6 +738,7 @@ WidgetState ContigWidget::captureState() const {
   state.showOrfB = showOrfB;
   state.isAutoReference = isAutoReference;
   state.currentAlgorithm = currentAlgorithm;
+  state.minimap2Preset = minimap2Preset;
   state.minIdentityThreshold = minIdentityThreshold;
   state.consensusOverrides = consensusOverrides;
   state.bytes = estimateStateBytes(state);
@@ -754,6 +757,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   showOrfB = state.showOrfB;
   isAutoReference = state.isAutoReference;
   currentAlgorithm = state.currentAlgorithm;
+  if (Minimap2::isValidPreset(state.minimap2Preset)) minimap2Preset = state.minimap2Preset;
   minIdentityThreshold = state.minIdentityThreshold;
   consensusOverrides = std::move(state.consensusOverrides);
   dragSourceTrackIdx = -2;      // перетаскивание трека прерывается: индексы треков изменились
@@ -763,6 +767,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   emit autoRCChanged(autoRCEnabled);
   emit showOrfAChanged(showOrfA); emit showOrfBChanged(showOrfB);
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
+  emit minimap2PresetChanged(minimap2Preset);
   emit minIdentityThresholdChanged(minIdentityThreshold);
   updateUserReferenceState();
   calculateConsensusAndSNPs(); updateLayoutGeometry(); fitToWindowHeight(); update(); markModified();
@@ -992,7 +997,18 @@ void ContigWidget::setShowOrfB(bool enable) {
 
 bool ContigWidget::externalAlgorithmAvailable(AlignmentAlgorithm a) const {
   if (a == AlignmentAlgorithm::Bowtie2) return Bowtie2::locate(bowtie2Dir).found();
+  if (a == AlignmentAlgorithm::Minimap2) return !Minimap2::locate(minimap2Dir).isEmpty();
   return false;
+}
+
+void ContigWidget::setMinimap2Preset(const QString &preset) {
+  if (!Minimap2::isValidPreset(preset) || preset == minimap2Preset) return;
+  // Пресет меняет выравнивание minimap2: перевыравнивание — один шаг отмены вместе со сменой.
+  const bool realign = currentAlgorithm == AlignmentAlgorithm::Minimap2 && !tracks.empty();
+  if (realign) pushUndoState();
+  minimap2Preset = preset;
+  emit minimap2PresetChanged(preset);
+  if (realign) { suppressUndo = true; runAlignment(); suppressUndo = false; }
 }
 
 bool ContigWidget::setAlignmentAlgorithm(int algoIdx) {
@@ -2016,6 +2032,7 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   root["useIupacConsensus"] = useIupacConsensus;
   root["translationTable"] = translationTable;
   root["currentAlgorithm"] = static_cast<int>(currentAlgorithm);
+  root["minimap2Preset"] = minimap2Preset;   // необязательное поле
   root["autoRCEnabled"] = autoRCEnabled;
   root["showOrfA"] = showOrfA;
   root["showOrfB"] = showOrfB;
@@ -2036,7 +2053,8 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
     trObj["fileName"] = tr.fileName;
     trObj["inContig"] = tr.inContig;
     trObj["overrideRC"] = tr.overrideRC;
-    if (tr.placedUnaligned) trObj["placedUnaligned"] = true;   // необязательное поле
+    if (tr.placedUnaligned) trObj["placedUnaligned"] = true;   // необязательные поля
+    if (tr.clippedBeyondReference > 0) trObj["clippedBases"] = tr.clippedBeyondReference;
 
     QJsonObject ab1Obj;
     ab1Obj["sequence"] = tr.originalData.sequence;
@@ -2241,8 +2259,10 @@ bool ContigWidget::loadProject(const QString &filePath) {
   int savedAlgorithm = 0;
   int savedTrackHeight = 120;
   int savedLeftMarginWidth = 220;
-  
-  if (!readString(root, "referenceSeq", QString(), newReferenceSeq) ||
+  QString savedPreset = minimap2Preset;   // необязательное поле: пресет minimap2
+
+  if (!readString(root, "minimap2Preset", minimap2Preset, savedPreset) ||
+      !readString(root, "referenceSeq", QString(), newReferenceSeq) ||
       !readString(root, "consensusSeq", QString(), newConsensusSeq) ||
       !readBool(root, "isAutoReference", false, newIsAutoReference) ||
       !readBool(root, "useIupacConsensus", false, newUseIupacConsensus) ||
@@ -2296,6 +2316,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
         !readBool(trackObject, "inContig", true, track.inContig) ||
         !readBool(trackObject, "overrideRC", false, track.overrideRC) ||
         !readBool(trackObject, "placedUnaligned", false, track.placedUnaligned) ||
+        !readInt(trackObject, "clippedBases", 0, track.clippedBeyondReference) ||
         !readBool(ab1Object, "isValid", true, track.originalData.isValid)) {
         return false;
     }
@@ -2355,6 +2376,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   useIupacConsensus = newUseIupacConsensus;
   translationTable = std::clamp(savedTranslationTable, 0, 2);
   currentAlgorithm = static_cast<AlignmentAlgorithm>(std::clamp(savedAlgorithm, 0, kAlgorithmCount - 1));
+  if (Minimap2::isValidPreset(savedPreset)) minimap2Preset = savedPreset;
   autoRCEnabled = newAutoRCEnabled;
   showOrfA = newShowOrfA;
   showOrfB = newShowOrfB;
@@ -2391,6 +2413,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   emit showOrfBChanged(showOrfB);
   emit consensusIupacChanged(useIupacConsensus);
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
+  emit minimap2PresetChanged(minimap2Preset);
   emit translationTableChanged(translationTable);
   emit minIdentityThresholdChanged(minIdentityThreshold);
   updateUserReferenceState();
@@ -2852,6 +2875,9 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
     const Bowtie2::Tools bt = Bowtie2::locate(bowtie2Dir);
     in.bowtie2Align = bt.align;
     in.bowtie2Build = bt.build;
+  } else if (currentAlgorithm == AlignmentAlgorithm::Minimap2) {
+    in.minimap2 = Minimap2::locate(minimap2Dir);
+    in.minimap2Preset = minimap2Preset;
   }
   jobTrackUids.clear();
   for (const auto &tr : tracks) {
@@ -2948,6 +2974,12 @@ void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
     AlignedTrack &tr = tracks[static_cast<size_t>(idx)];
     const AlignJobTrackOut &r = out.tracks[k];
     if (!r.valid) { tr.alignment.alignedRead.clear(); continue; }
+    if (r.trimLeft > 0 || r.trimRight > 0) {
+      // Длинный рид: концы за краями референса отрезаны (как обрезка по качеству) — в том же шаге
+      // отмены, что и результат выравнивания.
+      applyTrimToTrack(tr, r.trimLeft, r.trimRight);
+      tr.clippedBeyondReference += r.clippedBases;
+    }
     tr.alignment.alignedRef = master.masterRef;
     tr.alignment.alignedRead = master.masterReads[k];
     tr.alignment.isReverseComplement = r.isRC;
@@ -3544,6 +3576,28 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     labelText += phLabelSuffix(tracks[t].ph);
     painter.drawText(nameRect, Qt::TextWordWrap | Qt::TextWrapAnywhere | Qt::AlignLeft | Qt::AlignTop, labelText);
   }
+}
+
+// Подсказка над панелью имён: путь к файлу, идентичность, отрезанные концы длинного рида.
+bool ContigWidget::event(QEvent *e) {
+  if (e->type() != QEvent::ToolTip) return QWidget::event(e);
+  auto *he = static_cast<QHelpEvent *>(e);
+  const int t = he->pos().x() < getScrollX() + leftMarginWidth ? getTrackFromY(he->pos().y()) : SEL_NONE;
+  if (t < 0 || t >= static_cast<int>(tracks.size())) {
+    QToolTip::hideText();
+    e->ignore();
+    return true;
+  }
+  const AlignedTrack &tr = tracks[static_cast<size_t>(t)];
+  QStringList lines{QDir::toNativeSeparators(tr.filePath)};
+  if (tr.placedUnaligned) lines << QStringLiteral("Not aligned to the reference (placed without gaps at its start)");
+  else lines << QString("Identity %1%%2").arg(tr.alignment.identity, 0, 'f', 1)
+                    .arg(tr.alignment.isReverseComplement ? QStringLiteral(", reverse complement") : QString());
+  if (!tr.inContig) lines << QStringLiteral("Not included in the contig");
+  if (tr.clippedBeyondReference > 0)
+    lines << QString("%1 bases beyond the reference end were clipped").arg(tr.clippedBeyondReference);
+  QToolTip::showText(he->globalPos(), lines.join(QLatin1Char('\n')), this);
+  return true;
 }
 
 void ContigWidget::leaveEvent(QEvent *event) { QWidget::leaveEvent(event); if (hoverCol != -1) { hoverCol = -1; update(); } }

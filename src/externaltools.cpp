@@ -1,6 +1,7 @@
 #include "externaltools.h"
 #include "apppaths.h"
 #include "bowtie2.h"
+#include "minimap2.h"
 #include "samalign.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -33,7 +34,7 @@ const Info &info(Tool t) {
   return t == Tool::Bowtie2 ? bowtie2 : minimap2;
 }
 
-std::vector<Tool> supported() { return {Tool::Bowtie2}; }
+std::vector<Tool> supported() { return {Tool::Bowtie2, Tool::Minimap2}; }
 
 Located locate(Tool t, const QString &preferredDir) {
   Located l;
@@ -44,6 +45,13 @@ Located locate(Tool t, const QString &preferredDir) {
       l.paths = {bt.align, bt.build};
       l.dir = QFileInfo(bt.align).absolutePath();
     }
+  } else {
+    const QString mm = Minimap2::locate(preferredDir);
+    if (!mm.isEmpty()) {
+      l.found = true;
+      l.paths = {mm};
+      l.dir = QFileInfo(mm).absolutePath();
+    }
   }
   return l;
 }
@@ -51,6 +59,12 @@ Located locate(Tool t, const QString &preferredDir) {
 QString version(Tool t, const Located &where) {
   if (!where.found) return QString();
   if (t == Tool::Bowtie2) return Bowtie2::version(Bowtie2::Tools{where.paths.value(0), where.paths.value(1)});
+  return Minimap2::version(where.paths.value(0));
+}
+
+QString versionProblem(Tool t, const QString &ver) {
+  if (t == Tool::Minimap2 && !Minimap2::versionAtLeast(ver, 2, Minimap2::kMinMinor))
+    return QString("version 2.%1 or later is needed — update minimap2").arg(Minimap2::kMinMinor);
   return QString();
 }
 

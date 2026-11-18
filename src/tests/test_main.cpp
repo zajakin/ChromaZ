@@ -12,7 +12,9 @@
 #include "../msa.h"
 #include "../tmcalc.h"
 #include "../gelmath.h"
+#include "../minimap2.h"
 #include "../projectio.h"
+#include "../readselect.h"
 #include "../samalign.h"
 
 namespace {
@@ -998,6 +1000,107 @@ class TestChromaZ : public QObject {
     QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), fake, cancel, {}, &err));
     QVERIFY2(err.contains("https"), qPrintable(err));
 #endif
+  }
+
+  // ---------- minimap2 и большие наборы ридов ----------
+  void testMinimap2VersionAndPresets() {
+    QCOMPARE(Minimap2::parseVersion("2.31-r1302"), QString("2.31-r1302"));
+    QCOMPARE(Minimap2::parseVersion("2.27-r1193\n"), QString("2.27-r1193"));
+    QVERIFY(Minimap2::parseVersion("minimap2: command not found").isEmpty());
+    QVERIFY(Minimap2::versionAtLeast("2.27-r1193", 2, 19) && Minimap2::versionAtLeast("2.27-r1193", 2, 27));
+    QVERIFY(!Minimap2::versionAtLeast("2.26-r1175", 2, 27));    // lr:hq — с 2.27
+    QVERIFY(!Minimap2::versionAtLeast("2.18-r1015", 2, 19));    // старше 2.19 — не подходит
+    QVERIFY(Minimap2::versionAtLeast("3.0", 2, 27));
+    QVERIFY(!Minimap2::versionAtLeast(QString(), 2, 19));
+    QCOMPARE(Minimap2::defaultPreset(), QString("map-ont"));
+    QVERIFY(Minimap2::isValidPreset("lr:hq") && Minimap2::isValidPreset("sr") && !Minimap2::isValidPreset("asm5"));
+    QCOMPARE(Minimap2::searchDirs("/chosen").value(0), QString("/chosen"));
+  }
+
+  void testReadSelection() {
+    const std::vector<bool> a = ReadSelection::random(5000, 500), b = ReadSelection::random(5000, 500);
+    QVERIFY(a == b);                                             // фиксированное зерно
+    QCOMPARE(static_cast<int>(std::count(a.begin(), a.end(), true)), 500);
+    QVERIFY(ReadSelection::random(5000, 500, 7) != a);
+    const std::vector<bool> few = ReadSelection::random(10, 50);
+    QCOMPARE(static_cast<int>(std::count(few.begin(), few.end(), true)), 10);
+    const std::vector<int> lengths = {5, 9, 9, 1, 9, 3};
+    QVERIFY(ReadSelection::longest(lengths, 2) == (std::vector<bool>{false, true, true, false, false, false}));
+    QCOMPARE(ReadSelection::estimatedBytes(lengths), qint64(360));
+  }
+
+  void testParseSelectedRecords() {
+    QTemporaryDir dir;
+    QByteArray fq;
+    for (int i = 0; i < 5000; ++i) {
+      const QByteArray seq = randomDna(1000 + static_cast<unsigned>(i), 20 + i % 50).toLatin1();
+      fq += "@read" + QByteArray::number(i) + " comment\n" + seq + "\n+\n" + QByteArray(seq.size(), 'I') + "\n";
+    }
+    fq += "@empty\n\n+\n\n";                 // запись без оснований не считается
+    const QString fqPath = writeTemp(dir, "big.fastq", fq);
+    const std::vector<int> lengths = SequenceFileParser::recordLengthsFastq(fqPath);
+    QCOMPARE(static_cast<int>(lengths.size()), 5000);
+    QCOMPARE(lengths[7], 27);
+    const auto recs = SequenceFileParser::parseFastq(fqPath, ReadSelection::longest(lengths, 100));
+    QCOMPARE(static_cast<int>(recs.size()), 100);
+    for (const auto &r : recs) QCOMPARE(r.data.sequence.length(), 69);   // самые длинные: i % 50 == 49
+    QCOMPARE(recs.front().name, QString("read49"));                     // порядок файла
+    QCOMPARE(recs.back().name, QString("read4999"));
+    QCOMPARE(SequenceFileParser::parseFastq(fqPath).size(), size_t(5000));
+
+    // FASTA: та же нумерация (пустая запись «b» не считается, «d» из одного '-' — запись без оснований)
+    const QString faPath = writeTemp(dir, "x.fasta", ">a\nACGT\n>b\n\n>c\nAC\nGT\nAA\n>d\n-\n");
+    QVERIFY(SequenceFileParser::recordLengthsFastaOrGb(faPath) == (std::vector<int>{4, 6, 0}));
+    const auto sel = SequenceFileParser::parseFastaOrGbRecords(faPath, {false, true, false});
+    QCOMPARE(sel.size(), size_t(1));
+    QCOMPARE(sel[0].name, QString("c"));
+    QCOMPARE(sel[0].data.sequence, QString("ACGTAA"));
+  }
+
+  void testMinimap2AlignJob() {
+    const QString mm2 = Minimap2::locate();
+    if (mm2.isEmpty()) QSKIP("minimap2 is not installed");
+    const QString ref = randomDna(31, 4000);
+    QString frag = ref.mid(300, 800);                  // 2 замены, вставка 3 п.н., делеция 5 п.н.
+    frag[100] = frag[100] == QLatin1Char('A') ? QLatin1Char('C') : QLatin1Char('A');
+    frag[500] = frag[500] == QLatin1Char('G') ? QLatin1Char('T') : QLatin1Char('G');
+    frag.insert(300, "GGG");
+    frag.remove(600, 5);
+    const QString rcFrag = Ab1Parser::reverseComplement(ref.mid(1200, 700));
+    const QString over = ref.mid(3600) + randomDna(77, 60);             // короткий рид: свисающий конец остаётся
+    const QString rnd = randomDna(55, 600);
+    const QString del200 = ref.mid(2000, 300) + ref.mid(2500, 300);      // делеция 200 п.н.
+    const QString longRead = ref.mid(1500) + randomDna(91, 500);         // 3000 оснований, 500 — за концом референса
+    AlignJobInput in;
+    in.algo = AlignmentAlgorithm::Minimap2;
+    in.reference = ref;
+    in.minimap2 = mm2;
+    const QString reads[6] = {frag, rcFrag, over, rnd, del200, longRead};
+    for (const QString &r : reads) in.tracks.push_back({r, false, false, {}});
+    std::atomic<bool> cancel{false};
+    const AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY2(out.error.isEmpty(), qPrintable(out.error));
+    QVERIFY2(out.info.startsWith("minimap2 (map-ont): 5 aligned, 1 not aligned") &&
+             out.info.contains("1 long read(s) clipped"), qPrintable(out.info));
+    for (int i = 0; i < 5; ++i) {
+      const AlignJobTrackOut &o = out.tracks[static_cast<size_t>(i)];
+      QCOMPARE(o.alignedRef.length(), o.alignedRead.length());
+      QCOMPARE(withoutGaps(o.alignedRef), ref);
+      QCOMPARE(withoutGaps(o.alignedRead), o.isRC ? Ab1Parser::reverseComplement(reads[i]) : reads[i]);
+    }
+    QVERIFY(!out.tracks[0].isRC && out.tracks[0].identity > 95.0);
+    QVERIFY(out.tracks[1].isRC && out.tracks[1].identity > 95.0);
+    QVERIFY(out.tracks[2].alignedRef.endsWith(QString(60, QLatin1Char('-'))) && out.tracks[2].clippedBases == 0);
+    QVERIFY(out.tracks[3].unaligned);
+    QVERIFY(out.tracks[4].alignedRead.contains(QString(200, QLatin1Char('-'))));   // делеция — гэп в риде
+    const AlignJobTrackOut &lr = out.tracks[5];                                     // длинный рид: конец отрезан
+    QCOMPARE(lr.trimLeft, 0);
+    QCOMPARE(lr.trimRight, 500);
+    QCOMPARE(lr.clippedBases, 500);
+    QCOMPARE(withoutGaps(lr.alignedRef), ref);
+    QVERIFY(!lr.alignedRef.endsWith(QLatin1Char('-')));                            // колонок за краем нет
+    QCOMPARE(withoutGaps(lr.alignedRead), longRead.left(2500));
+    QVERIFY(lr.identity > 95.0);
   }
 
   void testExternalJobErrors() {
