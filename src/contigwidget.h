@@ -77,6 +77,7 @@ struct AlignedTrack {
   bool overrideRC = false;
   quint64 uid = 0;              // идентификатор в пределах сессии; в проект не пишется
   TrackHeteroplasmy ph;         // переезжает вместе с треком при сортировке и перетаскивании
+  bool placedUnaligned = false; // внешняя программа рид не выровняла: размещён без гэпов, вне контига
 };
 
 struct SearchMatch {
@@ -153,6 +154,9 @@ public:
   bool isModified() const { return modifiedFlag; }
   void setModified(bool m);
   int getRefineIterations() const { return refineIterations; }
+  // Каталог с Bowtie 2, выбранный пользователем (пусто — искать в обычных местах).
+  void setBowtie2Dir(const QString &dir) { bowtie2Dir = dir; }
+  QString getBowtie2Dir() const { return bowtie2Dir; }
   // Сводка последнего выполненного задания выравнивания для строки состояния (может быть пустой).
   QString lastAlignmentInfo() const { return lastJobInfo; }
   int getThreadCount() const { return threadCount; }
@@ -351,6 +355,7 @@ private:
   quint64 nextTrackUid = 1;
   int refineIterations = 0;
   int threadCount = 0;
+  QString bowtie2Dir;
   bool modifiedFlag = false;
   ColumnStats stats;
   std::vector<AlignedTrack> tracks;

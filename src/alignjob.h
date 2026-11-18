@@ -13,6 +13,7 @@ struct AlignJobTrackIn {
   QString rawSeq;                 // последовательность рида; ' ' — удалённые пользователем основания
   bool fixedOrientation = false;  // ориентация задана вручную / Auto RC выключен
   bool fixedRC = false;           // при fixedOrientation: true — использовать обратный комплемент
+  std::vector<int> qual;          // Phred по символам rawSeq — только для внешних программ (FASTQ)
 };
 
 struct AlignJobInput {
@@ -23,10 +24,16 @@ struct AlignJobInput {
   int refineIterations = 0;       // число итераций уточнения (только для автоматического референса)
   int threads = 0;                // 0 — по числу ядер
   double minIdentity = 45.0;      // риды ниже порога не участвуют в уточнении консенсуса
+  // Внешние программы (algo == Bowtie2 / Minimap2) находит вызывающий код; пусто — не найдены.
+  QString bowtie2Align;           // bowtie2-align-s
+  QString bowtie2Build;           // bowtie2-build-s
+  QString minimap2;
+  QString minimap2Preset = QStringLiteral("map-ont");
 };
 
 struct AlignJobTrackOut {
   bool valid = false;             // false — у рида нет последовательности
+  bool unaligned = false;         // внешняя программа рид не выровняла: он размещён без гэпов с начала референса
   bool isRC = false;
   double identity = 0.0;
   int score = 0;

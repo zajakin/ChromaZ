@@ -1,6 +1,8 @@
 #include "alignjob.h"
 #include "msa.h"
 #include "ab1parser.h"
+#include "bowtie2.h"
+#include "samalign.h"
 #include <algorithm>
 #include <cctype>
 #include <array>
@@ -22,8 +24,8 @@ std::string cleanSeq(const QString &raw) {
 QString fromStd(const std::string &s) { return QString::fromStdString(s); }
 
 const char *kOutOfMemory =
-    "Not enough memory for the alignment. Use the Wavefront (WFA) algorithm, a shorter reference, "
-    "or fewer threads.";
+    "Not enough memory for the alignment. Use the Wavefront (WFA) algorithm, Bowtie 2 or minimap2 "
+    "(they need a loaded reference), a shorter reference, or fewer threads.";
 
 // Число потоков по умолчанию: не больше 8 — каждый держит свои матрицы динамического
 // программирования. Явное значение (поле Threads / --threads) ограничивается только бюджетом памяти.
@@ -106,8 +108,8 @@ int threadsWithinBudget(AlignmentAlgorithm algo, qint64 refLen, qint64 maxReadLe
   if (per > kAlignMemoryBudgetBytes) {
     if (error) {
       *error = QString("The %1 algorithm needs about %2 of memory to align one read here (reference %3 bp, "
-                       "longest read %4 bp), more than the %5 limit. Use the Wavefront (WFA) algorithm "
-                       "or a shorter reference.")
+                       "longest read %4 bp), more than the %5 limit. Use the Wavefront (WFA) algorithm, "
+                       "Bowtie 2 or minimap2 (they need a loaded reference), or a shorter reference.")
                  .arg(algorithmName(algo), formatBytes(per)).arg(refLen).arg(maxReadLen)
                  .arg(formatBytes(kAlignMemoryBudgetBytes));
     }
@@ -233,6 +235,102 @@ QString consensusFromMaster(const MasterAlignment &master, const std::vector<boo
 // ---------------------------------------------------------------------------
 namespace {
 
+// Выравнивание внешней программой (Bowtie 2) к пользовательскому референсу. Риды с заданной
+// ориентацией отправляются уже повёрнутыми и выравниваются только как есть; остальные — в той
+// цепи, которую выбрала программа. Невыровненный рид размещается без гэпов с начала референса.
+AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString> &clean,
+                              const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
+  AlignJobOutput out;
+  const int n = (int)in.tracks.size();
+  out.tracks.assign(n, AlignJobTrackOut());
+  const QString name = algorithmName(in.algo);
+  const QString ref = in.reference;
+  if (ref.isEmpty()) {
+    out.error = QString("%1 aligns reads to a reference sequence: load one first (Load Reference).").arg(name);
+    return out;
+  }
+  const Bowtie2::Tools tools{in.bowtie2Align, in.bowtie2Build};
+  if (in.algo != AlignmentAlgorithm::Bowtie2) {
+    out.error = QString("%1 is not supported in this version.").arg(name);
+    return out;
+  }
+  if (!tools.found()) {
+    out.error = QStringLiteral("Bowtie 2 was not found. Install it (Alignment → External Tools…) or choose another algorithm.");
+    return out;
+  }
+
+  Bowtie2::RunInput run;
+  run.reference = ref;
+  run.threads = resolveThreads(in.threads);
+  auto isFixed = [&](int i) { return !in.autoRC || in.tracks[i].fixedOrientation; };
+  for (int i = 0; i < n; ++i) {
+    if (clean[i].isEmpty()) continue;
+    // Качество — по тем же символам, что вошли в clean (без удалённых оснований и гэпов).
+    std::vector<int> q;
+    const QString &raw = in.tracks[i].rawSeq;
+    const std::vector<int> &qual = in.tracks[i].qual;
+    if (!qual.empty())
+      for (int c = 0; c < raw.length(); ++c)
+        if (raw[c] != QLatin1Char(' ') && raw[c] != QLatin1Char('-')) q.push_back(c < (int)qual.size() ? qual[c] : 40);
+    ToolRead r{QStringLiteral("r%1").arg(i), ToolIO::sanitizeSequence(clean[i]), std::move(q)};
+    if (isFixed(i) && in.tracks[i].fixedRC) {
+      r.seq = Ab1Parser::reverseComplement(r.seq);
+      std::reverse(r.qual.begin(), r.qual.end());
+    }
+    (isFixed(i) ? run.fixedReads : run.autoReads).push_back(std::move(r));
+  }
+
+  std::map<QString, SamRecord> recs;
+  QString err;
+  auto stage = [&](const QString &s) { if (progress) progress(0, 0, s); };   // 0 из 0 — индикатор «занят»
+  if (!Bowtie2::run(tools, run, cancel, stage, recs, &err)) {
+    if (cancel.load()) { out.cancelled = true; return out; }
+    out.error = err.isEmpty() ? QString("%1 failed.").arg(name) : err;
+    return out;
+  }
+
+  int aligned = 0, notAligned = 0;
+  for (int i = 0; i < n; ++i) {
+    if (clean[i].isEmpty()) continue;
+    AlignJobTrackOut &o = out.tracks[i];
+    o.valid = true;
+    bool placed = false;
+    auto it = recs.find(QStringLiteral("r%1").arg(i));
+    if (it != recs.end() && !it->second.unmapped()) {
+      const SamRecord &s = it->second;
+      const bool rc = isFixed(i) ? in.tracks[i].fixedRC : s.reverse();
+      // В паре строк — буквы самого рида (с кодами IUPAC), а не их замена на N для программы.
+      const QString read = rc ? Ab1Parser::reverseComplement(clean[i]) : clean[i];
+      if (Sam::toPairwise(ref, read, s.pos, s.cigar, o.alignedRef, o.alignedRead)) {
+        o.isRC = rc;
+        o.score = s.score;
+        o.identity = AlignmentEngine::overlapIdentity(o.alignedRef, o.alignedRead);
+        placed = true;
+      }
+    }
+    if (placed) {
+      ++aligned;
+    } else {
+      ++notAligned;
+      o.unaligned = true;
+      o.identity = 0.0;
+      o.score = 0;
+      o.isRC = isFixed(i) && in.tracks[i].fixedRC;
+      const QString read = o.isRC ? Ab1Parser::reverseComplement(clean[i]) : clean[i];
+      const int len = std::max(ref.length(), read.length());
+      o.alignedRef = ref + QString(len - ref.length(), QLatin1Char('-'));
+      o.alignedRead = read + QString(len - read.length(), QLatin1Char('-'));
+    }
+    // Вернуть удалённые основания (' '), как и у встроенных алгоритмов.
+    const QString orientedRaw = o.isRC ? Ab1Parser::reverseComplement(in.tracks[i].rawSeq) : in.tracks[i].rawSeq;
+    reinsertDeletedBases(o.alignedRef, o.alignedRead, orientedRaw);
+  }
+  out.reference = ref;
+  out.autoReference = false;
+  out.info = QString("%1: %2 aligned, %3 not aligned").arg(name).arg(aligned).arg(notAligned);
+  return out;
+}
+
 AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
   AlignJobOutput out;
   const int n = (int)in.tracks.size();
@@ -242,6 +340,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
   int nonEmpty = 0;
   for (int i = 0; i < n; ++i) { clean[i] = fromStd(cleanSeq(in.tracks[i].rawSeq)); if (!clean[i].isEmpty()) ++nonEmpty; }
   if (nonEmpty == 0) return out;
+  if (isExternalAlgorithm(in.algo)) return runExternalJob(in, clean, cancel, progress);
 
   const bool autoRef = in.reference.isEmpty();
   const bool msaMode = (in.algo == AlignmentAlgorithm::InternalClustal);

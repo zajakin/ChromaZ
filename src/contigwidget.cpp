@@ -61,6 +61,7 @@
 #include <unordered_map>
 #include "alignjob.h"
 #include "alignworker.h"
+#include "bowtie2.h"
 #include "consensus.h"
 #include "uifont.h"
 #include "tmcalc.h"
@@ -1026,7 +1027,7 @@ void ContigWidget::setMinIdentityThreshold(double val) {
   if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size()))
     selectedUid = tracks[static_cast<size_t>(selTrack)].uid;
 
-  for (auto &track : tracks) track.inContig = (track.alignment.identity >= minIdentityThreshold);
+  for (auto &track : tracks) track.inContig = !track.placedUnaligned && track.alignment.identity >= minIdentityThreshold;
   std::stable_sort(tracks.begin(), tracks.end(), [](const AlignedTrack &a, const AlignedTrack &b) {
     return a.inContig > b.inContig;
   });
@@ -1990,7 +1991,8 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
     trObj["fileName"] = tr.fileName;
     trObj["inContig"] = tr.inContig;
     trObj["overrideRC"] = tr.overrideRC;
-    
+    if (tr.placedUnaligned) trObj["placedUnaligned"] = true;   // необязательное поле
+
     QJsonObject ab1Obj;
     ab1Obj["sequence"] = tr.originalData.sequence;
     ab1Obj["isValid"] = tr.originalData.isValid;
@@ -2248,6 +2250,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
         !readString(trackObject, "fileName", QString(), track.fileName) ||
         !readBool(trackObject, "inContig", true, track.inContig) ||
         !readBool(trackObject, "overrideRC", false, track.overrideRC) ||
+        !readBool(trackObject, "placedUnaligned", false, track.placedUnaligned) ||
         !readBool(ab1Object, "isValid", true, track.originalData.isValid)) {
         return false;
     }
@@ -2794,12 +2797,19 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
     r.remove('-').remove(' ');
     in.reference = r;   // пустой референс = автоматический
   }
+  const bool external = isExternalAlgorithm(currentAlgorithm);
+  if (currentAlgorithm == AlignmentAlgorithm::Bowtie2) {
+    const Bowtie2::Tools bt = Bowtie2::locate(bowtie2Dir);
+    in.bowtie2Align = bt.align;
+    in.bowtie2Build = bt.build;
+  }
   jobTrackUids.clear();
   for (const auto &tr : tracks) {
     AlignJobTrackIn t;
     t.rawSeq = tr.originalData.sequence;
     t.fixedOrientation = !autoRCEnabled || tr.overrideRC;
     t.fixedRC = tr.alignment.isReverseComplement;
+    if (external) t.qual = tr.originalData.qualityScores;   // FASTQ для внешней программы
     in.tracks.push_back(t);
     jobTrackUids.push_back(tr.uid);
   }
@@ -2893,7 +2903,8 @@ void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
     tr.alignment.isReverseComplement = r.isRC;
     tr.alignment.identity = r.identity;
     tr.alignment.score = r.score;
-    tr.inContig = (r.identity >= minIdentityThreshold);
+    tr.placedUnaligned = r.unaligned;   // внешняя программа рид не выровняла — ниже линии контига
+    tr.inContig = !r.unaligned && r.identity >= minIdentityThreshold;
   }
 
   std::stable_sort(tracks.begin(), tracks.end(), [](const AlignedTrack &a, const AlignedTrack &b) { return a.inContig > b.inContig; });
@@ -3476,7 +3487,9 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     int tY = getTrackY(t); QRect nameRect(scrollX + 10, tY, leftMarginWidth - 25, trackHeight - 5);
     painter.setFont(labelFont); painter.setPen(tracks[t].inContig ? Qt::darkBlue : Qt::red);
     QString rcMark = tracks[t].alignment.isReverseComplement ? " [RC]" : "";
-    QString labelText = QString("%1%2 (%3%)").arg(tracks[t].fileName).arg(rcMark).arg(tracks[t].alignment.identity, 0, 'f', 1);
+    const QString identityText = tracks[t].placedUnaligned ? QStringLiteral("not aligned")
+                                                           : QString("%1%").arg(tracks[t].alignment.identity, 0, 'f', 1);
+    QString labelText = QString("%1%2 (%3)").arg(tracks[t].fileName, rcMark, identityText);
     labelText += phLabelSuffix(tracks[t].ph);
     painter.drawText(nameRect, Qt::TextWordWrap | Qt::TextWrapAnywhere | Qt::AlignLeft | Qt::AlignTop, labelText);
   }

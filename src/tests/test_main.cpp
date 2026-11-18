@@ -846,6 +846,19 @@ class TestChromaZ : public QObject {
     QVERIFY(pairOk(ref, frag, recs.at("r0").pos, recs.at("r0").cigar, a, b));
   }
 
+  void testExternalJobErrors() {
+    AlignJobInput in;
+    in.algo = AlignmentAlgorithm::Bowtie2;
+    in.tracks.push_back({randomDna(5, 300), false, false, {}});
+    std::atomic<bool> cancel{false};
+    AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY2(out.error.contains("reference"), qPrintable(out.error));   // без референса — понятная ошибка
+    in.reference = randomDna(6, 1000);
+    out = runAlignJob(in, cancel);                                     // пути к программам не заданы
+    QVERIFY2(out.error.contains("not found"), qPrintable(out.error));
+    QVERIFY(!out.cancelled);
+  }
+
   void testCliAlgorithmNames() {
     QCOMPARE(Cli::parseAlgorithm("cap3"), 0);
     QCOMPARE(Cli::parseAlgorithm(" Clustal "), 7);
