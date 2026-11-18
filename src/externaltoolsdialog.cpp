@@ -1,6 +1,7 @@
 #include "externaltoolsdialog.h"
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QEventLoop>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
@@ -8,8 +9,11 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
+#include <QProgressDialog>
 #include <QPushButton>
+#include <QThread>
 #include <QVBoxLayout>
+#include <atomic>
 
 ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const QString &focusId, QWidget *parent)
     : QDialog(parent), dirs(d) {
@@ -27,6 +31,7 @@ ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const 
   for (ExternalTools::Tool tool : ExternalTools::supported()) {
     const ExternalTools::Info &inf = ExternalTools::info(tool);
     const bool focused = inf.id == focusId;
+    const size_t i = rows.size();
     if (gridRow > 0) {
       auto *line = new QFrame(this);
       line->setFrameShape(QFrame::HLine);
@@ -60,20 +65,31 @@ ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const 
     grid->addLayout(buttons, gridRow, 3);
     ++gridRow;
 
+    if (ExternalTools::canDownload(tool)) {
+      // Windows: официальный архив по кнопке (с подтверждением и проверкой SHA-256).
+      const ExternalTools::Download &dl = inf.windows;
+      auto *downloadBtn = new QPushButton(QString("⬇ Download %1...").arg(inf.name), this);
+      downloadBtn->setToolTip(QString("Download the official %1 %2 archive (about %3 MB) and keep %4")
+                                  .arg(inf.name, dl.version).arg(dl.approxBytes / (1024 * 1024)).arg(dl.files.join(", ")));
+      grid->addWidget(downloadBtn, gridRow, 1);
+      auto *note = new QLabel(QString("official %1 archive, about %2 MB").arg(dl.version).arg(dl.approxBytes / (1024 * 1024)), this);
+      grid->addWidget(note, gridRow++, 2, 1, 2);
+      connect(downloadBtn, &QPushButton::clicked, this, [this, i]() { download(i); });
+    } else {
 #if defined(Q_OS_WIN)
-    const QString hint = QString("Download the Windows version from the <a href=\"%1\">home page</a> and choose its "
-                                 "folder with Browse.").arg(inf.homepage);
+      const QString hint = QString("Download the Windows version from the <a href=\"%1\">home page</a> and choose its "
+                                   "folder with Browse.").arg(inf.homepage);
 #elif defined(Q_OS_MACOS)
-    const QString hint = QString("Install with Homebrew: <code>%1</code>").arg(inf.brewHint);
+      const QString hint = QString("Install with Homebrew: <code>%1</code>").arg(inf.brewHint);
 #else
-    const QString hint = QString("Install with the package manager: <code>%1</code>").arg(inf.aptHint);
+      const QString hint = QString("Install with the package manager: <code>%1</code>").arg(inf.aptHint);
 #endif
-    auto *hintLabel = new QLabel(hint, this);
-    hintLabel->setOpenExternalLinks(true);
-    hintLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    grid->addWidget(hintLabel, gridRow++, 1, 1, 3);
+      auto *hintLabel = new QLabel(hint, this);
+      hintLabel->setOpenExternalLinks(true);
+      hintLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
+      grid->addWidget(hintLabel, gridRow++, 1, 1, 3);
+    }
 
-    const size_t i = rows.size();
     rows.push_back(row);
     connect(browseBtn, &QPushButton::clicked, this, [this, i]() { browse(i); });
     connect(row.reset, &QPushButton::clicked, this, [this, i]() {
@@ -126,4 +142,64 @@ void ExternalToolsDialog::browse(size_t i) {
   }
   dirs[inf.id] = dir;
   refreshRow(i);
+}
+
+void ExternalToolsDialog::download(size_t i) {
+  const ExternalTools::Info &inf = ExternalTools::info(rows[i].tool);
+  const ExternalTools::Download &dl = inf.windows;
+  const QString target = ExternalTools::installDir(rows[i].tool);
+
+  // Подтверждение: что скачивается, откуда, лицензия и что это сторонняя программа.
+  QMessageBox ask(QMessageBox::Question, QString("Download %1").arg(inf.name),
+                  QString("Download the official %1 %2 archive?").arg(inf.name, dl.version), QMessageBox::NoButton, this);
+  ask.setInformativeText(QString("About %1 MB from\n%2\n\n%3 is third-party software, not part of ChromaZ, "
+                                 "licensed under %4. Only %5 will be kept, in\n%6")
+                             .arg(dl.approxBytes / (1024 * 1024))
+                             .arg(dl.url, inf.name, inf.license, (dl.files + dl.optionalFiles).join(", "),
+                                  QDir::toNativeSeparators(target)));
+  QPushButton *go = ask.addButton("Download", QMessageBox::AcceptRole);
+  ask.addButton(QMessageBox::Cancel);
+  ask.exec();
+  if (ask.clickedButton() != go) return;
+
+  std::atomic<bool> cancel{false};
+  QString error;
+  bool ok = false;
+  QProgressDialog progress(QString("Downloading %1…").arg(inf.name), "Cancel", 0, 0, this);
+  progress.setWindowTitle(QString("Download %1").arg(inf.name));
+  progress.setWindowModality(Qt::WindowModal);
+  progress.setMinimumDuration(0);
+  progress.setAutoClose(false);
+  progress.setAutoReset(false);
+  QThread *worker = QThread::create([&]() {
+    ok = ExternalTools::install(inf.name, dl, target, ExternalTools::systemPrograms(), cancel,
+                                [&progress](const QString &stage) {
+                                  QMetaObject::invokeMethod(&progress, [&progress, stage]() { progress.setLabelText(stage); },
+                                                            Qt::QueuedConnection);
+                                },
+                                &error);
+  });
+  QEventLoop loop;
+  connect(worker, &QThread::finished, &loop, &QEventLoop::quit);
+  connect(&progress, &QProgressDialog::canceled, &loop, [&]() {
+    cancel = true;
+    progress.setLabelText("Cancelling…");
+  });
+  worker->start();
+  progress.show();
+  loop.exec();
+  worker->wait();
+  delete worker;
+  progress.close();
+
+  if (cancel.load()) { refreshRow(i); return; }
+  if (!ok) {
+    QMessageBox::warning(this, QString("Download %1").arg(inf.name), error);
+    refreshRow(i);
+    return;
+  }
+  dirs.remove(inf.id);   // скачанная программа находится сама: каталог загрузки — в порядке поиска
+  refreshRow(i);
+  QMessageBox::information(this, QString("Download %1").arg(inf.name),
+                           QString("%1 %2 is installed in\n%3").arg(inf.name, dl.version, QDir::toNativeSeparators(target)));
 }

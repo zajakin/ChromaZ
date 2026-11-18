@@ -20,9 +20,10 @@ struct Tools {
   bool found() const { return !align.isEmpty() && !build.isEmpty(); }
 };
 
-// Каталоги поиска по порядку: preferredDir → $CHROMAZ_BOWTIE2_DIR → <каталог приложения>/bowtie2 и
-// сам каталог приложения → на macOS /opt/homebrew/bin и /usr/local/bin (приложение не наследует
-// PATH оболочки). Если нигде нет обеих программ — поиск в PATH.
+// Каталоги поиска по порядку: preferredDir → <каталог данных>/bowtie2 (туда скачивает кнопка
+// «Download…») → $CHROMAZ_BOWTIE2_DIR → <каталог приложения>/bowtie2 и сам каталог приложения →
+// на macOS /opt/homebrew/bin и /usr/local/bin (приложение не наследует PATH оболочки).
+// Если нигде нет обеих программ — поиск в PATH.
 QStringList searchDirs(const QString &preferredDir = QString());
 Tools locate(const QString &preferredDir = QString());
 

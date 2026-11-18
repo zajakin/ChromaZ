@@ -3,7 +3,9 @@
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
+#include "../apppaths.h"
 #include "../bowtie2.h"
+#include "../externaltools.h"
 #include "../cli.h"
 #include "../consensus.h"
 #include "../heteroplasmy.h"
@@ -902,6 +904,100 @@ class TestChromaZ : public QObject {
     QVERIFY(out.tracks[2].alignedRef.endsWith(QString(60, QLatin1Char('-'))));
     QVERIFY(out.tracks[3].unaligned && out.tracks[3].identity == 0.0);
     QVERIFY(out.tracks[4].isRC && !out.tracks[4].unaligned && out.tracks[4].identity > 95.0);
+  }
+
+  // ---------- загрузка внешних программ (Windows) ----------
+  void testDownloadCommandLines() {
+    const QStringList c = ExternalTools::curlArguments("https://example.org/a.zip", "download.zip");
+    QVERIFY(c.contains("--fail"));
+    const int proto = c.indexOf("--proto"), redir = c.indexOf("--proto-redir"), outIdx = c.indexOf("--output");
+    QVERIFY(proto >= 0 && c.value(proto + 1) == "=https");          // только https,
+    QVERIFY(redir >= 0 && c.value(redir + 1) == "=https");          // и перенаправления тоже
+    QVERIFY(outIdx >= 0 && c.value(outIdx + 1) == "download.zip");
+    QCOMPARE(c.last(), QString("https://example.org/a.zip"));
+    QCOMPARE(ExternalTools::tarArguments("download.zip", "extracted"),
+             QStringList({"-x", "-f", "download.zip", "-C", "extracted"}));
+    const ExternalTools::Download &bt = ExternalTools::info(ExternalTools::Tool::Bowtie2).windows;
+    QVERIFY(bt.url.startsWith("https://github.com/BenLangmead/bowtie2/releases/download/v2.5.5/"));
+    QCOMPARE(bt.sha256.length(), 64);
+    QVERIFY(bt.files.contains("bowtie2-align-s.exe") && bt.files.contains("bowtie2-build-s.exe"));
+#ifndef Q_OS_WIN
+    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Bowtie2));   // кнопка — только на Windows
+    QVERIFY(ExternalTools::systemPrograms().curl.isEmpty());
+#endif
+    // каталог загрузки — сразу после каталога, выбранного вручную
+    QCOMPARE(Bowtie2::searchDirs("/chosen").value(1), QDir(AppPaths::dataDir()).filePath("bowtie2"));
+  }
+
+  void testSha256OfFile() {
+    QTemporaryDir dir;
+    const QString path = writeTemp(dir, "abc.txt", "abc");
+    QCOMPARE(ExternalTools::sha256OfFile(path), QString("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"));
+    QString err;
+    QVERIFY(ExternalTools::sha256OfFile(dir.filePath("missing"), &err).isEmpty());
+    QVERIFY(!err.isEmpty());
+  }
+
+  void testCollectDownloadedFiles() {
+    QTemporaryDir dir;
+    QVERIFY(QDir(dir.path()).mkpath("extracted/pkg-1.0/doc") && QDir(dir.path()).mkpath("extracted/other"));
+    for (const char *f : {"pkg-1.0/tool-a.exe", "pkg-1.0/tool-b.exe", "pkg-1.0/LICENSE", "pkg-1.0/libz.dll",
+                          "pkg-1.0/README", "pkg-1.0/doc/manual.txt", "other/extra.dll"})
+      QVERIFY(!writeTemp(dir, QString("extracted/") + f, "x").isEmpty());
+    ExternalTools::Download d;
+    d.files = {"tool-a.exe", "tool-b.exe"};
+    d.optionalFiles = {"LICENSE", "COPYING"};
+    QString err;
+    QVERIFY2(ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed"), &err), qPrintable(err));
+    QStringList got = QDir(dir.filePath("installed")).entryList(QDir::Files);
+    got.sort();
+    // программы, лицензия и DLL из каталога программы; README, документация и чужие DLL — нет
+    QCOMPARE(got, QStringList({"LICENSE", "libz.dll", "tool-a.exe", "tool-b.exe"}));
+    d.files << "missing.exe";
+    QVERIFY(!ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed2"), &err));
+    QVERIFY2(err.contains("missing.exe"), qPrintable(err));
+  }
+
+  void testInstallWithStandInPrograms() {
+#ifdef Q_OS_WIN
+    QSKIP("uses shell scripts in place of curl.exe and tar.exe");
+#else
+    QTemporaryDir dir;
+    // «curl» пишет известные байты в файл после --output; «tar» создаёт дерево архива в каталоге после -C.
+    auto script = [&](const QString &name, const QByteArray &body) {
+      const QString path = writeTemp(dir, name, "#!/bin/sh\n" + body);
+      QFile::setPermissions(path, QFile::permissions(path) | QFileDevice::ExeOwner);
+      return path;
+    };
+    const ExternalTools::Programs fake{
+        script("curl", "while [ $# -gt 0 ]; do if [ \"$1\" = --output ]; then out=\"$2\"; shift; fi; shift; done\n"
+                       "printf 'archive-bytes' > \"$out\"\n"),
+        script("tar", "while [ $# -gt 0 ]; do if [ \"$1\" = -C ]; then dest=\"$2\"; shift; fi; shift; done\n"
+                      "mkdir -p \"$dest/bt2\" && echo a > \"$dest/bt2/bowtie2-align-s.exe\" && "
+                      "echo b > \"$dest/bt2/bowtie2-build-s.exe\" && echo l > \"$dest/bt2/LICENSE\" && "
+                      "echo r > \"$dest/bt2/README\"\n")};
+    ExternalTools::Download d = ExternalTools::info(ExternalTools::Tool::Bowtie2).windows;
+    d.sha256 = QString::fromLatin1(QCryptographicHash::hash("archive-bytes", QCryptographicHash::Sha256).toHex());
+    std::atomic<bool> cancel{false};
+    QStringList stages;
+    QString err;
+    QVERIFY2(ExternalTools::install("Bowtie 2", d, dir.filePath("bowtie2"), fake, cancel,
+                                    [&](const QString &s) { stages << s; }, &err), qPrintable(err));
+    QStringList got = QDir(dir.filePath("bowtie2")).entryList(QDir::Files);
+    got.sort();
+    QCOMPARE(got, QStringList({"LICENSE", "bowtie2-align-s.exe", "bowtie2-build-s.exe"}));
+    QCOMPARE(stages.size(), 3);              // загрузка, проверка, распаковка
+
+    d.sha256 = QString(64, '0');             // хэш не совпал — ничего не устанавливается
+    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), fake, cancel, {}, &err));
+    QVERIFY2(err.contains("SHA-256"), qPrintable(err));
+    QVERIFY(!QDir(dir.filePath("bad")).exists());
+    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), ExternalTools::Programs{}, cancel, {}, &err));
+    QVERIFY2(err.contains("curl.exe"), qPrintable(err));
+    d.url = "http://example.org/x.zip";      // только https
+    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), fake, cancel, {}, &err));
+    QVERIFY2(err.contains("https"), qPrintable(err));
+#endif
   }
 
   void testExternalJobErrors() {

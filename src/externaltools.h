@@ -3,23 +3,36 @@
 
 #include <QString>
 #include <QStringList>
+#include <atomic>
+#include <functional>
 #include <vector>
 
 // Внешние программы, которые ChromaZ запускает, но не распространяет (в пакеты не входят):
-// описание, поиск и версия. Только QtCore.
+// описание, поиск, версия и загрузка официального архива на Windows. Только QtCore.
 namespace ExternalTools {
 
 enum class Tool { Bowtie2, Minimap2 };
 
+// Загрузка готовой программы для Windows. Адрес, версия и хэш — только здесь (externaltools.cpp).
+struct Download {
+  QString version;
+  QString url;                  // только https
+  QString sha256;               // закреплённый хэш архива; пусто — загрузка не предлагается
+  qint64 approxBytes = 0;
+  QStringList files;            // обязательные файлы из архива (имена без каталогов)
+  QStringList optionalFiles;    // копируются, если есть (лицензия)
+};
+
 struct Info {
   Tool tool;
-  QString id;                   // ключ настроек «<id>Dir»
+  QString id;                   // ключ настроек «<id>Dir» и имя каталога загрузки
   QString name;
   QString files;                // какие файлы ищутся (для сообщений)
   QString license;
   QString homepage;
   QString aptHint;              // установка на Linux
   QString brewHint;             // установка на macOS
+  Download windows;             // загрузка для Windows
 };
 
 const Info &info(Tool t);
@@ -35,6 +48,34 @@ struct Located {
 Located locate(Tool t, const QString &preferredDir);
 // Запускает программу (--version): вызывать по требованию, не при старте.
 QString version(Tool t, const Located &where);
+
+// ---- загрузка (Windows 10 1803+: системные curl.exe и tar.exe) ----
+
+// Кнопка «Download…» показывается: Windows и известен хэш архива.
+bool canDownload(Tool t);
+// Куда кладётся скачанная программа: <каталог данных>/<id>.
+QString installDir(Tool t);
+
+struct Programs {
+  QString curl;
+  QString tar;
+};
+// Полные пути %SystemRoot%\System32\curl.exe и tar.exe (не из PATH); на других системах — пусто.
+Programs systemPrograms();
+
+// Аргументы для запуска в рабочем каталоге загрузки (относительные имена файлов).
+QStringList curlArguments(const QString &url, const QString &outFile);
+QStringList tarArguments(const QString &archive, const QString &destDir);
+// SHA-256 файла в нижнем регистре; пусто — файл не прочитан (причина в *error).
+QString sha256OfFile(const QString &path, QString *error = nullptr);
+// Находит в распакованном дереве обязательные и необязательные файлы, а также DLL из каталога
+// первой обязательной программы, и копирует их в targetDir (с заменой).
+bool collectFiles(const QString &extractedRoot, const Download &d, const QString &targetDir, QString *error);
+
+// Скачивает архив (только https), сверяет SHA-256, распаковывает во временный каталог и копирует
+// нужные файлы в targetDir. false — ошибка (причина в *error) или отмена (*error пуст).
+bool install(const QString &name, const Download &d, const QString &targetDir, const Programs &programs,
+             const std::atomic<bool> &cancel, const std::function<void(const QString &)> &stage, QString *error);
 
 } // namespace ExternalTools
 

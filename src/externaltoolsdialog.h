@@ -9,8 +9,9 @@
 class QLabel;
 class QPushButton;
 
-// «External tools…»: строка на каждую внешнюю программу — состояние, версия, путь, выбор каталога
-// и подсказка по установке. Выбранные каталоги применяются сразу (кнопка одна — Close).
+// «External tools…»: строка на каждую внешнюю программу — состояние, версия, путь, выбор каталога,
+// на Windows — загрузка официального архива, иначе подсказка по установке. Выбранные каталоги
+// применяются сразу (кнопка одна — Close).
 class ExternalToolsDialog : public QDialog {
 public:
   // dirs — каталоги, выбранные пользователем (ключ — Info::id); focusId — строка, которую выделить
@@ -27,6 +28,7 @@ private:
   };
   void refreshRow(size_t i);
   void browse(size_t i);
+  void download(size_t i);      // Windows: официальный архив, подтверждение, проверка SHA-256
   std::vector<Row> rows;
   QMap<QString, QString> dirs;
 };

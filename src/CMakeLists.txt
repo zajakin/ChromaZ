@@ -88,6 +88,8 @@ add_executable(ChromaZ WIN32
     alignjob.cpp
     alignjob.h
     alignworker.h
+    apppaths.cpp
+    apppaths.h
     bowtie2.cpp
     bowtie2.h
     consensus.cpp
@@ -142,6 +144,8 @@ add_executable(ChromaZTests
     alignmentengine.h
     alignjob.cpp
     alignjob.h
+    apppaths.cpp
+    apppaths.h
     bowtie2.cpp
     bowtie2.h
     consensus.cpp

@@ -1,18 +1,35 @@
 #include "externaltools.h"
+#include "apppaths.h"
 #include "bowtie2.h"
+#include "samalign.h"
+#include <QCryptographicHash>
+#include <QDir>
+#include <QDirIterator>
+#include <QFile>
 #include <QFileInfo>
+#include <QTemporaryDir>
 
 namespace ExternalTools {
 
 const Info &info(Tool t) {
+  // Bowtie 2 v2.5.5 — официальный архив для Windows (mingw, x86_64). GPL-3.0: программа не входит в
+  // пакеты ChromaZ, пользователь скачивает её сам по кнопке.
   static const Info bowtie2{Tool::Bowtie2, QStringLiteral("bowtie2"), QStringLiteral("Bowtie 2"),
                             QStringLiteral("bowtie2-align-s and bowtie2-build-s"), QStringLiteral("GPL-3.0"),
                             QStringLiteral("https://github.com/BenLangmead/bowtie2"),
-                            QStringLiteral("sudo apt install bowtie2"), QStringLiteral("brew install bowtie2")};
+                            QStringLiteral("sudo apt install bowtie2"), QStringLiteral("brew install bowtie2"),
+                            Download{QStringLiteral("2.5.5"),
+                                     QStringLiteral("https://github.com/BenLangmead/bowtie2/releases/download/v2.5.5/"
+                                                    "bowtie2-2.5.5-mingw-x86_64.zip"),
+                                     QStringLiteral("77bfac3a84c54f4032ee851c19917802decc1b28083ce17a5f92a0c4d729bdba"),
+                                     57LL * 1024 * 1024,
+                                     {QStringLiteral("bowtie2-align-s.exe"), QStringLiteral("bowtie2-build-s.exe")},
+                                     {QStringLiteral("LICENSE")}}};
   static const Info minimap2{Tool::Minimap2, QStringLiteral("minimap2"), QStringLiteral("minimap2"),
                              QStringLiteral("minimap2"), QStringLiteral("MIT"),
                              QStringLiteral("https://github.com/lh3/minimap2"),
-                             QStringLiteral("sudo apt install minimap2"), QStringLiteral("brew install minimap2")};
+                             QStringLiteral("sudo apt install minimap2"), QStringLiteral("brew install minimap2"),
+                             Download{}};
   return t == Tool::Bowtie2 ? bowtie2 : minimap2;
 }
 
@@ -35,6 +52,162 @@ QString version(Tool t, const Located &where) {
   if (!where.found) return QString();
   if (t == Tool::Bowtie2) return Bowtie2::version(Bowtie2::Tools{where.paths.value(0), where.paths.value(1)});
   return QString();
+}
+
+// ---------------------------------------------------------------------------
+// Загрузка
+
+bool canDownload(Tool t) {
+#ifdef Q_OS_WIN
+  const Download &d = info(t).windows;
+  return !d.url.isEmpty() && !d.sha256.isEmpty();
+#else
+  Q_UNUSED(t);
+  return false;
+#endif
+}
+
+QString installDir(Tool t) {
+  const QString data = AppPaths::dataDir();
+  return data.isEmpty() ? QString() : QDir(data).filePath(info(t).id);
+}
+
+Programs systemPrograms() {
+#ifdef Q_OS_WIN
+  // Только полные пути из System32: программа с тем же именем в PATH или в рабочем каталоге не
+  // должна подменить загрузчик.
+  const QString root = qEnvironmentVariable("SystemRoot", QStringLiteral("C:\\Windows"));
+  const QDir sys(QDir(root).filePath(QStringLiteral("System32")));
+  return Programs{sys.filePath(QStringLiteral("curl.exe")), sys.filePath(QStringLiteral("tar.exe"))};
+#else
+  return Programs{};
+#endif
+}
+
+QStringList curlArguments(const QString &url, const QString &outFile) {
+  // --fail: ошибка HTTP — ненулевой код; только https, перенаправления — тоже только на https.
+  return {QStringLiteral("--fail"), QStringLiteral("--location"), QStringLiteral("--silent"),
+          QStringLiteral("--show-error"), QStringLiteral("--proto"), QStringLiteral("=https"),
+          QStringLiteral("--proto-redir"), QStringLiteral("=https"), QStringLiteral("--retry"), QStringLiteral("2"),
+          QStringLiteral("--connect-timeout"), QStringLiteral("30"), QStringLiteral("--output"), outFile, url};
+}
+
+QStringList tarArguments(const QString &archive, const QString &destDir) {
+  return {QStringLiteral("-x"), QStringLiteral("-f"), archive, QStringLiteral("-C"), destDir};
+}
+
+QString sha256OfFile(const QString &path, QString *error) {
+  QFile f(path);
+  if (!f.open(QIODevice::ReadOnly)) {
+    if (error) *error = QString("Could not read %1: %2").arg(QDir::toNativeSeparators(path), f.errorString());
+    return QString();
+  }
+  QCryptographicHash hash(QCryptographicHash::Sha256);
+  if (!hash.addData(&f)) {
+    if (error) *error = QString("Could not read %1").arg(QDir::toNativeSeparators(path));
+    return QString();
+  }
+  return QString::fromLatin1(hash.result().toHex());
+}
+
+namespace {
+
+QString findFile(const QString &root, const QString &name) {
+  QDirIterator it(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    const QString path = it.next();
+    if (QFileInfo(path).fileName().compare(name, Qt::CaseInsensitive) == 0) return path;
+  }
+  return QString();
+}
+
+bool copyReplacing(const QString &from, const QString &to, QString *error) {
+  if (QFileInfo::exists(to) && !QFile::remove(to)) {
+    if (error) *error = QString("Could not replace %1 (is the program running?)").arg(QDir::toNativeSeparators(to));
+    return false;
+  }
+  if (!QFile::copy(from, to)) {
+    if (error) *error = QString("Could not copy %1 to %2").arg(QFileInfo(from).fileName(), QDir::toNativeSeparators(to));
+    return false;
+  }
+  return true;
+}
+
+} // namespace
+
+bool collectFiles(const QString &extractedRoot, const Download &d, const QString &targetDir, QString *error) {
+  std::vector<std::pair<QString, QString>> plan;   // откуда → имя в targetDir
+  QString programDir;
+  for (const QString &name : d.files) {
+    const QString path = findFile(extractedRoot, name);
+    if (path.isEmpty()) {
+      if (error) *error = QString("The downloaded archive does not contain %1.").arg(name);
+      return false;
+    }
+    if (programDir.isEmpty()) programDir = QFileInfo(path).absolutePath();
+    plan.emplace_back(path, QFileInfo(path).fileName());
+  }
+  for (const QString &name : d.optionalFiles) {
+    const QString path = findFile(extractedRoot, name);
+    if (!path.isEmpty()) plan.emplace_back(path, QFileInfo(path).fileName());
+  }
+  // Библиотеки рядом с программой (если сборка не статическая) — иначе она не запустится.
+  if (!programDir.isEmpty()) {
+    const QFileInfoList dlls = QDir(programDir).entryInfoList({QStringLiteral("*.dll")}, QDir::Files);
+    for (const QFileInfo &dll : dlls) plan.emplace_back(dll.absoluteFilePath(), dll.fileName());
+  }
+  if (!QDir().mkpath(targetDir)) {
+    if (error) *error = QString("Could not create %1").arg(QDir::toNativeSeparators(targetDir));
+    return false;
+  }
+  for (const auto &[from, name] : plan)
+    if (!copyReplacing(from, QDir(targetDir).filePath(name), error)) return false;
+  return true;
+}
+
+bool install(const QString &name, const Download &d, const QString &targetDir, const Programs &programs,
+             const std::atomic<bool> &cancel, const std::function<void(const QString &)> &stage, QString *error) {
+  if (error) error->clear();
+  auto fail = [&](const QString &why) { if (error) *error = why; return false; };
+  if (d.url.isEmpty() || d.sha256.isEmpty()) return fail(QString("No download is available for %1.").arg(name));
+  if (!d.url.startsWith(QStringLiteral("https://"))) return fail(QStringLiteral("Only https downloads are allowed."));
+  if (targetDir.isEmpty()) return fail(QStringLiteral("The data folder of ChromaZ is not available."));
+  if (programs.curl.isEmpty() || !QFileInfo(programs.curl).isFile() || programs.tar.isEmpty() || !QFileInfo(programs.tar).isFile())
+    return fail(QStringLiteral("The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). "
+                               "Download the archive in a browser instead and choose its folder with Browse."));
+
+  // Рабочий каталог — временный, в аргументах только относительные ASCII-имена.
+  QTemporaryDir tmp;
+  if (!tmp.isValid()) return fail("Could not create a temporary folder: " + tmp.errorString());
+  const QDir work(tmp.path());
+  QString why;
+
+  if (stage) stage(QString("Downloading %1 %2…").arg(name, d.version));
+  if (!ToolIO::runProgram(programs.curl, curlArguments(d.url, QStringLiteral("download.zip")), work.path(), cancel,
+                          QStringLiteral("curl"), &why)) {
+    if (cancel.load()) return false;
+    return fail(QString("The download failed. Check the internet connection.\n%1").arg(why));
+  }
+
+  if (stage) stage(QStringLiteral("Checking the downloaded file…"));
+  const QString actual = sha256OfFile(work.filePath(QStringLiteral("download.zip")), &why);
+  if (actual.isEmpty()) return fail(why);
+  if (actual.compare(d.sha256, Qt::CaseInsensitive) != 0) {
+    QFile::remove(work.filePath(QStringLiteral("download.zip")));
+    return fail(QString("The downloaded file is damaged or not the expected one (SHA-256 %1 instead of %2). "
+                        "Nothing was installed.").arg(actual, d.sha256));
+  }
+  if (cancel.load()) return false;
+
+  if (stage) stage(QStringLiteral("Unpacking…"));
+  if (!work.mkdir(QStringLiteral("extracted"))) return fail(QStringLiteral("Could not create a temporary folder."));
+  if (!ToolIO::runProgram(programs.tar, tarArguments(QStringLiteral("download.zip"), QStringLiteral("extracted")), work.path(),
+                          cancel, QStringLiteral("tar"), &why)) {
+    if (cancel.load()) return false;
+    return fail(QString("Could not unpack the archive.\n%1").arg(why));
+  }
+  if (!collectFiles(work.filePath(QStringLiteral("extracted")), d, targetDir, &why)) return fail(why);
+  return true;
 }
 
 } // namespace ExternalTools

@@ -1,4 +1,5 @@
 #include "bowtie2.h"
+#include "apppaths.h"
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -32,6 +33,8 @@ QString executableIn(const QString &dir, const QString &name) {
 QStringList searchDirs(const QString &preferredDir) {
   QStringList dirs;
   if (!preferredDir.isEmpty()) dirs << preferredDir;
+  const QString data = AppPaths::dataDir();   // сюда кладёт программу кнопка «Download…» (Windows)
+  if (!data.isEmpty()) dirs << QDir(data).filePath(QStringLiteral("bowtie2"));
   const QString env = qEnvironmentVariable("CHROMAZ_BOWTIE2_DIR");
   if (!env.isEmpty()) dirs << env;
   if (QCoreApplication::instance()) {
