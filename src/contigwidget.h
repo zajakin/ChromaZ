@@ -163,8 +163,13 @@ public:
   void centerOnColumn(int col);
   bool exportPdfReport(const QString &path, int basesPerLine = 60);
   
-  // realign == true: после установки референса сразу перевыровнять риды (одно действие отмены)
-  void setReference(const QString &seq, bool realign = false);
+  // Предел длины пользовательского референса, п.н.
+  static constexpr int kMaxReferenceLength = 1000000;
+  // realign == true: после установки референса сразу перевыровнять риды (одно действие отмены).
+  // false — референс пустой или длиннее kMaxReferenceLength (ничего не меняется).
+  bool setReference(const QString &seq, bool realign = false);
+  // Загружен пользовательский референс (а не контиг, собранный автоматически).
+  bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
   // или «путь [запись]»). Уже загруженные идентификаторы пропускаются. Возвращает число добавленных.
   // realign == true: затем выровнять (без второго шага отмены).
@@ -213,6 +218,7 @@ signals:
   void filesDropped(const QStringList &files);   // открытие файлов обрабатывает MainWindow
   void heteroplasmyToggled(bool enabled);
   void heteroplasmyChanged();   // результаты поиска гетероплазмии пересчитаны
+  void userReferenceChanged(bool hasReference);
 
 public slots:
   void undo();
@@ -221,7 +227,10 @@ public slots:
   void setAutoRC(bool enable);
   void setShowOrfA(bool enable);
   void setShowOrfB(bool enable);
-  void setAlignmentAlgorithm(int algoIdx);
+  // false — алгоритм недоступен: Bowtie 2 / minimap2 без пользовательского референса или без программы.
+  bool setAlignmentAlgorithm(int algoIdx);
+  // Вернуться к автоматическому референсу (один шаг отмены) и перевыровнять риды.
+  void removeReference();
   void setTranslationTable(int tableIdx);
   void setConsensusIupac(bool enable);
   void setMinIdentityThreshold(double val);
@@ -284,6 +293,9 @@ private:
   const std::map<int, QStringList> &cachedCutsByColumn();
 
   void updateLayoutGeometry();
+  double maxScaleX() const;
+  void updateUserReferenceState();
+  bool externalAlgorithmAvailable(AlignmentAlgorithm a) const;
   void calculateConsensusAndSNPs();
   void computeHeteroplasmy();   // по флагу showHeteroplasmy: заполняет tracks[].ph и phColumns
   std::vector<TrackHeteroplasmy> detectHeteroplasmyAll() const;   // по текущим параметрам, для всех треков
@@ -345,6 +357,7 @@ private:
   QString lastSearchQuery;
   
   bool isAutoReference = false;
+  bool userReferenceState = false;   // последнее значение, о котором сообщил userReferenceChanged
   bool suppressUndo = false;
   AlignWorker *worker = nullptr;
   quint64 jobGeneration = 0;

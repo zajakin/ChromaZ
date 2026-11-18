@@ -764,6 +764,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   emit showOrfAChanged(showOrfA); emit showOrfBChanged(showOrfB);
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
   emit minIdentityThresholdChanged(minIdentityThreshold);
+  updateUserReferenceState();
   calculateConsensusAndSNPs(); updateLayoutGeometry(); fitToWindowHeight(); update(); markModified();
 }
 
@@ -883,7 +884,7 @@ double ContigWidget::visibleCenterX() const {
 
 // Меняет масштаб по X так, чтобы колонка под anchorX (координата виджета) осталась на том же месте экрана.
 void ContigWidget::setScaleXAnchored(double newScale, double anchorX) {
-  newScale = std::clamp(newScale, 2.0, 100.0);
+  newScale = std::clamp(newScale, std::min(2.0, maxScaleX()), std::min(100.0, maxScaleX()));
   if (newScale == scaleX) return;
   QScrollArea *sa = enclosingScrollArea();
   QScrollBar *hb = sa ? sa->horizontalScrollBar() : nullptr;
@@ -989,9 +990,19 @@ void ContigWidget::setShowOrfB(bool enable) {
   update();
 }
 
-void ContigWidget::setAlignmentAlgorithm(int algoIdx) {
-  if (algoIdx < 0 || algoIdx >= kAlgorithmCount) return;
+bool ContigWidget::externalAlgorithmAvailable(AlignmentAlgorithm a) const {
+  if (a == AlignmentAlgorithm::Bowtie2) return Bowtie2::locate(bowtie2Dir).found();
+  return false;
+}
+
+bool ContigWidget::setAlignmentAlgorithm(int algoIdx) {
+  if (algoIdx < 0 || algoIdx >= kAlgorithmCount) return false;
   const auto algorithm = static_cast<AlignmentAlgorithm>(algoIdx);
+  // Внешние программы выравнивают только к пользовательскому референсу и только установленные.
+  if (isExternalAlgorithm(algorithm) && (!hasUserReference() || !externalAlgorithmAvailable(algorithm))) {
+    emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));   // вернуть выбор в списке и меню
+    return false;
+  }
   const bool changed = (currentAlgorithm != algorithm);
 
   // Save the previous settings and alignment before a user-requested re-alignment.
@@ -1005,6 +1016,40 @@ void ContigWidget::setAlignmentAlgorithm(int algoIdx) {
   runAlignment();
   suppressUndo = false;
   if (changed) emit alignmentAlgorithmChanged(algoIdx);
+  return true;
+}
+
+// Есть ли пользовательский референс: сигнал при изменении; без референса Bowtie 2 и minimap2
+// недоступны — выбранный внешний алгоритм заменяется на CAP3.
+void ContigWidget::updateUserReferenceState() {
+  const bool has = hasUserReference();
+  if (!has && isExternalAlgorithm(currentAlgorithm)) {
+    currentAlgorithm = AlignmentAlgorithm::OverlapCAP3;
+    emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
+  }
+  if (has != userReferenceState) {
+    userReferenceState = has;
+    emit userReferenceChanged(has);
+  }
+}
+
+void ContigWidget::removeReference() {
+  if (!hasUserReference()) return;
+  abortAlignment();
+  pushUndoState();                // один шаг отмены вместе с перевыравниванием
+  isAutoReference = true;         // следующее выравнивание само построит контиг
+  if (tracks.empty()) referenceSeq.clear();
+  updateUserReferenceState();
+  if (!tracks.empty()) {
+    suppressUndo = true; runAlignment(); suppressUndo = false;
+  } else {
+    calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
+  }
+}
+
+// Ширина виджета не должна превышать QWIDGETSIZE_MAX (длинный референс при крупном масштабе).
+double ContigWidget::maxScaleX() const {
+  return std::max(0.5, double(QWIDGETSIZE_MAX - leftMarginWidth - 200) / std::max(1, getMaxCols()));
 }
 
 void ContigWidget::setTranslationTable(int tableIdx) {
@@ -2340,7 +2385,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   fitToWindowHeight();
   updateLayoutGeometry();
   update();
-  
+
   emit autoRCChanged(autoRCEnabled);
   emit showOrfAChanged(showOrfA);
   emit showOrfBChanged(showOrfB);
@@ -2348,6 +2393,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
   emit translationTableChanged(translationTable);
   emit minIdentityThresholdChanged(minIdentityThreshold);
+  updateUserReferenceState();
   setModified(false);
   emit projectLoaded(filePath);
   return true;
@@ -2730,23 +2776,26 @@ void ContigWidget::fitToWindowHeight(int viewportHeight) {
 
 void ContigWidget::updateLayoutGeometry() {
   int maxCols = getMaxCols();
+  scaleX = std::min(scaleX, maxScaleX());
   int reqWidth = leftMarginWidth + maxCols * scaleX + 150;
   int reqHeight = getTrackY(tracks.size()) + 60;
   setMinimumSize(reqWidth, reqHeight);
   resize(reqWidth, reqHeight);
 }
 
-void ContigWidget::setReference(const QString &seq, bool realign) {
+bool ContigWidget::setReference(const QString &seq, bool realign) {
   QString clean = seq.toUpper();
   clean.remove('-').remove(' ').remove('\n').remove('\r');
-  if (clean.isEmpty()) return;
+  if (clean.isEmpty() || clean.length() > kMaxReferenceLength) return false;
   abortAlignment();   // иначе результат прерванного задания перезаписал бы новый референс
   pushUndoState();
   referenceSeq = clean;
   isAutoReference = false;
+  updateUserReferenceState();
   updateLayoutGeometry();
   update();
   if (realign && !tracks.empty()) { suppressUndo = true; runAlignment(); suppressUndo = false; }
+  return true;
 }
 
 void ContigWidget::clearAll() {
@@ -2768,6 +2817,7 @@ void ContigWidget::clearAll() {
   lastSearchQuery.clear();
   computeColumnStats();         // миникарта и строка статистики не должны показывать старое покрытие
   computeHeteroplasmy();
+  updateUserReferenceState();
   updateLayoutGeometry();
   update();
 }
@@ -2917,6 +2967,7 @@ void ContigWidget::applyAlignmentResult(AlignJobOutput &out) {
   calculateConsensusAndSNPs();
   searchMatches.clear();
   currentMatchIdx = -1;
+  updateUserReferenceState();
   fitToWindowHeight();
   updateLayoutGeometry();
   update();

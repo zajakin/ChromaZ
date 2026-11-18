@@ -846,6 +846,19 @@ class TestChromaZ : public QObject {
     QVERIFY(pairOk(ref, frag, recs.at("r0").pos, recs.at("r0").cigar, a, b));
   }
 
+  void testBuildMasterInsertions() {
+    // вставки: у первого рида — перед первым основанием, между G и T и после последнего; у второго — после C
+    AlignJobTrackOut a, b, none;
+    a.valid = b.valid = true;
+    a.alignedRef = "-ACG-T--"; a.alignedRead = "GACGCTAA";
+    b.alignedRef = "AC--GT";   b.alignedRead = "ACTTGT";
+    const MasterAlignment m = buildMaster("ACGT", {a, b, none});
+    QCOMPARE(m.masterRef, QString("-AC--G-T--"));
+    QCOMPARE(m.masterReads[0], QString("GAC--GCTAA"));
+    QCOMPARE(m.masterReads[1], QString("-ACTTG-T--"));
+    QVERIFY(m.masterReads[2].isEmpty());
+  }
+
   void testExternalJobErrors() {
     AlignJobInput in;
     in.algo = AlignmentAlgorithm::Bowtie2;

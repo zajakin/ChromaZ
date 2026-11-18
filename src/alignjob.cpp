@@ -156,23 +156,27 @@ MasterAlignment buildMaster(const QString &ungappedRef, const std::vector<AlignJ
   const size_t K = tracks.size();
   m.masterReads.resize(K);
 
-  std::vector<std::vector<std::string>> ins(K);
+  // Вставки рида хранятся разреженно (позиция и буквы): с референсом в 1 млн п.н. по пустой строке
+  // на каждую позицию заняли бы ~32 МБ на рид.
+  struct Insertion { int at; std::string s; };   // перед основанием референса at (at == N — после последнего)
+  std::vector<std::vector<Insertion>> ins(K);
   std::vector<std::string> match(K);
   std::vector<int> maxGaps(N + 1, 0);
 
   for (size_t k = 0; k < K; ++k) {
     if (!tracks[k].valid) continue;
-    ins[k].assign(N + 1, std::string());
     match[k].assign(N, '-');
     const std::string a = tracks[k].alignedRef.toStdString(), b = tracks[k].alignedRead.toStdString();
     size_t len = std::min(a.size(), b.size());
     int refIdx = 0;
     for (size_t p = 0; p < len; ++p) {
       char q = (char)std::toupper((unsigned char)b[p]);
-      if (a[p] != '-') { if (refIdx < N) match[k][refIdx++] = q; }
-      else ins[k][std::min(refIdx, N)].push_back(q);
+      if (a[p] != '-') { if (refIdx < N) match[k][refIdx++] = q; continue; }
+      const int at = std::min(refIdx, N);      // refIdx не убывает — вставки идут по возрастанию at
+      if (ins[k].empty() || ins[k].back().at != at) ins[k].push_back({at, std::string()});
+      ins[k].back().s.push_back(q);
     }
-    for (int s = 0; s <= N; ++s) maxGaps[s] = std::max(maxGaps[s], (int)ins[k][s].size());
+    for (const Insertion &x : ins[k]) maxGaps[x.at] = std::max(maxGaps[x.at], (int)x.s.size());
   }
 
   std::string masterRef(maxGaps[0], '-');
@@ -183,13 +187,14 @@ MasterAlignment buildMaster(const QString &ungappedRef, const std::vector<AlignJ
     if (!tracks[k].valid) continue;
     std::string r;
     r.reserve(masterRef.size());
-    const std::string &i0 = ins[k][0];
-    r += i0; r.append(maxGaps[0] - (int)i0.size(), '-');
-    for (int i = 0; i < N; ++i) {
-      r.push_back(match[k][i]);
-      const std::string &s = ins[k][i + 1];
-      r += s; r.append(maxGaps[i + 1] - (int)s.size(), '-');
-    }
+    size_t j = 0;
+    auto putInsertion = [&](int at) {
+      int used = 0;
+      if (j < ins[k].size() && ins[k][j].at == at) { r += ins[k][j].s; used = (int)ins[k][j].s.size(); ++j; }
+      r.append(maxGaps[at] - used, '-');
+    };
+    putInsertion(0);
+    for (int i = 0; i < N; ++i) { r.push_back(match[k][i]); putInsertion(i + 1); }
     m.masterReads[k] = fromStd(r);
   }
   return m;

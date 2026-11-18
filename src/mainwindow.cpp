@@ -914,6 +914,12 @@ void MainWindow::loadReference() {
     QMessageBox::warning(this, "Load Reference", "Could not extract a valid sequence from the selected file.");
     return;
   }
+  if (refSeq.length() > ContigWidget::kMaxReferenceLength) {
+    QMessageBox::warning(this, "Load Reference",
+                         QString("The reference is %1 bp long; ChromaZ supports references up to %2 bp.")
+                             .arg(QLocale().toString(refSeq.length()), QLocale().toString(ContigWidget::kMaxReferenceLength)));
+    return;
+  }
 
   contigWidget->setReference(refSeq, true);   // одно действие отмены: смена референса + перевыравнивание
   // В «Open Recent» не добавляем: оттуда файл открылся бы как рид, а не как референс.
@@ -1283,7 +1289,9 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     cliSteps.push_back([this, refPath]() {
       auto recs = SequenceFileParser::parseFastaOrGbRecords(refPath);
       if (recs.empty()) reportError("Command line", "Could not read the reference file: " + refPath);
-      else contigWidget->setReference(recs[0].data.sequence);
+      else if (!contigWidget->setReference(recs[0].data.sequence))
+        reportError("Command line", QString("The reference in %1 is longer than %2 bp (or empty).")
+                                        .arg(refPath).arg(ContigWidget::kMaxReferenceLength));
     });
   }
   if (!seqFiles.isEmpty()) cliSteps.push_back([this, seqFiles]() { loadFiles(seqFiles); });
