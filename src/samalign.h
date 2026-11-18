@@ -5,6 +5,7 @@
 #include <QIODevice>
 #include <QString>
 #include <QStringList>
+#include <atomic>
 #include <map>
 #include <vector>
 
@@ -63,6 +64,16 @@ QByteArray fasta(const QString &name, const QString &seq);
 QByteArray fastq(const std::vector<ToolRead> &reads);
 // Сообщение об ошибке программы: первые и последние строки stderr (справка в середине не нужна).
 QString stderrSummary(const QByteArray &stderrText, int headLines = 2, int tailLines = 4);
+
+// Запись файла целиком; false — причина в *error.
+bool writeFile(const QString &path, const QByteArray &data, QString *error);
+
+// Запуск программы в каталоге workDir (аргументы — относительные имена в нём) с ожиданием и
+// проверкой отмены; при отмене процесс убивается. Сбой запуска, аварийное завершение или ненулевой
+// код возврата — false и сообщение со строками stderr в *error; отмена — false и пустой *error.
+// Можно вызывать из рабочего потока (цикл событий не нужен).
+bool runProgram(const QString &program, const QStringList &args, const QString &workDir,
+                const std::atomic<bool> &cancel, const QString &displayName, QString *error);
 
 } // namespace ToolIO
 

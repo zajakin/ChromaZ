@@ -799,6 +799,53 @@ class TestChromaZ : public QObject {
 #endif
   }
 
+  void testToolRunnerErrorsAndCancel() {
+#ifdef Q_OS_WIN
+    QSKIP("uses /bin/sh");
+#else
+    std::atomic<bool> cancel{false};
+    QString err;
+    QVERIFY(ToolIO::runProgram("/bin/sh", {"-c", "exit 0"}, QDir::tempPath(), cancel, "sh", &err));
+    QVERIFY(!ToolIO::runProgram("/bin/sh", {"-c", "echo first >&2; echo last >&2; exit 3"}, QDir::tempPath(), cancel, "sh", &err));
+    QVERIFY2(err.contains("exit code 3") && err.contains("first") && err.contains("last"), qPrintable(err));
+    QVERIFY(!ToolIO::runProgram("/nonexistent/prog", {}, QDir::tempPath(), cancel, "prog", &err));
+    QVERIFY2(err.contains("could not be started"), qPrintable(err));
+    cancel = true;                           // отмена: процесс убит, ошибки нет
+    QElapsedTimer t;
+    t.start();
+    QVERIFY(!ToolIO::runProgram("/bin/sh", {"-c", "sleep 10"}, QDir::tempPath(), cancel, "sh", &err));
+    QVERIFY(err.isEmpty());
+    QVERIFY(t.elapsed() < 3000);
+#endif
+  }
+
+  void testBowtie2RunDirect() {
+    const Bowtie2::Tools tools = Bowtie2::locate();
+    if (!tools.found()) QSKIP("Bowtie 2 is not installed");
+    const QString ref = randomDna(11, 2000);
+    const QString frag = ref.mid(300, 800);
+    Bowtie2::RunInput in;
+    in.reference = ref;
+    in.threads = 2;
+    in.autoReads = {{"r0", frag, {}}, {"r1", Ab1Parser::reverseComplement(frag), {}}, {"r2", randomDna(99, 700), {}}};
+    // заданная ориентация: r3 повёрнут верно, r4 — нет (с --norc не выравнивается)
+    in.fixedReads = {{"r3", frag, {}}, {"r4", Ab1Parser::reverseComplement(frag), {}}};
+    std::atomic<bool> cancel{false};
+    std::map<QString, SamRecord> recs;
+    QString err;
+    QVERIFY2(Bowtie2::run(tools, in, cancel, {}, recs, &err), qPrintable(err));
+    QCOMPARE(recs.size(), size_t(5));
+    QCOMPARE(recs.at("r0").pos, 301);
+    QVERIFY(!recs.at("r0").reverse());
+    QCOMPARE(recs.at("r1").pos, 301);
+    QVERIFY(recs.at("r1").reverse());
+    QVERIFY(recs.at("r2").unmapped());
+    QCOMPARE(recs.at("r3").pos, 301);
+    QVERIFY(recs.at("r4").unmapped());
+    QString a, b;
+    QVERIFY(pairOk(ref, frag, recs.at("r0").pos, recs.at("r0").cigar, a, b));
+  }
+
   void testCliAlgorithmNames() {
     QCOMPARE(Cli::parseAlgorithm("cap3"), 0);
     QCOMPARE(Cli::parseAlgorithm(" Clustal "), 7);

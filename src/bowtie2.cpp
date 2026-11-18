@@ -1,10 +1,13 @@
 #include "bowtie2.h"
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QTemporaryDir>
+#include <algorithm>
 
 namespace Bowtie2 {
 
@@ -64,6 +67,53 @@ QString version(const Tools &tools) {
   if (!p.waitForStarted(10000) || !p.waitForFinished(10000)) { p.kill(); p.waitForFinished(2000); return QString(); }
   const QString out = QString::fromLocal8Bit(p.readAllStandardOutput());
   return parseVersion(out.section(QLatin1Char('\n'), 0, 0));
+}
+
+bool run(const Tools &tools, const RunInput &in, const std::atomic<bool> &cancel,
+         const std::function<void(const QString &)> &stage, std::map<QString, SamRecord> &records, QString *error) {
+  records.clear();
+  if (!tools.found()) {
+    if (error) *error = QStringLiteral("Bowtie 2 was not found (bowtie2-align-s and bowtie2-build-s).");
+    return false;
+  }
+  // Рабочий каталог — временный; в командной строке только относительные ASCII-имена, поэтому
+  // пробелы и кириллица в путях пользователя программе не мешают.
+  QTemporaryDir tmp;
+  if (!tmp.isValid()) {
+    if (error) *error = "Could not create a temporary folder for Bowtie 2: " + tmp.errorString();
+    return false;
+  }
+  if (qEnvironmentVariableIsSet("CHROMAZ_KEEP_TOOL_FILES")) {   // отладка: оставить файлы запуска
+    tmp.setAutoRemove(false);
+    qInfo("Bowtie 2 files: %s", qPrintable(tmp.path()));
+  }
+  const QDir dir(tmp.path());
+  if (!ToolIO::writeFile(dir.filePath("ref.fa"), ToolIO::fasta("ref", ToolIO::sanitizeSequence(in.reference)), error))
+    return false;
+
+  if (stage) stage(QStringLiteral("Bowtie 2: building index"));
+  if (!ToolIO::runProgram(tools.build, {"--wrapper", "basic-0", "--quiet", "-f", "ref.fa", "idx"}, dir.path(), cancel,
+                          QStringLiteral("bowtie2-build-s"), error))
+    return false;
+
+  if (stage) stage(QStringLiteral("Bowtie 2: aligning reads"));
+  auto alignSet = [&](const std::vector<ToolRead> &reads, const QString &fq, const QString &sam, bool norc) -> bool {
+    if (reads.empty()) return true;
+    if (!ToolIO::writeFile(dir.filePath(fq), ToolIO::fastq(reads), error)) return false;
+    QStringList args{"--wrapper", "basic-0", "--local", "--very-sensitive-local", "--reorder",
+                     "-p", QString::number(std::max(1, in.threads)), "--quiet"};
+    if (norc) args << "--norc";
+    args << "-x" << "idx" << "-U" << fq << "-S" << sam;
+    if (!ToolIO::runProgram(tools.align, args, dir.path(), cancel, QStringLiteral("bowtie2-align-s"), error)) return false;
+    QFile f(dir.filePath(sam));
+    if (!f.open(QIODevice::ReadOnly)) {
+      if (error) *error = QString("Bowtie 2 did not write its result (%1).").arg(sam);
+      return false;
+    }
+    for (auto &kv : Sam::primaryRecords(f)) records.insert(std::move(kv));   // имена ридов уникальны
+    return true;
+  };
+  return alignSet(in.autoReads, "auto.fq", "auto.sam", false) && alignSet(in.fixedReads, "fixed.fq", "fixed.sam", true);
 }
 
 } // namespace Bowtie2

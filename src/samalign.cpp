@@ -1,5 +1,7 @@
 #include "samalign.h"
 #include <QBuffer>
+#include <QFile>
+#include <QProcess>
 #include <algorithm>
 
 namespace Sam {
@@ -157,6 +159,46 @@ QString stderrSummary(const QByteArray &stderrText, int headLines, int tailLines
     lines = shortList;
   }
   return lines.join(QLatin1Char('\n'));
+}
+
+bool writeFile(const QString &path, const QByteArray &data, QString *error) {
+  QFile f(path);
+  if (f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush()) return true;
+  if (error) *error = QString("Could not write %1: %2").arg(path, f.errorString());
+  return false;
+}
+
+bool runProgram(const QString &program, const QStringList &args, const QString &workDir,
+                const std::atomic<bool> &cancel, const QString &displayName, QString *error) {
+  if (error) error->clear();
+  QProcess p;
+  p.setWorkingDirectory(workDir);
+  p.setStandardOutputFile(QProcess::nullDevice());   // результат программы пишут в файлы (-S, -o)
+  p.start(program, args);
+  if (!p.waitForStarted(30000)) {
+    if (error) *error = QString("%1 could not be started (%2): %3").arg(displayName, program, p.errorString());
+    return false;
+  }
+  // waitForFinished() у уже завершённого процесса возвращает false — поэтому проверяется состояние.
+  while (p.state() != QProcess::NotRunning) {
+    if (cancel.load()) {
+      p.kill();
+      p.waitForFinished(5000);
+      return false;
+    }
+    p.waitForFinished(100);
+  }
+  const QString details = stderrSummary(p.readAllStandardError());
+  const QString tail = details.isEmpty() ? QString() : QStringLiteral(":\n") + details;
+  if (p.exitStatus() != QProcess::NormalExit) {
+    if (error) *error = QString("%1 stopped unexpectedly%2").arg(displayName, tail.isEmpty() ? QStringLiteral(".") : tail);
+    return false;
+  }
+  if (p.exitCode() != 0) {
+    if (error) *error = QString("%1 failed (exit code %2)%3").arg(displayName).arg(p.exitCode()).arg(tail.isEmpty() ? QStringLiteral(".") : tail);
+    return false;
+  }
+  return true;
 }
 
 } // namespace ToolIO
