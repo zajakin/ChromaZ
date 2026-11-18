@@ -44,6 +44,8 @@ jobs:
         apt-get install -y qt6-base-dev qt6-base-dev-tools libqt6widgets6 libqt6gui6 libqt6core6 \
                            qt6-speech-dev qt6-speech-speechd-plugin speech-dispatcher libqt6printsupport6 \
                            cmake make build-essential librsvg2-bin ca-certificates
+        # Внешние программы — только для тестов (в пакет не входят): без них тесты Bowtie 2 пропускаются.
+        apt-get install -y --no-install-recommends bowtie2
 
         rsvg-convert -f png -w 256 -h 256 src/app.svg -o chromaz.png
 

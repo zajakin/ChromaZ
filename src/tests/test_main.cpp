@@ -859,6 +859,51 @@ class TestChromaZ : public QObject {
     QVERIFY(m.masterReads[2].isEmpty());
   }
 
+  void testBowtie2AlignJob() {
+    const Bowtie2::Tools tools = Bowtie2::locate();
+    if (!tools.found()) QSKIP("Bowtie 2 is not installed");
+    const QString ref = randomDna(21, 2000);
+    QString frag = ref.mid(300, 800);                  // прямой: 2 замены, вставка 3 п.н., делеция 5 п.н.
+    frag[100] = frag[100] == QLatin1Char('A') ? QLatin1Char('C') : QLatin1Char('A');
+    frag[500] = frag[500] == QLatin1Char('G') ? QLatin1Char('T') : QLatin1Char('G');
+    frag.insert(300, "GGG");
+    frag.remove(600, 5);
+    const QString rcFrag = Ab1Parser::reverseComplement(ref.mid(900, 700));
+    const QString over = ref.mid(1600) + randomDna(77, 60);   // 60 оснований за концом референса
+    const QString rnd = randomDna(55, 600);
+    // заданная ориентация (обратный комплемент) и удалённое пользователем основание (' ')
+    QString fixedRaw = Ab1Parser::reverseComplement(ref.mid(200, 500));
+    fixedRaw[50] = QLatin1Char(' ');
+    AlignJobInput in;
+    in.algo = AlignmentAlgorithm::Bowtie2;
+    in.reference = ref;
+    in.bowtie2Align = tools.align;
+    in.bowtie2Build = tools.build;
+    const QString reads[5] = {frag, rcFrag, over, rnd, fixedRaw};
+    for (int i = 0; i < 4; ++i) in.tracks.push_back({reads[i], false, false, {}});
+    in.tracks.push_back({fixedRaw, true, true, std::vector<int>(static_cast<size_t>(fixedRaw.length()), 35)});
+    std::atomic<bool> cancel{false};
+    const AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY2(out.error.isEmpty(), qPrintable(out.error));
+    QCOMPARE(out.info, QString("Bowtie 2: 4 aligned, 1 not aligned"));
+    QCOMPARE(out.reference, ref);
+    QVERIFY(!out.autoReference);
+    for (int i = 0; i < 5; ++i) {
+      const AlignJobTrackOut &o = out.tracks[static_cast<size_t>(i)];
+      QVERIFY(o.valid);
+      QCOMPARE(o.alignedRef.length(), o.alignedRead.length());
+      QCOMPARE(withoutGaps(o.alignedRef), ref);   // весь референс
+      const QString oriented = o.isRC ? Ab1Parser::reverseComplement(reads[i]) : reads[i];
+      QCOMPARE(withoutGaps(o.alignedRead), oriented);   // весь рид в найденной ориентации (с ' ')
+    }
+    QVERIFY(!out.tracks[0].isRC && !out.tracks[0].unaligned && out.tracks[0].identity > 95.0);
+    QVERIFY(out.tracks[1].isRC && out.tracks[1].identity > 95.0);
+    QVERIFY(!out.tracks[2].unaligned && out.tracks[2].identity > 95.0);   // свисающий конец не в счёт
+    QVERIFY(out.tracks[2].alignedRef.endsWith(QString(60, QLatin1Char('-'))));
+    QVERIFY(out.tracks[3].unaligned && out.tracks[3].identity == 0.0);
+    QVERIFY(out.tracks[4].isRC && !out.tracks[4].unaligned && out.tracks[4].identity > 95.0);
+  }
+
   void testExternalJobErrors() {
     AlignJobInput in;
     in.algo = AlignmentAlgorithm::Bowtie2;
