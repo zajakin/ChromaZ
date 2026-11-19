@@ -148,6 +148,14 @@ if(WIN32)
     set(APP_ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/app.ico")
     configure_file(app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
     target_sources(ChromaZ PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+
+    # cmake --install кладёт ChromaZ.exe и (для MSVC) рантайм Visual C++ в корень каталога установки:
+    # установщик и portable-архив должны запускаться без отдельного VC++ Redistributable.
+    install(TARGETS ChromaZ RUNTIME DESTINATION ".")
+    if(MSVC)
+        set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ".")
+        include(InstallRequiredSystemLibraries)
+    endif()
 endif()
 
 target_link_libraries(ChromaZ PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::TextToSpeech Qt6::PrintSupport Threads::Threads)

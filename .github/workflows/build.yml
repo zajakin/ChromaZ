@@ -154,11 +154,20 @@ jobs:
       run: |
         ctest --test-dir build -C Release --output-on-failure
 
+    - name: Install ChromaZ and the Visual C++ runtime
+      shell: bash
+      run: |
+        # InstallRequiredSystemLibraries (src/CMakeLists.txt) кладёт рантайм MSVC рядом с ChromaZ.exe:
+        # без него программа не запустится на машине без VC++ Redistributable.
+        cmake --install build --config Release --prefix win
+        for f in vcruntime140.dll vcruntime140_1.dll msvcp140.dll; do
+          test -f "win/$f" || { echo "Missing win/$f (Visual C++ runtime)"; exit 1; }
+        done
+        ls win
+
     - name: Deploy Qt Libraries
       shell: bash
       run: |
-        mkdir -p win
-        cp build/Release/ChromaZ.exe win/
         windeployqt win/ChromaZ.exe
 
     - name: Sign ChromaZ.exe (if a certificate is configured)
