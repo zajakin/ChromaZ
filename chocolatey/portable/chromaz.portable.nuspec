@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>chromaz.portable</id>
+    <version>[[VERSION]]</version>
+    <packageSourceUrl>https://github.com/zajakin/ChromaZ/releases</packageSourceUrl>
+    <owners>Pawel Zayakin</owners>
+    <title>ChromaZ (Portable)</title>
+    <authors>Pawel Zayakin</authors>
+    <projectUrl>https://github.com/zajakin/ChromaZ</projectUrl>
+    <iconUrl>https://cdn.jsdelivr.net/gh/zajakin/ChromaZ@dcd8ec6623c026559533bc924af6a51fa7e17cf1/chromaz.png</iconUrl>
+    <copyright>2026 Pawel Zayakin</copyright>
+    <licenseUrl>https://github.com/zajakin/ChromaZ/blob/main/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>https://github.com/zajakin/ChromaZ</projectSourceUrl>
+    <docsUrl>https://github.com/zajakin/ChromaZ/blob/main/README.md</docsUrl>
+    <bugTrackerUrl>https://github.com/zajakin/ChromaZ/issues</bugTrackerUrl>
+    <tags>chromaz sanger sequencing ab1 scf chromatogram dna alignment contig bioinformatics portable</tags>
+    <summary>Sanger chromatogram viewer, alignment and contig editor (portable, no installer)</summary>
+    <description><![CDATA[
+ChromaZ is a cross-platform desktop application for contig assembly, Sanger sequencing chromatogram visualization (.ab1 and .scf), multiple sequence alignment, restriction mapping, and bioinformatics analysis of nucleotide and amino acid sequences.
+
+This package unpacks the portable ZIP archive of ChromaZ (no installer, no administrator rights). The installer version is the `chromaz` package.
+    ]]></description>
+    <releaseNotes>https://github.com/zajakin/ChromaZ/releases</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

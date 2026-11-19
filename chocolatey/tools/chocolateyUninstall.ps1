@@ -12,7 +12,7 @@ if (Test-Path $uninstaller) {
   }
   Uninstall-ChocolateyPackage @packageArgs
 
-  # NSIS при запуске с _?= выполняется на месте и не удаляет ни сам uninstall.exe, ни папку установки.
+  # With _?= NSIS runs the uninstaller in place and removes neither uninstall.exe nor the install folder.
   if (Test-Path $installDir) {
     Remove-Item -Path $installDir -Recurse -Force -ErrorAction SilentlyContinue
   }
