@@ -607,6 +607,8 @@ void MainWindow::createActions() {
   
   actAbout = new QAction("ℹ About ChromaZ...", this);
   connect(actAbout, &QAction::triggered, this, &MainWindow::showAboutDialog);
+  actAboutQt = new QAction("About Qt...", this);
+  connect(actAboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
 }
 
 void MainWindow::createMenus() {
@@ -720,6 +722,7 @@ void MainWindow::createMenus() {
   helpMenu->addAction(actCliHelp);
   helpMenu->addSeparator();
   helpMenu->addAction(actAbout);
+  helpMenu->addAction(actAboutQt);
 }
 
 void MainWindow::updateVoiceActions() {
@@ -999,15 +1002,55 @@ void MainWindow::clearWorkspace() {
 }
 
 void MainWindow::showAboutDialog() {
-  QMessageBox::about(this, "About ChromaZ",
-                     QString("<h3>ChromaZ v%1</h3>"
-                               "<p><b>Sanger Chromatogram Alignment & Contig Editor</b></p>"
-                               "<p>High-performance cross-platform application for Sanger trace inspection, "
-                               "contig assembly, restriction mapping, and sequence analysis.</p>"
-                               "<p><b>Author:</b> Pawel Zayakin (&lt;pz@magisters.net&gt;)</p>"
-                               "<p><b>GitHub:</b> <a href=\"https://github.com/zajakin/ChromaZ\">https://github.com/zajakin/ChromaZ</a></p>"
-                               "<p>Released under the MIT License.</p>")
-                                                                 .arg(CHROMAZ_VERSION));
+  QMessageBox box(this);
+  box.setWindowTitle("About ChromaZ");
+  box.setIconPixmap(QPixmap(":/chromaz.png").scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+  box.setTextFormat(Qt::RichText);
+  box.setTextInteractionFlags(Qt::TextBrowserInteraction);
+  box.setText(QString("<h3>ChromaZ v%1</h3>"
+                      "<p><b>Sanger Chromatogram Alignment & Contig Editor</b></p>"
+                      "<p>High-performance cross-platform application for Sanger trace inspection, "
+                      "contig assembly, restriction mapping, and sequence analysis.</p>"
+                      "<p><b>Author:</b> Pawel Zayakin (&lt;pz@magisters.net&gt;)</p>"
+                      "<p><b>GitHub:</b> <a href=\"https://github.com/zajakin/ChromaZ\">https://github.com/zajakin/ChromaZ</a></p>"
+                      "<p>Released under the MIT License.</p><hr>"
+                      // Обязательства лицензий и условий использования данных (L1, L6), см. licenses/.
+                      "<p>Built with <b>Qt %2</b> (LGPL-3.0, see Help → About Qt).</p>"
+                      "<p>Restriction enzyme data: <a href=\"http://rebase.neb.com\">REBASE</a>, a free and independent "
+                      "resource; no charge is made for the REBASE data (Roberts R.J. et al., Nucleic Acids Res. 2023, "
+                      "<a href=\"https://doi.org/10.1093/nar/gkac975\">doi:10.1093/nar/gkac975</a>).</p>"
+                      "<p>Point heteroplasmy: the method of PHFinder (Suárez Menéndez M. et al., PeerJ 2023, "
+                      "<a href=\"https://doi.org/10.7717/peerj.16028\">doi:10.7717/peerj.16028</a>).</p>"
+                      "<p>Bowtie 2 (GPL-3.0) and minimap2 (MIT) are separate programs that ChromaZ only runs; "
+                      "they are not part of ChromaZ.</p>")
+                  .arg(CHROMAZ_VERSION, QString::fromLatin1(qVersion())));
+  QPushButton *licenses = box.addButton("Third-Party Licenses...", QMessageBox::ActionRole);
+  box.addButton(QMessageBox::Ok);
+  box.exec();
+  if (box.clickedButton() == licenses) showThirdPartyLicenses();
+}
+
+// Текст встроенного licenses/THIRD-PARTY-NOTICES.txt (ресурс :/THIRD-PARTY-NOTICES.txt).
+void MainWindow::showThirdPartyLicenses() {
+  QFile f(":/THIRD-PARTY-NOTICES.txt");
+  const QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll())
+                                                   : QString("The third-party notices could not be read.");
+  QDialog dlg(this);
+  dlg.setWindowTitle("Third-Party Licenses");
+  auto *layout = new QVBoxLayout(&dlg);
+  auto *view = new QPlainTextEdit(text, &dlg);
+  view->setReadOnly(true);
+  view->setFont(monoFont(9));
+  view->setLineWrapMode(QPlainTextEdit::NoWrap);
+  layout->addWidget(view);
+  auto *note = new QLabel("The full licence texts (LGPL-3.0, GPL-3.0) are in the <i>licenses</i> folder of the installation.", &dlg);
+  note->setWordWrap(true);
+  layout->addWidget(note);
+  auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);
+  connect(buttons, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  layout->addWidget(buttons);
+  dlg.resize(760, 560);
+  dlg.exec();
 }
 
 void MainWindow::reportError(const QString &title, const QString &message) {

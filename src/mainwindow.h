@@ -51,6 +51,7 @@ private slots:
   void findSequenceDialog();
   void updateVoiceActions();
   void showAboutDialog();
+  void showThirdPartyLicenses();
   void saveProjectAs();
   void showCliHelpDialog();
   void openDroppedFiles(const QStringList &files);
@@ -191,6 +192,7 @@ private:
   QAction *actReadAloud = nullptr;
   QAction *actStopRead = nullptr;
   QAction *actAbout = nullptr;
+  QAction *actAboutQt = nullptr;
   
   QMenu *menuVoice = nullptr;
   QMenu *menuSpeed = nullptr;
