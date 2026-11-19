@@ -429,7 +429,15 @@ jobs:
       uses: actions/download-artifact@v8
       with:
         path: dist
+        # Только установщики и portable-архив (ChromaZ-*), без служебных списков файлов.
+        pattern: ChromaZ-*
         merge-multiple: true
+
+    - name: Checksums (SHA256SUMS.txt)
+      run: |
+        cd dist
+        sha256sum * > SHA256SUMS.txt
+        cat SHA256SUMS.txt
 
     - name: Create draft release with all installers
       uses: softprops/action-gh-release@v3
