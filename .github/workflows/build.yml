@@ -110,6 +110,9 @@ jobs:
       # Только признак наличия сертификата: сами секреты передаются лишь тем шагам, которым они нужны,
       # а не всем сторонним действиям задания.
       HAS_WIN_CERT: ${{ secrets.WIN_CERT_PFX_BASE64 != '' }}
+      # Bowtie 2 — только для проверки portable-архива; в пакеты он не входит (GPL-3, шаг 3.9).
+      BOWTIE2_URL: https://github.com/BenLangmead/bowtie2/releases/download/v2.5.5/bowtie2-2.5.5-mingw-x86_64.zip
+      BOWTIE2_SHA256: 77bfac3a84c54f4032ee851c19917802decc1b28083ce17a5f92a0c4d729bdba
 
     steps:
     - name: Checkout repository
@@ -168,7 +171,42 @@ jobs:
     - name: Deploy Qt Libraries
       shell: bash
       run: |
-        windeployqt win/ChromaZ.exe
+        # Переводы Qt программа не использует; программный OpenGL, компиляторы шейдеров и FFmpeg ей не
+        # нужны (без плагина ffmpegmediaplugin библиотеки FFmpeg не копируются); рантайм MSVC уже
+        # положен cmake --install.
+        windeployqt --release --no-translations --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler \
+          --no-compiler-runtime --exclude-plugins ffmpegmediaplugin win/ChromaZ.exe
+        bad="$(cd win && ls av*.dll sw*.dll opengl32sw.dll D3Dcompiler_47.dll dxcompiler.dll dxil.dll 2>/dev/null || true)"
+        if [ -n "$bad" ]; then echo "Unexpected files in win/: $bad"; exit 1; fi
+        # Полный список файлов поставки — по нему сверяется сводка лицензий.
+        (cd win && find . -type f | sort) > win-manifest.txt
+        cat win-manifest.txt
+
+    - name: Upload the file list of the Windows build
+      uses: actions/upload-artifact@v7
+      with:
+        name: win-manifest
+        path: win-manifest.txt
+        retention-days: 30
+
+    - name: Download Bowtie 2 for the portable check (not packaged)
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $dir = Join-Path $env:RUNNER_TEMP 'bowtie2-test'
+        New-Item -ItemType Directory -Path $dir -Force | Out-Null
+        $zip = Join-Path $dir 'bowtie2.zip'
+        Invoke-WebRequest -Uri $env:BOWTIE2_URL -OutFile $zip
+        $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+        if ($hash -ne $env:BOWTIE2_SHA256) { throw "Bowtie 2 archive: SHA-256 $hash, expected $env:BOWTIE2_SHA256" }
+        Expand-Archive -Path $zip -DestinationPath $dir
+        "BOWTIE2_TEST_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+    - name: Add licence files
+      shell: bash
+      run: |
+        cp LICENSE win/LICENSE.txt
+        if [ -d licenses ]; then cp -r licenses win/; fi
 
     - name: Sign ChromaZ.exe (if a certificate is configured)
       if: ${{ env.HAS_WIN_CERT == 'true' }}
@@ -204,11 +242,56 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
         Remove-Item $pfx
 
+    - name: Build the portable archive
+      shell: bash
+      run: |
+        # Маркер ChromaZ.portable — только в архиве: настройки и данные хранятся в ChromaZ/Data рядом с
+        # программой (установщик его не содержит).
+        mkdir -p stage
+        cp -r win stage/ChromaZ
+        : > stage/ChromaZ/ChromaZ.portable
+        7z a -tzip "ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip" ./stage/ChromaZ
+        ls -la "ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip"
+
+    - name: Check the portable archive
+      continue-on-error: true
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $test = Join-Path $env:RUNNER_TEMP 'portable-test'
+        Remove-Item $test -Recurse -Force -ErrorAction SilentlyContinue
+        Expand-Archive -Path "ChromaZ_Windows_Portable_$($env:APP_VERSION).zip" -DestinationPath $test
+        $app = Join-Path $test 'ChromaZ'
+        if (-not (Test-Path (Join-Path $app 'ChromaZ.portable'))) { throw 'The portable marker is missing' }
+        # Только для проверки: платформа offscreen (в архив не входит).
+        Copy-Item (Join-Path $env:QT_ROOT_DIR 'plugins\platforms\qoffscreen.dll') (Join-Path $app 'platforms')
+        $env:QT_QPA_PLATFORM = 'offscreen'
+        # Два перекрывающихся рида и референс.
+        $rng = [System.Random]::new(11)
+        $ref = -join (1..1500 | ForEach-Object { 'ACGT'[$rng.Next(4)] })
+        [IO.File]::WriteAllText("$test\ref.fasta", ">ref`n$ref`n")
+        [IO.File]::WriteAllText("$test\r1.fasta", ">r1`n$($ref.Substring(100, 600))`n")
+        [IO.File]::WriteAllText("$test\r2.fasta", ">r2`n$($ref.Substring(500, 600))`n")
+        function Invoke-ChromaZ([string[]]$arguments, [string]$output) {
+          $p = Start-Process -FilePath (Join-Path $app 'ChromaZ.exe') -ArgumentList $arguments -PassThru -NoNewWindow `
+            -RedirectStandardOutput "$output.out" -RedirectStandardError "$output.err"
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "ChromaZ did not finish in 120 s: $arguments" }
+          if ($p.ExitCode -ne 0) { Get-Content "$output.err"; throw "ChromaZ exit code $($p.ExitCode): $arguments" }
+          if (-not (Test-Path $output) -or (Get-Item $output).Length -eq 0) { throw "Empty or missing output: $output" }
+          Write-Host "OK: $arguments"
+        }
+        Invoke-ChromaZ @("$test\r1.fasta", "$test\r2.fasta", '--export-fasta', "$test\auto.fasta", '--quit') "$test\auto.fasta"
+        $env:CHROMAZ_BOWTIE2_DIR = (Get-ChildItem $env:BOWTIE2_TEST_DIR -Recurse -Filter 'bowtie2-align-s.exe' | Select-Object -First 1).DirectoryName
+        Invoke-ChromaZ @("$test\r1.fasta", "$test\r2.fasta", '-r', "$test\ref.fasta", '-a', 'bowtie2', '--export-fasta', "$test\bt2.fasta", '--quit') "$test\bt2.fasta"
+        if (-not (Test-Path (Join-Path $app 'Data'))) { throw 'The portable build did not create its Data folder' }
+
     - name: Upload Windows Artifact
       uses: actions/upload-artifact@v7
       with:
         name: ChromaZ-Windows-Installer
-        path: ChromaZ_Windows_Install_${{ env.APP_VERSION }}.exe
+        path: |
+          ChromaZ_Windows_Install_${{ env.APP_VERSION }}.exe
+          ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip
         retention-days: 30
 
   # Пакет Chocolatey публикуется отдельным workflow (.github/workflows/chocolatey.yml)
