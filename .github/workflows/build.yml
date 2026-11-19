@@ -91,6 +91,36 @@ jobs:
         Categories=Science;Biology;
         DESKTOP_EOF
 
+        # /usr/share/doc/chromaz/copyright (формат Debian DEP-5) и сводка сторонних компонентов.
+        DOC_DIR="$PKG_DIR/usr/share/doc/chromaz"
+        mkdir -p "$DOC_DIR"
+        {
+          echo "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/"
+          echo "Upstream-Name: ChromaZ"
+          echo "Upstream-Contact: https://github.com/zajakin/ChromaZ/issues"
+          echo "Source: https://github.com/zajakin/ChromaZ"
+          echo "Comment: ChromaZ uses the Qt 6 libraries of the system dynamically (LGPL-3.0,"
+          echo " see /usr/share/common-licenses/LGPL-3). Third-party components and data:"
+          echo " /usr/share/doc/chromaz/THIRD-PARTY-NOTICES.txt"
+          echo ""
+          echo "Files: *"
+          echo "Copyright: 2026 Pawel Zayakin"
+          echo "License: Expat"
+          sed -e 's/[[:space:]]*$//' -e 's/^$/./' -e 's/^/ /' LICENSE
+          echo ""
+          echo "Files: src/bionetc.txt"
+          echo "Copyright: R. J. Roberts, REBASE (http://rebase.neb.com)"
+          echo "License: REBASE"
+          echo " Restriction enzyme data from REBASE, The Restriction Enzyme Database, a free and"
+          echo " independent resource. ChromaZ includes the data (built into the program) under the"
+          echo " conditions given in REBASE.DOC (ftp.neb.com/pub/rebase): no charge is made for the"
+          echo " REBASE data, and REBASE is cited:"
+          echo " Roberts R.J., Vincze T., Posfai J., Macelis D. (2010) Nucleic Acids Res. 38: D234-D236,"
+          echo " https://doi.org/10.1093/nar/gkp874; (2023) Nucleic Acids Res. 51: D629-D630,"
+          echo " https://doi.org/10.1093/nar/gkac975."
+        } > "$DOC_DIR/copyright"
+        cp licenses/THIRD-PARTY-NOTICES.txt "$DOC_DIR/"
+
         cp build-linux/ChromaZ "$PKG_DIR/usr/bin/"
         cp chromaz.png "$PKG_DIR/usr/share/pixmaps/"
         find "$PKG_DIR" -type d -exec chmod 755 {} +
