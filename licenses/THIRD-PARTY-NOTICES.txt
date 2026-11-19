@@ -1,0 +1,84 @@
+ChromaZ - third-party components, data and methods
+==================================================
+
+ChromaZ itself is distributed under the MIT License (LICENSE.txt). The components
+and data listed below are NOT covered by the MIT License of ChromaZ; they are used
+under their own terms.
+
+
+1. Qt 6
+-------
+The Windows and macOS builds of ChromaZ include the Qt 6.7.2 libraries and plugins
+(Qt Core, Gui, Widgets, PrintSupport, TextToSpeech and, as dependencies of
+TextToSpeech, Multimedia and Network; platform, style and image format plugins)
+as separate, unmodified dynamic libraries. The Linux package uses the Qt libraries
+of the system, which are not part of the package.
+
+Licence: GNU Lesser General Public License version 3 (LGPL-3.0), see LGPL-3.0.txt;
+the LGPL-3.0 refers to the GNU General Public License version 3, see GPL-3.0.txt.
+You may replace these libraries with your own build of Qt 6.7.2.
+
+Source code of Qt 6.7.2: https://download.qt.io/archive/qt/6.7/6.7.2/
+If this link is no longer available, ask for the source code at
+https://github.com/zajakin/ChromaZ/issues
+
+Qt itself contains third-party code (for example zlib, PCRE2, double-conversion,
+FreeType, HarfBuzz, libpng, libjpeg-turbo, Unicode data, the Public Suffix List)
+under permissive licences of their own; see
+https://doc.qt.io/qt-6.7/licenses-used-in-qt.html
+
+FFmpeg is not shipped with ChromaZ (the program does not need it).
+
+
+2. Microsoft Visual C++ runtime (Windows)
+-----------------------------------------
+vcruntime140.dll, vcruntime140_1.dll, msvcp140.dll and the related runtime files
+belong to Microsoft Corporation. They are redistributed unchanged under the terms
+of the Microsoft Visual Studio licence for redistributable code and are not
+covered by the MIT License of ChromaZ.
+
+
+3. REBASE - restriction enzyme data (bionetc.txt, built into ChromaZ)
+--------------------------------------------------------------------
+The restriction enzyme data come from REBASE, The Restriction Enzyme Database
+(http://rebase.neb.com), a free and independent resource maintained by
+Richard J. Roberts and colleagues at New England Biolabs. The data are
+copyright (c) R. J. Roberts. ChromaZ includes them under the conditions given in
+REBASE.DOC (ftp.neb.com/pub/rebase): no charge is made for the REBASE data, REBASE
+is named as a free and independent resource, and it is cited:
+
+  Roberts R.J., Vincze T., Posfai J., Macelis D. (2010) REBASE - a database for
+  DNA restriction and modification: enzymes, genes and genomes.
+  Nucleic Acids Res. 38: D234-D236. https://doi.org/10.1093/nar/gkp874
+
+  Roberts R.J., Vincze T., Posfai J., Macelis D. (2023) REBASE: a database for
+  DNA restriction and modification: enzymes, genes and genomes.
+  Nucleic Acids Res. 51: D629-D630. https://doi.org/10.1093/nar/gkac975
+
+
+4. PHFinder - point heteroplasmy detection (method)
+---------------------------------------------------
+The heteroplasmy search implements the method published in
+
+  Suárez Menéndez M. et al. (2023) PHFinder: assisted detection of point
+  heteroplasmy in Sanger sequencing chromatograms. PeerJ 11: e16028.
+  https://doi.org/10.7717/peerj.16028
+
+The code of PHFinder (GPL-3.0) is not used.
+
+
+5. External programs (not included)
+-----------------------------------
+ChromaZ can run the following programs, but does not include them: they are
+separate third-party software under their own licences, which ChromaZ only starts.
+
+- Bowtie 2 (GPL-3.0), https://github.com/BenLangmead/bowtie2
+  Linux and macOS: install it with the package manager (apt, Homebrew).
+  Windows: after your confirmation, Alignment > External Tools > Download fetches
+  the official release archive from GitHub and checks its SHA-256.
+
+- minimap2 (MIT), https://github.com/lh3/minimap2
+  Linux and macOS: install it with the package manager (apt, Homebrew).
+  Windows: the ChromaZ project publishes an unmodified static build in the
+  GitHub release tools-minimap2-<version>; zlib and the mingw-w64 runtime
+  (winpthreads) are linked into it, and their licence texts are in the same archive.
