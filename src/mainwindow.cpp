@@ -36,6 +36,7 @@
 #include "minimap2.h"
 #include "readselect.h"
 #include <QDialogButtonBox>
+#include "apppaths.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -185,7 +186,8 @@ void MainWindow::closeEvent(QCloseEvent *event) {
 
 void MainWindow::writeSettings() {
   if (loadingSettings || settingsLocked) return;
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   settings.setValue("geometry", saveGeometry());
   settings.setValue("windowState", saveState(kWindowStateVersion));
   settings.setValue("speechRate", contigWidget->getSpeechRate());
@@ -222,7 +224,8 @@ void MainWindow::readSettings() {
   // Каждое восстановленное значение переключает QAction/QComboBox, а их обработчики вызывают
   // writeSettings() — без этого флага ещё не прочитанные ключи затирались бы значениями по умолчанию.
   loadingSettings = true;
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   if (settings.contains("geometry")) {
     restoreGeometry(settings.value("geometry").toByteArray());
   }
@@ -1142,7 +1145,8 @@ void MainWindow::updateWindowTitle() {
 // ---- недавние файлы ----
 void MainWindow::addRecent(const QString &path) {
   if (settingsLocked || path.isEmpty()) return;
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   QStringList list = settings.value("recentFiles").toStringList();
   list.removeAll(path);
   list.prepend(path);
@@ -1152,7 +1156,8 @@ void MainWindow::addRecent(const QString &path) {
 
 void MainWindow::updateRecentMenu() {
   menuRecent->clear();
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   const QStringList list = settings.value("recentFiles").toStringList();
   if (list.isEmpty()) {
     QAction *empty = menuRecent->addAction("(empty)");
@@ -1168,13 +1173,15 @@ void MainWindow::updateRecentMenu() {
 }
 
 void MainWindow::clearRecent() {
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   settings.remove("recentFiles");
 }
 
 void MainWindow::openRecent(const QString &path) {
   if (!QFileInfo::exists(path)) {
-    QSettings settings("ChromaZ", "ChromaZ");
+    std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+    QSettings &settings = *settingsHolder;
     QStringList list = settings.value("recentFiles").toStringList();
     list.removeAll(path);
     settings.setValue("recentFiles", list);
@@ -1190,7 +1197,7 @@ void MainWindow::openRecent(const QString &path) {
 
 // ---- автосохранение ----
 QString MainWindow::autosavePath() const {
-  QString dir = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  QString dir = AppPaths::dataDir();   // portable-режим — Data/ рядом с программой
   if (dir.isEmpty()) dir = QDir::tempPath();
   QDir().mkpath(dir);
   return dir + "/autosave.ChromaZ";

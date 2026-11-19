@@ -908,6 +908,32 @@ class TestChromaZ : public QObject {
     QVERIFY(out.tracks[4].isRC && !out.tracks[4].unaligned && out.tracks[4].identity > 95.0);
   }
 
+  // ---------- portable-режим ----------
+  void testPortableMode() {
+    QTemporaryDir dir;
+    QVERIFY(!AppPaths::portableIn(dir.path()));                 // без маркера — обычный режим
+    QVERIFY(!QDir(dir.filePath("Data")).exists());
+    QVERIFY(!writeTemp(dir, AppPaths::kPortableMarker, QByteArray()).isEmpty());
+    QVERIFY(AppPaths::portableIn(dir.path()));                  // маркер и каталог доступен для записи
+    QVERIFY(QDir(dir.filePath("Data")).exists());
+    QVERIFY(QDir(dir.filePath("Data")).entryList(QDir::Files | QDir::Hidden).isEmpty());   // пробный файл удалён
+    QVERIFY(!AppPaths::portableIn(QString()));
+#ifndef Q_OS_WIN
+    // каталог программы недоступен для записи (как Program Files) — portable-режим не включается
+    QTemporaryDir ro;
+    QVERIFY(!writeTemp(ro, AppPaths::kPortableMarker, QByteArray()).isEmpty());
+    QFile::setPermissions(ro.path(), QFileDevice::ReadOwner | QFileDevice::ExeOwner);
+    const bool portable = AppPaths::portableIn(ro.path());
+    QFile::setPermissions(ro.path(), QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
+    if (QFileInfo(ro.path()).isWritable() && QDir(ro.filePath("Data")).exists()) QSKIP("running as root: permissions are not enforced");
+    QVERIFY(!portable);
+#endif
+    // у тестов маркера рядом нет: прежние настройки и каталог данных
+    QVERIFY(!AppPaths::isPortable());
+    QCOMPARE(AppPaths::settings()->format(), QSettings::NativeFormat);
+    QCOMPARE(AppPaths::dataDir(), QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+  }
+
   // ---------- загрузка внешних программ (Windows) ----------
   void testDownloadCommandLines() {
     const QStringList c = ExternalTools::curlArguments("https://example.org/a.zip", "download.zip");

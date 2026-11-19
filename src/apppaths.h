@@ -1,14 +1,27 @@
 #ifndef APPPATHS_H
 #define APPPATHS_H
 
+#include <QSettings>
 #include <QString>
+#include <memory>
 
-// Каталоги данных приложения. Только QtCore.
-// Шаг 5.2 (portable-режим) добавит сюда isPortable() и фабрику настроек.
+// Каталоги и настройки приложения. Только QtCore.
+// Portable-режим: рядом с исполняемым файлом лежит файл-маркер ChromaZ.portable и каталог доступен
+// для записи — тогда настройки (INI) и данные хранятся в <каталог программы>/Data, а не в реестре
+// (HKCU\Software\ChromaZ) и не в профиле пользователя. Без маркера поведение прежнее.
 namespace AppPaths {
 
-// Каталог данных: скачанные внешние программы, автосохранение и т. п. (QStandardPaths::AppDataLocation).
+inline constexpr const char *kPortableMarker = "ChromaZ.portable";
+
+// Portable-режим для программы из каталога appDir: маркер есть, а <appDir>/Data можно создать и
+// записать в него (проверка пробным файлом).
+bool portableIn(const QString &appDir);
+// Portable-режим этой программы (определяется один раз, после создания QCoreApplication).
+bool isPortable();
+// Каталог данных: portable — <каталог программы>/Data, иначе QStandardPaths::AppDataLocation.
 QString dataDir();
+// Настройки: portable — Data/ChromaZ.ini, иначе прежние QSettings("ChromaZ", "ChromaZ").
+std::unique_ptr<QSettings> settings();
 
 } // namespace AppPaths
 

@@ -65,6 +65,7 @@
 #include "minimap2.h"
 #include "consensus.h"
 #include <QToolTip>
+#include "apppaths.h"
 #include "uifont.h"
 #include "tmcalc.h"
 #include "virtualgel.h"
@@ -470,7 +471,8 @@ void ContigWidget::loadRestrictionEnzymes() {
   static const QRegularExpression iisRegex(R"(^([A-Za-z]+)\((-?\d+)/(-?\d+)\)$)");
   static const QRegularExpression validIupacRegex(R"(^[ACGTURYMKWSBDHVN]+$)", QRegularExpression::CaseInsensitiveOption);
   
-  QSettings settings("ChromaZ", "ChromaZ");
+  std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+  QSettings &settings = *settingsHolder;
   QStringList disabledList = settings.value("disabledEnzymes").toStringList();
   
   while (!in.atEnd()) {
@@ -627,7 +629,8 @@ void ContigWidget::showEnzymeSelectionDialog() {
         if (!isEnabled) disabledList.append(restrictionEnzymes[origIdx].name);
       }
     }
-    QSettings settings("ChromaZ", "ChromaZ");
+    std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
+    QSettings &settings = *settingsHolder;
     settings.setValue("disabledEnzymes", disabledList);
     ++enzymeRevision;
     update();
