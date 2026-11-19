@@ -27,11 +27,15 @@ FunctionEnd
 ; Пользователь может выбрать любую папку. Чтобы деинсталлятор (RMDir /r) никогда не удалил чужие файлы,
 ; программа всегда ставится в папку с именем ChromaZ: если выбранная папка так не называется,
 ; добавляем подпапку.
-Function dirLeave
+Function EnsureAppFolder
     StrLen $0 "\${APP_NAME}"
     StrCpy $1 $INSTDIR "" -$0
     StrCmp $1 "\${APP_NAME}" +2 0
         StrCpy $INSTDIR "$INSTDIR\${APP_NAME}"
+FunctionEnd
+
+Function dirLeave
+    Call EnsureAppFolder
 FunctionEnd
 
 Page directory "" "" dirLeave
@@ -41,7 +45,11 @@ UninstPage uninstConfirm
 UninstPage instfiles
 
 Section "MainSection" SEC01
+    ; При тихой установке (/S /D=...) страницы выбора папки нет — та же проверка имени папки здесь.
+    Call EnsureAppFolder
     SetOutPath "$INSTDIR"
+    ; Папка установки — для повторной установки и обновления (InstallDirRegKey выше).
+    WriteRegStr HKLM "Software\${APP_NAME}" "Install_Dir" "$INSTDIR"
     
     ; Копируем файлы приложения
     File /r "..\win\*.*"
