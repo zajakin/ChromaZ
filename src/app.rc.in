@@ -1,0 +1,32 @@
+// Ресурсы Windows: значок программы и сведения о версии (свойства файла в Проводнике).
+// Создаётся CMake из app.rc.in (configure_file); только ASCII.
+IDI_ICON1 ICON "@APP_ICON_PATH@"
+
+1 VERSIONINFO
+FILEVERSION     @RC_VERSION_COMMAS@
+PRODUCTVERSION  @RC_VERSION_COMMAS@
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          0x40004L
+FILETYPE        0x1L
+FILESUBTYPE     0x0L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName",      "Pawel Zayakin"
+      VALUE "FileDescription",  "ChromaZ - Sanger chromatogram viewer and contig editor"
+      VALUE "FileVersion",      "@APP_VERSION@"
+      VALUE "InternalName",     "ChromaZ"
+      VALUE "LegalCopyright",   "Copyright (c) 2026 Pawel Zayakin. MIT License."
+      VALUE "OriginalFilename", "ChromaZ.exe"
+      VALUE "ProductName",      "ChromaZ"
+      VALUE "ProductVersion",   "@APP_VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

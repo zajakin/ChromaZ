@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/">
         <file>bionetc.txt</file>
+        <file alias="chromaz.png">../chromaz.png</file>
     </qresource>
 </RCC>

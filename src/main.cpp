@@ -1,5 +1,6 @@
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QIcon>
 #include <QMessageBox>
 #include <cstdio>
 #include "mainwindow.h"
@@ -13,6 +14,7 @@ int main(int argc, char *argv[]) {
     QApplication a(argc, argv);
     QCoreApplication::setApplicationName("ChromaZ");
     QCoreApplication::setApplicationVersion(CHROMAZ_VERSION);
+    QApplication::setWindowIcon(QIcon(QStringLiteral(":/chromaz.png")));   // окно и панель задач
 
     QCommandLineParser parser;
     Cli::setupParser(parser);

@@ -134,6 +134,22 @@ if(APPLE)
     )
 endif()
 
+if(WIN32)
+    # Значок и сведения о версии в ChromaZ.exe (Проводник, панель задач). Числовая версия ресурса —
+    # первые четыре числа из APP_VERSION («1.0-1» → 1,0,1,0).
+    enable_language(RC)
+    string(REGEX MATCHALL "[0-9]+" RC_VERSION_PARTS "${APP_VERSION}")
+    list(APPEND RC_VERSION_PARTS 0 0 0 0)
+    list(GET RC_VERSION_PARTS 0 RC_V0)
+    list(GET RC_VERSION_PARTS 1 RC_V1)
+    list(GET RC_VERSION_PARTS 2 RC_V2)
+    list(GET RC_VERSION_PARTS 3 RC_V3)
+    set(RC_VERSION_COMMAS "${RC_V0},${RC_V1},${RC_V2},${RC_V3}")
+    set(APP_ICON_PATH "${CMAKE_CURRENT_SOURCE_DIR}/app.ico")
+    configure_file(app.rc.in "${CMAKE_CURRENT_BINARY_DIR}/app.rc" @ONLY)
+    target_sources(ChromaZ PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/app.rc")
+endif()
+
 target_link_libraries(ChromaZ PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::TextToSpeech Qt6::PrintSupport Threads::Threads)
 
 enable_testing()
