@@ -365,6 +365,51 @@ jobs:
         echo "APP_PATH=$APP_PATH" >> $GITHUB_ENV
         $QT_ROOT_DIR/bin/macdeployqt "$APP_PATH"
 
+    - name: Remove FFmpeg, add licences, list the bundle
+      run: |
+        set -eu
+        # FFmpeg программе не нужен (речь синтезирует система): плагин и библиотеки удаляются до подписи.
+        rm -f "$APP_PATH/Contents/PlugIns/multimedia/libffmpegmediaplugin.dylib"
+        if [ -d "$APP_PATH/Contents/Frameworks" ]; then
+          find "$APP_PATH/Contents/Frameworks" -maxdepth 1 \( -name 'libavcodec*' -o -name 'libavformat*' \
+            -o -name 'libavutil*' -o -name 'libswresample*' -o -name 'libswscale*' \) -print -exec rm -rf {} +
+        fi
+        mkdir -p "$APP_PATH/Contents/Resources"
+        cp -R licenses "$APP_PATH/Contents/Resources/licenses"
+        cp LICENSE "$APP_PATH/Contents/Resources/licenses/LICENSE.txt"
+        # Полный список файлов бандла — по нему сверяется сводка лицензий.
+        (cd "$APP_PATH" && find . -type f | sort) > macos-manifest.txt
+        wc -l macos-manifest.txt
+
+    - name: Upload the file list of the macOS bundle
+      uses: actions/upload-artifact@v7
+      with:
+        name: macos-manifest
+        path: macos-manifest.txt
+        retention-days: 30
+
+    - name: Check that the bundle starts without FFmpeg
+      continue-on-error: true
+      run: |
+        set -eu
+        T="$RUNNER_TEMP/bundle-test"
+        rm -rf "$T" && mkdir -p "$T"
+        # Два перекрывающихся рида.
+        python3 - "$T" <<'PY'
+        import random, sys
+        random.seed(11)
+        ref = ''.join(random.choice('ACGT') for _ in range(1500))
+        open(sys.argv[1] + '/r1.fasta', 'w').write('>r1\n' + ref[100:700] + '\n')
+        open(sys.argv[1] + '/r2.fasta', 'w').write('>r2\n' + ref[500:1100] + '\n')
+        PY
+        "$APP_PATH/Contents/MacOS/ChromaZ" "$T/r1.fasta" "$T/r2.fasta" --export-fasta "$T/out.fasta" --quit &
+        pid=$!
+        for i in $(seq 1 120); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+        if kill -0 "$pid" 2>/dev/null; then kill "$pid"; echo "ChromaZ did not finish in 120 s"; exit 1; fi
+        wait "$pid"
+        test -s "$T/out.fasta"
+        echo "OK: $(head -c 60 "$T/out.fasta")"
+
     - name: Import signing certificate (if configured)
       if: ${{ env.HAS_MAC_CERT == 'true' }}
       env:
