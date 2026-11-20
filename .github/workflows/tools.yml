@@ -14,10 +14,11 @@ on:
         type: choice
         options:
           - minimap2
+          - primer3
       version:
-        description: 'Version (e.g. 2.31)'
-        required: true
-        default: '2.31'
+        description: 'Version (empty: minimap2 2.31, Primer3 2.6.1)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -25,6 +26,9 @@ permissions:
 env:
   # SHA-256 официальных архивов исходников. Новую версию сначала проверить и внести сюда.
   MINIMAP2_2_31_SHA256: c1351de6319c123369c2f4f37ba0ccf18c7ace47e2b1c0a35e30056b4a3bd9c9
+  # Архив тега GitHub (archive/refs/tags/v2.6.1.tar.gz), проверен 17.11.2026. Если GitHub пересоберёт
+  # архив, задание упадёт и напечатает новый хэш — его нужно проверить и внести сюда.
+  PRIMER3_2_6_1_SHA256: 805cef7ef39607cd40f0f5bb8b32e35e20007153a0a55131dd430ce644c8fb9e
 
 jobs:
   build-minimap2:
@@ -39,7 +43,7 @@ jobs:
 
       - name: Download and verify the sources
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '2.31' }}
         run: |
           set -eu
           key="MINIMAP2_$(echo "$VERSION" | tr . _)_SHA256"
@@ -55,7 +59,7 @@ jobs:
 
       - name: Build minimap2.exe (unmodified sources, static mingw-w64)
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '2.31' }}
         run: |
           set -eu
           cd "minimap2-$VERSION"
@@ -75,7 +79,7 @@ jobs:
 
       - name: Pack minimap2-<version>-win64.zip
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '2.31' }}
         run: |
           set -eu
           mkdir -p dist/minimap2
@@ -168,7 +172,7 @@ jobs:
       - name: Publish the pre-release tools-minimap2-<version>
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '2.31' }}
         run: |
           set -eu
           # Предрелиз, не «latest»: ссылки releases/latest в README ведут на ChromaZ, а chocolatey.yml
@@ -179,4 +183,176 @@ jobs:
             --notes "minimap2 $VERSION built for Windows from the unmodified sources by the ChromaZ project; ChromaZ downloads it with Alignment → External Tools → Download. minimap2 is MIT-licensed; zlib and the mingw-w64 runtime are linked in statically (see THIRD-PARTY-*.txt in the zip). Checksums: SHA256SUMS.txt." \
             dist/*.zip dist/*.tar.bz2 dist/SHA256SUMS.txt
           echo "Put the SHA-256 of the zip into the minimap2 descriptor in src/externaltools.cpp:"
+          cat dist/SHA256SUMS.txt
+
+  # ---- Primer3 (GPL-2.0-or-later; Amplicon3 внутри primer3_core — GPL-3.0-or-later) ----
+  # Официальный primer3_core.exe требует libgcc_s_seh-1.dll и libstdc++-6.dll, которых нет в архиве,
+  # поэтому — статическая сборка mingw-w64 из неизменённых исходников.
+  build-primer3:
+    if: inputs.tool == 'primer3'
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    env:
+      VERSION: ${{ inputs.version || '2.6.1' }}
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make ca-certificates curl zip file mingw-w64
+
+      - name: Check out ChromaZ (licence texts)
+        uses: actions/checkout@v5
+        with:
+          path: chromaz
+
+      - name: Download and verify the sources
+        run: |
+          set -eu
+          key="PRIMER3_$(echo "$VERSION" | tr . _)_SHA256"
+          expected="$(printenv "$key" || true)"
+          if [ -z "$expected" ]; then
+            echo "No pinned SHA-256 for Primer3 $VERSION: add $key to env in .github/workflows/tools.yml"
+            exit 1
+          fi
+          curl --fail --location --proto =https --proto-redir =https -o "primer3-$VERSION.tar.gz" \
+            "https://github.com/primer3-org/primer3/archive/refs/tags/v$VERSION.tar.gz"
+          if ! echo "$expected  primer3-$VERSION.tar.gz" | sha256sum -c -; then
+            echo "The source archive is not the pinned one. Its SHA-256 now:"
+            sha256sum "primer3-$VERSION.tar.gz"
+            exit 1
+          fi
+          tar -xzf "primer3-$VERSION.tar.gz"
+
+      - name: Build primer3_core.exe (unmodified sources, static mingw-w64)
+        run: |
+          set -eu
+          cd "primer3-$VERSION"
+          make -C src TESTOPTS=--windows CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ \
+            AR=x86_64-w64-mingw32-ar RANLIB=x86_64-w64-mingw32-ranlib \
+            LIBOPTS="-static -static-libgcc -static-libstdc++" primer3_core.exe
+          ls -la src/primer3_core.exe
+          file src/primer3_core.exe
+          # Только системные библиотеки Windows: libgcc, libstdc++ и winpthreads должны войти статически.
+          dlls="$(x86_64-w64-mingw32-objdump -p src/primer3_core.exe | awk '/DLL Name/ {print tolower($3)}' | sort -u)"
+          echo "$dlls"
+          for d in $dlls; do
+            case "$d" in
+              kernel32.dll|msvcrt.dll) ;;
+              *) echo "Unexpected DLL dependency: $d"; exit 1 ;;
+            esac
+          done
+
+      - name: Pack primer3-<version>-win64.zip
+        run: |
+          set -eu
+          src="primer3-$VERSION"
+          mkdir -p dist/primer3
+          cp "$src/src/primer3_core.exe" dist/primer3/
+          cp -r "$src/primer3_config" dist/primer3/primer3_config
+          test -f dist/primer3/primer3_config/stack.ds
+          lic=""
+          for f in LICENSE LICENSE.txt COPYING COPYING.txt; do
+            if [ -f "$src/$f" ]; then lic="$src/$f"; break; fi
+          done
+          if [ -z "$lic" ]; then echo "No licence file in the Primer3 sources:"; ls "$src"; exit 1; fi
+          cp "$lic" dist/primer3/LICENSE
+          # Amplicon3 (часть primer3_core) — GPL-3.0-or-later: дословный текст GPL-3.0 из каталога licenses ChromaZ.
+          cp chromaz/licenses/GPL-3.0.txt dist/primer3/LICENSE_GPL3_for_Amplicon3
+          cp /usr/share/doc/mingw-w64-x86-64-dev/copyright dist/primer3/THIRD-PARTY-mingw-w64.txt
+          cat > dist/primer3/README.txt <<EOF
+          Primer3 $VERSION for Windows (64-bit): primer3_core.exe and the thermodynamic parameters (primer3_config)
+
+          Built by the ChromaZ project from the unmodified sources:
+          https://github.com/primer3-org/primer3/archive/refs/tags/v$VERSION.tar.gz
+          (the same archive is attached to this release as primer3-$VERSION.tar.gz)
+
+          Build command (Debian trixie, mingw-w64):
+          make -C src TESTOPTS=--windows CC=x86_64-w64-mingw32-gcc CXX=x86_64-w64-mingw32-g++ AR=x86_64-w64-mingw32-ar RANLIB=x86_64-w64-mingw32-ranlib LIBOPTS="-static -static-libgcc -static-libstdc++" primer3_core.exe
+
+          Primer3 is distributed under the GNU General Public License, version 2 or later: see LICENSE.
+          Amplicon3, which is part of primer3_core, is distributed under the GNU General Public License,
+          version 3 or later: see LICENSE_GPL3_for_Amplicon3.
+          The mingw-w64 runtime start-up code is linked in statically: see THIRD-PARTY-mingw-w64.txt.
+          EOF
+          (cd dist && zip -r "primer3-$VERSION-win64.zip" primer3)
+          cp "primer3-$VERSION.tar.gz" dist/
+          (cd dist && sha256sum "primer3-$VERSION-win64.zip" "primer3-$VERSION.tar.gz" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v7
+        with:
+          name: primer3-win64
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS.txt
+
+  verify-primer3:
+    needs: build-primer3
+    runs-on: windows-latest
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: primer3-win64
+
+      - name: Design primers on a random template with primer3_core.exe
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Expand-Archive -Path (Get-ChildItem -Filter '*-win64.zip').FullName -DestinationPath .
+          $exe = Join-Path $PWD 'primer3\primer3_core.exe'
+          $about = & $exe --about
+          if ($LASTEXITCODE -ne 0) { throw 'primer3_core --about failed' }
+          Write-Host $about
+          # Случайный шаблон 600 п.н.; путь к параметрам — полный, с завершающим разделителем.
+          $rng = [System.Random]::new(7)
+          $t = -join (1..600 | ForEach-Object { 'ACGT'[$rng.Next(4)] })
+          $cfg = (Join-Path $PWD 'primer3\primer3_config') + '\'
+          $in = "SEQUENCE_ID=test`nSEQUENCE_TEMPLATE=$t`nPRIMER_TASK=generic`nPRIMER_FIRST_BASE_INDEX=0`nPRIMER_THERMODYNAMIC_PARAMETERS_PATH=$cfg`n=`n"
+          $text = ($in | & $exe --strict_tags) -join "`n"
+          if ($LASTEXITCODE -ne 0) { throw "primer3_core failed: $text" }
+          if ($text -match 'PRIMER_ERROR=(.*)') { throw "Primer3 error: $($Matches[1])" }
+          if ($text -notmatch 'PRIMER_PAIR_NUM_RETURNED=([1-9][0-9]*)') { throw "No primer pairs returned: $text" }
+          Write-Host "PRIMER_PAIR_NUM_RETURNED=$($Matches[1])"
+          # Координаты: левый «начало,длина», правый «последнее основание,длина».
+          function Tag([string]$name) { if ($text -match "(?m)^$name=(.*)$") { return $Matches[1].Trim() } throw "No $name" }
+          function RevComp([string]$s) {
+            $map = @{ A = 'T'; C = 'G'; G = 'C'; T = 'A' }
+            -join ($s.ToCharArray()[($s.Length - 1)..0] | ForEach-Object { $map[[string]$_] })
+          }
+          $l = (Tag 'PRIMER_LEFT_0') -split ','
+          $r = (Tag 'PRIMER_RIGHT_0') -split ','
+          $left = $t.Substring([int]$l[0], [int]$l[1])
+          $right = RevComp $t.Substring([int]$r[0] - [int]$r[1] + 1, [int]$r[1])
+          if ($left -ne (Tag 'PRIMER_LEFT_0_SEQUENCE')) { throw "Left primer $(Tag 'PRIMER_LEFT_0_SEQUENCE') is not template[$($l -join ',')]" }
+          if ($right -ne (Tag 'PRIMER_RIGHT_0_SEQUENCE')) { throw "Right primer $(Tag 'PRIMER_RIGHT_0_SEQUENCE') is not the reverse complement at $($r -join ',')" }
+          $size = [int]$r[0] - [int]$l[0] + 1
+          if ($size -ne [int](Tag 'PRIMER_PAIR_0_PRODUCT_SIZE')) { throw "Product size $(Tag 'PRIMER_PAIR_0_PRODUCT_SIZE') instead of $size" }
+          Write-Host "Left $($l -join ','), right $($r -join ','), product $size bp: OK"
+
+  release-primer3:
+    needs: [build-primer3, verify-primer3]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the build
+        uses: actions/download-artifact@v8
+        with:
+          name: primer3-win64
+          path: dist
+
+      - name: Publish the pre-release tools-primer3-<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || '2.6.1' }}
+        run: |
+          set -eu
+          # Предрелиз, не «latest»: ссылки releases/latest в README ведут на ChromaZ, а chocolatey.yml
+          # предрелизы пропускает.
+          gh release create "tools-primer3-$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false \
+            --title "Primer3 $VERSION for Windows (used by ChromaZ)" \
+            --notes "Primer3 $VERSION built for Windows from the unmodified sources by the ChromaZ project; ChromaZ downloads it with Alignment → External Tools → Download. Primer3 is licensed under GPL-2.0-or-later and its Amplicon3 part under GPL-3.0-or-later (licence texts in the zip); the source archive is attached. The mingw-w64 runtime start-up code is linked in statically (THIRD-PARTY-mingw-w64.txt). Checksums: SHA256SUMS.txt." \
+            dist/*.zip dist/*.tar.gz dist/SHA256SUMS.txt
+          echo "Put the SHA-256 of the zip into the Primer3 descriptor in src/externaltools.cpp:"
           cat dist/SHA256SUMS.txt

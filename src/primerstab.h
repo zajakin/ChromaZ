@@ -21,6 +21,7 @@ public:
   // Добавить свои праймеры (повторы по имени и последовательности пропускаются); число добавленных.
   int addPrimers(std::vector<Primer> list);
   QHBoxLayout *buttonRow() const { return buttons; }   // для кнопок шага 6.16
+  std::vector<int> selectedPrimers() const;            // номера в библиотеке выбранных строк
 
 public slots:
   void addPrimerDialog();
@@ -35,7 +36,6 @@ protected:
 private:
   void populate();
   void onItemChanged(QTableWidgetItem *item);
-  std::vector<int> selectedPrimers() const;
   ContigWidget *contig = nullptr;
   QTableWidget *table = nullptr;
   QLabel *summary = nullptr;

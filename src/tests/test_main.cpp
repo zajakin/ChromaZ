@@ -30,6 +30,7 @@
 #include "../orfs.h"
 #include "../seqsearch.h"
 #include "../seqexport.h"
+#include "../primer3.h"
 
 namespace {
 
@@ -2054,6 +2055,225 @@ class TestChromaZ : public QObject {
     QVERIFY(SequenceFileParser::parseSnapGene(other, &why).empty());
     QVERIFY(why.contains("not a SnapGene"));
     QVERIFY(SequenceFileParser::parseSnapGene(writeTemp(dir, "short.dna", "\x09\x00"), &why).empty());
+  }
+
+  // ---------- Primer3 (шаг 6.16) ----------
+  void testPrimer3ParseOutput() {
+    // Вывод primer3_core 2.6.1 (сокращён): generic с двумя парами, check_primers, ошибка.
+    const QByteArray out =
+        "SEQUENCE_ID=t1\nSEQUENCE_TEMPLATE=ACGT\nPRIMER_TASK=generic\n"
+        "PRIMER_WARNING=first warning; second warning\n"
+        "PRIMER_LEFT_EXPLAIN=considered 10, ok 2\nPRIMER_RIGHT_EXPLAIN=considered 12, ok 3\nPRIMER_PAIR_EXPLAIN=considered 6, ok 2\n"
+        "PRIMER_LEFT_NUM_RETURNED=2\nPRIMER_RIGHT_NUM_RETURNED=2\nPRIMER_PAIR_NUM_RETURNED=2\n"
+        "PRIMER_PAIR_0_PENALTY=0.116866\nPRIMER_LEFT_0_PENALTY=0.096356\nPRIMER_RIGHT_0_PENALTY=0.020511\n"
+        "PRIMER_LEFT_0_SEQUENCE=TCTACACTGCTCACTCCAAC\nPRIMER_RIGHT_0_SEQUENCE=ATGGGTTTTAGGTCACCGAA\n"
+        "PRIMER_LEFT_0=9,20\nPRIMER_RIGHT_0=449,20\nPRIMER_LEFT_0_TM=60.096\nPRIMER_RIGHT_0_TM=60.021\n"
+        "PRIMER_LEFT_0_GC_PERCENT=50.000\nPRIMER_RIGHT_0_GC_PERCENT=45.000\n"
+        "PRIMER_LEFT_0_SELF_ANY_TH=0.00\nPRIMER_RIGHT_0_SELF_ANY_TH=1.50\nPRIMER_LEFT_0_SELF_END_TH=0.00\nPRIMER_RIGHT_0_SELF_END_TH=0.00\n"
+        "PRIMER_LEFT_0_HAIRPIN_TH=0.00\nPRIMER_RIGHT_0_HAIRPIN_TH=33.95\nPRIMER_LEFT_0_END_STABILITY=3.7700\nPRIMER_RIGHT_0_END_STABILITY=4.3000\n"
+        "PRIMER_PAIR_0_COMPL_ANY_TH=2.00\nPRIMER_PAIR_0_COMPL_END_TH=1.00\nPRIMER_PAIR_0_PRODUCT_SIZE=441\nPRIMER_PAIR_0_PRODUCT_TM=89.9\n"
+        "PRIMER_PAIR_1_PENALTY=0.2\nPRIMER_LEFT_1_SEQUENCE=TCTACACTGCTCACTCCAAC\nPRIMER_RIGHT_1_SEQUENCE=AATGGGTTTTAGGTCACCGA\n"
+        "PRIMER_LEFT_1=9,20\nPRIMER_RIGHT_1=450,20\nPRIMER_PAIR_1_PRODUCT_SIZE=442\n"
+        "=\n"
+        "SEQUENCE_ID=c1\nPRIMER_TASK=check_primers\nSEQUENCE_PRIMER=CAGGAAACAGCTATGAC\n"
+        "PRIMER_LEFT_0_PROBLEMS= Temperature too low; Too short;\nPRIMER_LEFT_0_SEQUENCE=CAGGAAACAGCTATGAC\n"
+        "PRIMER_LEFT_0=0,17\nPRIMER_LEFT_0_TM=52.555\n"
+        "=\n"
+        "SEQUENCE_ID=long\nPRIMER_ERROR=Specified left primer exceeds built-in maximum of 36\n=\n";
+    const std::vector<Primer3::Record> recs = Primer3::parseOutput(out);
+    QCOMPARE(recs.size(), size_t(3));
+    const Primer3::Record &g = recs[0];
+    QCOMPARE(g.id, QString("t1"));
+    QVERIFY(g.hasTemplate);
+    QCOMPARE(g.warnings, QStringList({"first warning", "second warning"}));
+    QCOMPARE(g.explain.size(), 3);
+    QVERIFY(g.explain[0].startsWith("Left: considered 10"));
+    QCOMPARE(g.pairs.size(), size_t(2));
+    const Primer3::Pair &p = g.pairs[0];
+    QCOMPARE(p.left.start, 9);
+    QCOMPARE(p.left.length, 20);
+    QVERIFY(!p.left.reverse && p.right.reverse);
+    QCOMPARE(p.right.start, 430);   // «449,20»: последнее основание 449 → начало 449 − 20 + 1
+    QCOMPARE(p.right.length, 20);
+    QCOMPARE(p.productSize, 441);
+    QCOMPARE(p.right.start + p.right.length - p.left.start, p.productSize);
+    QVERIFY(qAbs(p.left.tm - 60.096) < 1e-9 && qAbs(p.right.hairpin - 33.95) < 1e-9 && qAbs(p.right.selfAny - 1.5) < 1e-9);
+    QVERIFY(qAbs(p.complAny - 2.0) < 1e-9 && qAbs(p.complEnd - 1.0) < 1e-9 && qAbs(p.productTm - 89.9) < 1e-9);
+    QVERIFY(qAbs(p.penalty - 0.116866) < 1e-9 && qAbs(p.left.endStability - 3.77) < 1e-9 && qAbs(p.left.gc - 50.0) < 1e-9);
+    QCOMPARE(g.pairs[1].right.start, 431);
+    const Primer3::Record &c = recs[1];
+    QVERIFY(!c.hasTemplate && c.pairs.empty());
+    QCOMPARE(c.lefts.size(), size_t(1));
+    QCOMPARE(c.lefts[0].start, -1);   // без шаблона позиции нет
+    QCOMPARE(c.lefts[0].problems, QString("Temperature too low; Too short"));
+    QCOMPARE(recs[2].error, QString("Specified left primer exceeds built-in maximum of 36"));
+    // Оборванный вывод (без «=») разбирается; огромный номер и мусор не роняют разбор.
+    const std::vector<Primer3::Record> cut = Primer3::parseOutput("SEQUENCE_ID=x\nPRIMER_LEFT_5=3,20\nPRIMER_LEFT_99999=1,2\ngarbage\n");
+    QCOMPARE(cut.size(), size_t(1));
+    QCOMPARE(cut[0].lefts.size(), size_t(6));
+    QVERIFY(Primer3::parseOutput(QByteArray()).empty());
+    QCOMPARE(Primer3::parseVersion("libprimer3 release 2.6.1"), QString("2.6.1"));
+    QVERIFY(Primer3::parseVersion("something else").isEmpty());
+  }
+
+  void testPrimer3Input() {
+    const Primer3::Tags t = {{"SEQUENCE_ID", "a"}, {"BAD-NAME", "1"}, {"PRIMER_TASK", "generic\nPRIMER_X=1"}, {"PRIMER_EXPLAIN_FLAG", "0"}};
+    QCOMPARE(Primer3::input({t, {{"SEQUENCE_ID", "b"}}}, "primer3_config/"),
+             QByteArray("SEQUENCE_ID=a\nPRIMER_EXPLAIN_FLAG=0\nPRIMER_THERMODYNAMIC_PARAMETERS_PATH=primer3_config/\nPRIMER_FIRST_BASE_INDEX=0\n=\n"
+                        "SEQUENCE_ID=b\nPRIMER_THERMODYNAMIC_PARAMETERS_PATH=primer3_config/\nPRIMER_FIRST_BASE_INDEX=0\nPRIMER_EXPLAIN_FLAG=1\n=\n"));
+    auto value = [](const Primer3::Tags &tags, const QString &key) {
+      for (const auto &kv : tags) if (kv.first == key) return kv.second;
+      return QString("<none>");
+    };
+    Primer3::Common c;
+    c.name = "my contig";
+    c.templ = QString("ACGTRYN").repeated(200);   // 1400 оснований
+    c.quality = std::vector<int>(1400, 30);
+    const Primer3::Tags pcr = Primer3::pcrTags(c, 600, 100, 0, 0, 5);
+    QCOMPARE(value(pcr, "PRIMER_TASK"), QString("generic"));
+    QCOMPARE(value(pcr, "SEQUENCE_ID"), QString("my contig"));
+    QCOMPARE(value(pcr, "SEQUENCE_TARGET"), QString("600,100"));
+    QCOMPARE(value(pcr, "PRIMER_PRODUCT_SIZE_RANGE"), QString("140-500"));    // цель + 40 … цель + 400
+    QCOMPARE(value(pcr, "SEQUENCE_INCLUDED_REGION"), QString("200,900"));     // от 700 − 500 до 600 + 500
+    QVERIFY(value(pcr, "SEQUENCE_TEMPLATE").startsWith("ACGTNNNACGT"));       // не A/C/G/T → N
+    QCOMPARE(value(pcr, "SEQUENCE_QUALITY").count(' '), 1399);
+    QCOMPARE(value(pcr, "PRIMER_MIN_QUALITY"), QString("20"));
+    QCOMPARE(value(pcr, "PRIMER_MIN_END_QUALITY"), QString("20"));
+    QCOMPARE(value(pcr, "PRIMER_SALT_MONOVALENT"), QString("50.00"));
+    QCOMPARE(value(pcr, "PRIMER_SALT_DIVALENT"), QString("1.50"));
+    QCOMPARE(value(pcr, "PRIMER_DNA_CONC"), QString("250.00"));
+    QCOMPARE(value(pcr, "PRIMER_DNTP_CONC"), QString("<none>"));             // dNTP — по умолчанию Primer3
+    QCOMPARE(value(pcr, "PRIMER_OPT_SIZE"), QString("20"));
+    QCOMPARE(value(pcr, "PRIMER_MAX_TM"), QString("63.00"));
+    c.quality.clear();
+    const Primer3::Tags seq = Primer3::sequencingTags(c, {{0, 50}, {900, 100}}, 400);
+    QCOMPARE(value(seq, "PRIMER_TASK"), QString("pick_sequencing_primers"));
+    QCOMPARE(value(seq, "SEQUENCE_TARGET"), QString("0,50 900,100"));
+    QCOMPARE(value(seq, "PRIMER_SEQUENCING_SPACING"), QString("400"));
+    QCOMPARE(value(seq, "PRIMER_SEQUENCING_INTERVAL"), QString("200"));       // не больше половины прочтения
+    QCOMPARE(value(seq, "PRIMER_SEQUENCING_LEAD"), QString("50"));
+    QCOMPARE(value(seq, "SEQUENCE_QUALITY"), QString("<none>"));
+    const Primer3::Tags chk = Primer3::checkTags("M13", "tgtaaaacgacggccagt", Primer3::Conditions{});
+    QCOMPARE(value(chk, "PRIMER_TASK"), QString("check_primers"));
+    QCOMPARE(value(chk, "SEQUENCE_PRIMER"), QString("TGTAAAACGACGGCCAGT"));
+    QCOMPARE(value(chk, "PRIMER_PICK_ANYWAY"), QString("1"));
+    QCOMPARE(value(chk, "SEQUENCE_TEMPLATE"), QString("<none>"));
+    QVERIFY(Primer3::checkProblem("ACGTNACGT").isEmpty());
+    QVERIFY(!Primer3::checkProblem("ACGTRACGT").isEmpty());
+    QVERIFY(!Primer3::checkProblem(QString(37, 'A')).isEmpty());
+    QVERIFY(Primer3::checkProblem(QString(36, 'A')).isEmpty());
+    // Слабо прочитанные участки: глубина < 2 или средний Q < 20; близкие сливаются.
+    std::vector<int> depth(100, 3);
+    std::vector<float> q(100, 40.0f);
+    for (int i = 0; i < 10; ++i) depth[static_cast<size_t>(i)] = 1;
+    for (int i = 40; i < 45; ++i) q[static_cast<size_t>(i)] = 12.0f;
+    q[70] = q[71] = 15.0f;
+    q[90] = -1.0f;   // нет данных о качестве — не слабая
+    using Ranges = std::vector<std::pair<int, int>>;
+    QCOMPARE(Primer3::weakRegions(depth, q, 2, 20.0, 30), Ranges({{0, 10}, {40, 32}}));
+    QCOMPARE(Primer3::weakRegions(depth, q, 2, 20.0, 1), Ranges({{0, 10}, {40, 5}, {70, 2}}));
+    QCOMPARE(Primer3::weakRegions(depth, q), Ranges({{0, 72}}));
+    QVERIFY(Primer3::weakRegions(std::vector<int>(50, 2), std::vector<float>(50, 20.0f)).empty());
+  }
+
+  void testPrimer3LocateAndDownload() {
+    QTemporaryDir dir;
+    auto put = [&dir](const QString &name, const QByteArray &data) {
+      QDir(dir.path()).mkpath(QFileInfo(name).path());
+      return writeTemp(dir, name, data);
+    };
+    // Каталог загрузки: программа и каталог primer3_config целиком; прежний каталог заменяется.
+    for (const char *f : {"x/primer3/primer3_core.exe", "x/primer3/LICENSE", "x/primer3/primer3_config/stack.ds",
+                          "x/primer3/primer3_config/interpretations/stack_i.ds"})
+      QVERIFY(!put(QString("extracted/") + f, "x").isEmpty());
+    QVERIFY(!put("installed/primer3_config/old.ds", "old").isEmpty());
+    ExternalTools::Download d;
+    d.files = {"primer3_core.exe"};
+    d.optionalFiles = {"LICENSE"};
+    d.dirs = {"primer3_config"};
+    QString err;
+    QVERIFY2(ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed"), &err), qPrintable(err));
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_core.exe")).isFile());
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_config/stack.ds")).isFile());
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_config/interpretations/stack_i.ds")).isFile());
+    QVERIFY(!QFileInfo::exists(dir.filePath("installed/primer3_config/old.ds")));
+    d.dirs << "missing_dir";
+    QVERIFY(!ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed2"), &err));
+    QVERIFY2(err.contains("missing_dir"), qPrintable(err));
+    const ExternalTools::Download &w = ExternalTools::info(ExternalTools::Tool::Primer3).windows;
+    QVERIFY(w.url.startsWith("https://github.com/") && w.url.contains("/tools-primer3-") && w.url.endsWith("-win64.zip"));
+    QCOMPARE(w.files, QStringList({"primer3_core.exe"}));
+    QCOMPARE(w.dirs, QStringList({"primer3_config"}));
+    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Primer3));   // пока хэш zip не внесён
+    const std::vector<ExternalTools::Tool> sup = ExternalTools::supported();
+    QVERIFY(std::find(sup.begin(), sup.end(), ExternalTools::Tool::Primer3) != sup.end());
+#ifdef Q_OS_WIN
+    QSKIP("the rest uses a shell script in place of primer3_core");
+#else
+    // Каталог параметров рядом с программой — раньше системных; Homebrew — ../share/primer3/primer3_config.
+    const QString prog = put("p3/primer3_core", "#!/bin/sh\necho 'libprimer3 release 9.8.7'\n");
+    QVERIFY(QFile::setPermissions(prog, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+    QVERIFY(!put("p3/primer3_config/stack.ds", "x").isEmpty());
+    const Primer3::Tool t = Primer3::locate(dir.filePath("p3"));
+    QCOMPARE(t.program, QFileInfo(prog).absoluteFilePath());
+    QCOMPARE(t.configDir, QDir(dir.filePath("p3/primer3_config")).absolutePath() + "/");
+    QCOMPARE(Primer3::version(t.program), QString("9.8.7"));
+    const QString brew = put("brew/bin/primer3_core", "#!/bin/sh\n");
+    QVERIFY(!put("brew/share/primer3/primer3_config/stack.ds", "x").isEmpty());
+    QCOMPARE(Primer3::findConfigDir(brew), QDir(dir.filePath("brew/share/primer3/primer3_config")).absolutePath() + "/");
+    const ExternalTools::Located l = ExternalTools::locate(ExternalTools::Tool::Primer3, dir.filePath("p3"));
+    QVERIFY(l.found && l.configDir == t.configDir && l.dir == QFileInfo(prog).absolutePath());
+    QCOMPARE(ExternalTools::version(ExternalTools::Tool::Primer3, l), QString("9.8.7"));
+#endif
+  }
+
+  void testPrimer3Run() {
+    const Primer3::Tool tool = Primer3::locate();
+    if (!tool.found()) QSKIP("Primer3 is not installed (sudo apt install primer3)");
+    const QString templ = randomDna(600, 600);   // случайный шаблон 600 п.н., как в проверке сборки для Windows
+    Primer3::Common c;
+    c.name = "random600";
+    c.templ = templ;
+    std::vector<Primer3::Record> out;
+    QString err;
+    std::atomic<bool> cancel{false};
+    QVERIFY2(Primer3::run(tool, {Primer3::pcrTags(c, 250, 100, 0, 0, 5)}, cancel, &out, &err), qPrintable(err));
+    QCOMPARE(out.size(), size_t(1));
+    QVERIFY2(out[0].error.isEmpty(), qPrintable(out[0].error));
+    QVERIFY2(!out[0].pairs.empty(), qPrintable(out[0].explain.join("; ")));
+    for (const Primer3::Pair &p : out[0].pairs) {
+      QCOMPARE(p.left.seq, templ.mid(p.left.start, p.left.length));
+      QCOMPARE(p.right.seq, Ab1Parser::reverseComplement(templ.mid(p.right.start, p.right.length)));
+      QCOMPARE(p.productSize, p.right.start + p.right.length - p.left.start);
+      QVERIFY(p.left.start + p.left.length <= 250 && p.right.start >= 350);   // цель — внутри продукта
+      QVERIFY(p.productSize >= 140 && p.productSize <= 500);
+    }
+    // Tm Primer3 и ChromaZ — обе по SantaLucia 1998; Primer3 ещё учитывает 0,6 мМ dNTP, поэтому ниже.
+    const Primer3::Oligo &l = out[0].pairs[0].left;
+    const double ours = TmCalc::nearestNeighbor(l.seq.toStdString(), 50.0, 1.5, 250.0).tm;
+    QVERIFY2(l.tm < ours && ours - l.tm < 2.0, qPrintable(QString("Primer3 %1, ChromaZ %2").arg(l.tm).arg(ours)));
+    // Секвенирование с качеством: основания с Q < 20 праймеры обходят.
+    c.quality = std::vector<int>(600, 40);
+    for (int i = 0; i < 200; ++i) c.quality[static_cast<size_t>(i)] = 10;
+    QVERIFY2(Primer3::run(tool, {Primer3::sequencingTags(c, {{300, 100}}, 500)}, cancel, &out, &err), qPrintable(err));
+    QCOMPARE(out.size(), size_t(1));
+    QVERIFY2(!out[0].lefts.empty() || !out[0].rights.empty(), qPrintable(out[0].explain.join("; ")));
+    for (const auto *v : {&out[0].lefts, &out[0].rights})
+      for (const Primer3::Oligo &o : *v) QVERIFY2(o.start >= 200, qPrintable(QString::number(o.start)));
+    // Проверка праймеров: две записи за один запуск.
+    QVERIFY2(Primer3::run(tool, {Primer3::checkTags("M13", "TGTAAAACGACGGCCAGT", {}), Primer3::checkTags("M13R", "CAGGAAACAGCTATGAC", {})},
+                          cancel, &out, &err), qPrintable(err));
+    QCOMPARE(out.size(), size_t(2));
+    QCOMPARE(out[0].id, QString("M13"));
+    QVERIFY(out[0].lefts.size() == 1 && out[0].lefts[0].tm > 55.0 && out[0].lefts[0].tm < 65.0);
+    QVERIFY(out[1].lefts.size() == 1 && out[1].lefts[0].problems.contains("Temperature too low"));
+    // Неизвестный тег (--strict_tags): программа завершается с ошибкой, причина — в записи.
+    QVERIFY2(Primer3::run(tool, {{{"SEQUENCE_ID", "bad"}, {"PRIMER_NO_SUCH_TAG", "1"}}}, cancel, &out, &err), qPrintable(err));
+    QVERIFY(!out.empty() && out[0].error.contains("Unrecognized tag"));
+    // Отмена — false и пустая ошибка.
+    cancel = true;
+    QVERIFY(!Primer3::run(tool, {Primer3::pcrTags(c, 250, 100, 0, 0, 5)}, cancel, &out, &err));
+    QVERIFY(err.isEmpty());
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

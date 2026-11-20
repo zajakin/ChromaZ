@@ -45,6 +45,8 @@
 #include "trimsettingsdialog.h"
 #include "differencestab.h"
 #include "primerstab.h"
+#include "primerdesigndialog.h"
+#include "primer3.h"
 #include "orfstab.h"
 #include "bookmarkstab.h"
 #include "uifont.h"
@@ -273,6 +275,7 @@ void MainWindow::writeSettings() {
   settings.setValue("alignmentAlgorithm", static_cast<int>(contigWidget->getAlignmentAlgorithm()));
   settings.setValue("bowtie2Dir", contigWidget->getBowtie2Dir());
   settings.setValue("minimap2Dir", contigWidget->getMinimap2Dir());
+  settings.setValue("primer3Dir", primer3Dir);
   settings.setValue("minimap2Preset", contigWidget->getMinimap2Preset());
   settings.setValue("maxReadsPerFile", maxReadsPerFile);
   if (identitySpin) {
@@ -368,6 +371,7 @@ void MainWindow::readSettings() {
   
   contigWidget->setBowtie2Dir(settings.value("bowtie2Dir").toString());
   contigWidget->setMinimap2Dir(settings.value("minimap2Dir").toString());
+  primer3Dir = settings.value("primer3Dir").toString();
   contigWidget->setMinimap2Preset(settings.value("minimap2Preset", Minimap2::defaultPreset()).toString());
   {
     bool ok = false;
@@ -759,6 +763,16 @@ void MainWindow::createActions() {
   actTmConditions = new QAction("🌡 Tm Conditions...", this);
   actTmConditions->setToolTip("Salt and primer concentrations for the nearest-neighbor Tm");
   connect(actTmConditions, &QAction::triggered, this, &MainWindow::showTmConditions);
+  // Подбор праймеров Primer3 (шаг 6.16): окно — немодальное, цель — из выделения.
+  actDesignPrimers = new QAction("🛠 Design Primers...", this);
+  actDesignPrimers->setToolTip("Design PCR or sequencing primers for the selection, or check library primers, with Primer3 "
+                               "(a separate program: Alignment → External Tools)");
+  connect(actDesignPrimers, &QAction::triggered, this, [this]() { showPrimerDesign(-1, true); });
+  actWeakRegionPrimers = new QAction("🛠 Sequencing Primers for Weak Regions...", this);
+  actWeakRegionPrimers->setToolTip("Design sequencing primers (Primer3) to cover the consensus regions read by fewer than "
+                                   "2 reads or with a mean quality below Q20");
+  connect(actWeakRegionPrimers, &QAction::triggered, this, &MainWindow::designPrimersForWeakRegions);
+  connect(contigWidget, &ContigWidget::designPrimersRequested, this, [this]() { showPrimerDesign(-1, true); });
 
   // ORF (шаг 6.8): щелчок — строки стрелок ORF референса и консенсуса; меню — вкладка и мин. длина.
   actToggleOrfArrows = new QAction("➡ ORFs", this);
@@ -861,7 +875,7 @@ void MainWindow::createActions() {
   connect(actRemoveRef, &QAction::triggered, contigWidget, &ContigWidget::removeReference);
 
   actExternalTools = new QAction("🧰 External Tools...", this);
-  actExternalTools->setToolTip("Bowtie 2 and minimap2: status, location and how to install them");
+  actExternalTools->setToolTip("Bowtie 2, minimap2 and Primer3: status, location and how to install them");
 
   // Пресет minimap2 (-x): подменю Alignment и список на панели (виден только при выбранном minimap2).
   presetGroup = new QActionGroup(this);
@@ -1021,6 +1035,9 @@ void MainWindow::createMenus() {
   primersMenu->addAction(actPrimersTab);
   primersMenu->addAction(actImportPrimers);
   primersMenu->addAction(actTmConditions);
+  primersMenu->addSeparator();
+  primersMenu->addAction(actDesignPrimers);
+  primersMenu->addAction(actWeakRegionPrimers);
   QMenu *orfsMenu = analysisMenu->addMenu("➡ ORFs");
   orfsMenu->addAction(actOrfsTab);
   orfsMenu->addAction(actOrfMinLength);
@@ -1317,8 +1334,11 @@ void MainWindow::createToolBars() {
   primerMenu->addAction(actPrimersTab);
   primerMenu->addAction(actImportPrimers);
   primerMenu->addAction(actTmConditions);
+  primerMenu->addSeparator();
+  primerMenu->addAction(actWeakRegionPrimers);
   primerButton->setMenu(primerMenu);
   resultsBar->addWidget(primerButton);
+  resultsBar->addAction(actDesignPrimers);
   auto *orfButton = new QToolButton(this);
   orfButton->setDefaultAction(actToggleOrfArrows);
   orfButton->setPopupMode(QToolButton::MenuButtonPopup);
@@ -1461,8 +1481,8 @@ void MainWindow::showAboutDialog() {
                       "<a href=\"https://doi.org/10.1093/nar/gkac975\">doi:10.1093/nar/gkac975</a>).</p>"
                       "<p>Point heteroplasmy: the method of PHFinder (Suárez Menéndez M. et al., PeerJ 2023, "
                       "<a href=\"https://doi.org/10.7717/peerj.16028\">doi:10.7717/peerj.16028</a>).</p>"
-                      "<p>Bowtie 2 (GPL-3.0) and minimap2 (MIT) are separate programs that ChromaZ only runs; "
-                      "they are not part of ChromaZ.</p>")
+                      "<p>Bowtie 2 (GPL-3.0), minimap2 (MIT) and Primer3 (GPL-2.0-or-later) are separate programs "
+                      "that ChromaZ only runs; they are not part of ChromaZ.</p>")
                   .arg(CHROMAZ_VERSION, QString::fromLatin1(qVersion())));
   QPushButton *licenses = box.addButton("Third-Party Licenses...", QMessageBox::ActionRole);
   box.addButton(QMessageBox::Ok);
@@ -1759,6 +1779,60 @@ void MainWindow::showPrimersTab() {
   analysisTabs->setCurrentWidget(primersTab);
 }
 
+// «Design Primers» (шаг 6.16): одно немодальное окно; Primer3 ищется с каталогом из «External Tools».
+void MainWindow::showPrimerDesign(int mode, bool fromSelection) {
+  if (!primerDesign) {
+    PrimerDesignDialog::Hooks hooks;
+    hooks.locate = [this]() { return Primer3::locate(primer3Dir); };
+    hooks.selectedLibraryPrimers = [this]() { return primersTab ? primersTab->selectedPrimers() : std::vector<int>(); };
+    hooks.addToLibrary = [this](std::vector<Primer> list) {
+      const int n = primersTab ? primersTab->addPrimers(std::move(list)) : 0;
+      if (n > 0) writeSettings();
+      return n;
+    };
+    hooks.projectName = [this]() { return currentProjectPath.isEmpty() ? QString() : QFileInfo(currentProjectPath).completeBaseName(); };
+    hooks.showExternalTools = [this]() { showExternalTools(ExternalTools::info(ExternalTools::Tool::Primer3).id); };
+    hooks.showTmConditions = [this]() { showTmConditions(); };
+    primerDesign = new PrimerDesignDialog(contigWidget, hooks, this);
+  }
+  if (mode >= 0) primerDesign->setMode(static_cast<PrimerDesignDialog::Mode>(mode));
+  if (fromSelection) primerDesign->useSelection();
+  primerDesign->show();
+  primerDesign->raise();
+  primerDesign->activateWindow();
+}
+
+// Праймеры секвенирования для участков консенсуса с глубиной меньше 2 или средним Q меньше 20.
+void MainWindow::designPrimersForWeakRegions() {
+  const QString cons = contigWidget->templateSequence(1);
+  if (cons.isEmpty()) {
+    QMessageBox::information(this, "Sequencing Primers for Weak Regions", "There is no consensus yet: open and align reads first.");
+    return;
+  }
+  const ColumnStats &st = contigWidget->columnStats();
+  std::vector<int> depth;
+  std::vector<float> meanQ;
+  depth.reserve(static_cast<size_t>(cons.size()));
+  for (int pos = 0; pos < cons.size(); ++pos) {
+    const int col = contigWidget->templateColumn(1, pos);
+    const bool ok = col >= 0 && col < static_cast<int>(st.depth.size());
+    depth.push_back(ok ? st.depth[static_cast<size_t>(col)] : 0);
+    meanQ.push_back(ok && col < static_cast<int>(st.meanQ.size()) ? st.meanQ[static_cast<size_t>(col)] : -1.0f);
+  }
+  const std::vector<std::pair<int, int>> weak = Primer3::weakRegions(depth, meanQ);
+  if (weak.empty()) {
+    QMessageBox::information(this, "Sequencing Primers for Weak Regions",
+                             "Every consensus base is read by at least 2 reads with a mean quality of Q20 or more.");
+    return;
+  }
+  showPrimerDesign(PrimerDesignDialog::Sequencing, false);
+  primerDesign->setTargets(weak);
+  int bases = 0;
+  for (const auto &w : weak) bases += w.second;
+  statusBar()->showMessage(QString("%1 weak region%2 (%3 bp): press «Design» for sequencing primers")
+                               .arg(weak.size()).arg(weak.size() == 1 ? "" : "s").arg(bases), 8000);
+}
+
 // Условия расчёта Tm: для праймеров библиотеки и для окна «Properties».
 void MainWindow::showTmConditions() {
   QDialog dlg(this);
@@ -1948,7 +2022,14 @@ void MainWindow::createAnalysisDock() {
   miniMap = new MiniMapWidget(contigWidget, scrollArea, box);
   statsLabel = new QLabel("No alignment", box);
   lay->addWidget(miniMap, 1);
-  lay->addWidget(statsLabel);
+  auto *statsRow = new QHBoxLayout;
+  statsRow->addWidget(statsLabel, 1);
+  auto *weakBtn = new QToolButton(box);
+  weakBtn->setDefaultAction(actWeakRegionPrimers);
+  weakBtn->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  weakBtn->setAutoRaise(true);
+  statsRow->addWidget(weakBtn);
+  lay->addLayout(statsRow);
   analysisTabs->addTab(box, "🗺 Coverage");
   diffTab = new DifferencesTab(analysisTabs);
   diffTab->setObjectName("DifferencesTab");
@@ -1956,6 +2037,20 @@ void MainWindow::createAnalysisDock() {
   primersTab = new PrimersTab(contigWidget, analysisTabs);
   primersTab->setObjectName("PrimersTab");
   analysisTabs->addTab(primersTab, "🎯 Primers");
+  {
+    auto *design = new QPushButton("🛠 Design...", primersTab);
+    design->setToolTip(actDesignPrimers->toolTip());
+    connect(design, &QPushButton::clicked, this, [this]() { showPrimerDesign(PrimerDesignDialog::Pcr, true); });
+    auto *check = new QPushButton("🔍 Check with Primer3", primersTab);
+    check->setToolTip("Tm, GC, self-dimers, hairpin and 3' end stability of the selected primers (all shown primers when "
+                      "none is selected), calculated by Primer3");
+    connect(check, &QPushButton::clicked, this, [this]() {
+      showPrimerDesign(PrimerDesignDialog::Check, false);
+      if (primerDesign) primerDesign->startDesign();
+    });
+    primersTab->buttonRow()->addWidget(design);
+    primersTab->buttonRow()->addWidget(check);
+  }
   // Число сайтов на вкладке зависит от библиотеки, консенсуса и референса.
   connect(contigWidget, &ContigWidget::primersChanged, primersTab, &PrimersTab::markStale);
   connect(contigWidget, &ContigWidget::consensusUpdated, primersTab, &PrimersTab::markStale);
@@ -2343,13 +2438,16 @@ void MainWindow::updateAlgorithmAvailability() {
 void MainWindow::showExternalTools(const QString &focusId) {
   const QString bt2 = ExternalTools::info(ExternalTools::Tool::Bowtie2).id;
   const QString mm2 = ExternalTools::info(ExternalTools::Tool::Minimap2).id;
+  const QString p3 = ExternalTools::info(ExternalTools::Tool::Primer3).id;
   QMap<QString, QString> dirs;
   dirs.insert(bt2, contigWidget->getBowtie2Dir());
   dirs.insert(mm2, contigWidget->getMinimap2Dir());
+  dirs.insert(p3, primer3Dir);
   ExternalToolsDialog dlg(dirs, focusId, this);
   dlg.exec();
   contigWidget->setBowtie2Dir(dlg.directories().value(bt2));
   contigWidget->setMinimap2Dir(dlg.directories().value(mm2));
+  primer3Dir = dlg.directories().value(p3);
   writeSettings();
   updateAlgorithmAvailability();
   updatePresetUi();

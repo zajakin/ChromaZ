@@ -82,3 +82,11 @@ separate third-party software under their own licences, which ChromaZ only start
   Windows: the ChromaZ project publishes an unmodified static build in the
   GitHub release tools-minimap2-<version>; zlib and the mingw-w64 runtime
   (winpthreads) are linked into it, and their licence texts are in the same archive.
+
+- Primer3 (GPL-2.0-or-later; its Amplicon3 part is GPL-3.0-or-later),
+  https://github.com/primer3-org/primer3 - used by Analysis > Primers > Design Primers.
+  Linux and macOS: install it with the package manager (apt, Homebrew).
+  Windows: the ChromaZ project publishes an unmodified static build in the
+  GitHub release tools-primer3-<version>, together with the source archive and
+  the GPL-2.0 and GPL-3.0 texts; the mingw-w64 runtime start-up code is linked
+  into it, and its licence text is in the same archive.

@@ -90,6 +90,8 @@ add_executable(ChromaZ WIN32
     variants.h
     primers.cpp
     primers.h
+    primer3.cpp
+    primer3.h
     orfs.cpp
     orfs.h
     seqsearch.cpp
@@ -138,6 +140,8 @@ add_executable(ChromaZ WIN32
     differencestab.h
     primerstab.cpp
     primerstab.h
+    primerdesigndialog.cpp
+    primerdesigndialog.h
     orfstab.cpp
     orfstab.h
     bookmarkstab.cpp
@@ -205,6 +209,8 @@ add_executable(ChromaZTests
     variants.h
     primers.cpp
     primers.h
+    primer3.cpp
+    primer3.h
     orfs.cpp
     orfs.h
     seqsearch.cpp

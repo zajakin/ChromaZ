@@ -74,6 +74,9 @@ private slots:
   void showDifferencesTab();
   void showPrimersTab();
   void showTmConditions();
+  // «Design Primers» (шаг 6.16): mode — PrimerDesignDialog::Mode; fromSelection — цель из выделения.
+  void showPrimerDesign(int mode, bool fromSelection);
+  void designPrimersForWeakRegions();
   void showOrfsTab();
   void syncOrfArrowActions();
   void applySearchOptions();     // меню параметров поиска → ContigWidget и подсказка поля поиска
@@ -141,6 +144,10 @@ private:
   QAction *actPrimersTab = nullptr;
   QAction *actImportPrimers = nullptr;
   QAction *actTmConditions = nullptr;
+  QAction *actDesignPrimers = nullptr;       // «🛠 Design Primers…» (шаг 6.16)
+  QAction *actWeakRegionPrimers = nullptr;   // праймеры секвенирования для слабо прочитанных участков
+  class PrimerDesignDialog *primerDesign = nullptr;
+  QString primer3Dir;                        // каталог Primer3, выбранный в «External Tools» (пусто — искать)
   class OrfsTab *orfsTab = nullptr;          // вкладка «ORFs» (шаг 6.8)
   QAction *actToggleOrfArrows = nullptr;
   QAction *actOrfArrowsRef = nullptr;

@@ -3105,6 +3105,7 @@ void ContigWidget::clearAll() {
   refreshOrfs();
   updateLayoutGeometry();
   update();
+  emit consensusUpdated();   // консенсус теперь пуст: вкладки и окно подбора праймеров не должны показывать старый
 }
 
 void ContigWidget::runAlignment() {
@@ -3662,6 +3663,32 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       painter.setFont(siteFont);
       const QFontMetrics fm(siteFont);
       const double top = row.y + 2, h = row.height - 4, mid = top + h / 2.0;
+      const int libLanes = libraryPrimerLanes();
+      if (row.lane >= libLanes) {   // подобранные праймеры (шаг 6.16) — пунктирный контур
+        const QColor teal(0x00, 0x89, 0x7B);
+        for (size_t i = 0; i < previewSites.size(); ++i) {
+          const PrimerPreview &s = previewSites[i];
+          if (previewLane[i] != row.lane - libLanes || s.c1 < c0 || s.c0 >= c1) continue;
+          const double x0 = leftMarginWidth + s.c0 * scaleX, x1 = leftMarginWidth + (s.c1 + 1) * scaleX;
+          const double head = std::min(6.0, (x1 - x0) / 2.0);
+          QPainterPath path;
+          if (s.reverse) {
+            path.moveTo(x0, mid); path.lineTo(x0 + head, top); path.lineTo(x1, top); path.lineTo(x1, top + h); path.lineTo(x0 + head, top + h);
+          } else {
+            path.moveTo(x0, top); path.lineTo(x1 - head, top); path.lineTo(x1, mid); path.lineTo(x1 - head, top + h); path.lineTo(x0, top + h);
+          }
+          path.closeSubpath();
+          painter.fillPath(path, QColor(0x00, 0x89, 0x7B, 40));
+          painter.setPen(QPen(teal, 1.5, Qt::DashLine));
+          painter.setBrush(Qt::NoBrush);
+          painter.drawPath(path);
+          if (fm.horizontalAdvance(s.label) + 10 < x1 - x0) {
+            painter.setPen(teal);
+            painter.drawText(QRectF(x0, top, x1 - x0, h), Qt::AlignCenter, s.label);
+          }
+        }
+        break;
+      }
       const PrimerSiteCache &pcache = primerSiteCache;
       for (size_t i = 0; i < pcache.sites.size(); ++i) {
         if (pcache.lane[i] != row.lane) continue;
@@ -3911,10 +3938,10 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       }
       break;
     case HeaderRow::PrimerSites:
-      if (row.lane == 0) {
+      if (row.lane == 0 || (previewLaneCount > 0 && row.lane == libraryPrimerLanes())) {
         painter.setFont(QFont("SansSerif", 7));
         painter.setPen(QColor(0x00, 0x89, 0x7B));
-        painter.drawText(scrollX + 10, row.baseline, "PRIMERS:");
+        painter.drawText(scrollX + 10, row.baseline, row.lane < libraryPrimerLanes() ? "PRIMERS:" : "PRIMER3:");
       }
       break;
     case HeaderRow::OrfArrows:
@@ -4254,6 +4281,7 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
     connect(blastAct, &QAction::triggered, this, &ContigWidget::openInNcbiBlast);
     QAction *propAct = menu.addAction("📊 Sequence & Protein Properties");
     connect(propAct, &QAction::triggered, this, &ContigWidget::showSequenceProperties);
+    connect(menu.addAction("🛠 Design Primers..."), &QAction::triggered, this, &ContigWidget::designPrimersRequested);
     menu.addSeparator();
   }
   
@@ -4572,13 +4600,65 @@ void ContigWidget::refreshPrimerSites() {
     }
     c.laneCount = static_cast<int>(laneEnd.size());
   }
-  const int lanes = showPrimerSites ? c.laneCount : 0;
+  const int lanes = libraryPrimerLanes() + previewLaneCount;
   if (lanes != primerRowsLanes || source != primerRowsSource) {
     primerRowsLanes = lanes;
     primerRowsSource = source;
     rebuildHeaderLayout();
     updateLayoutGeometry();
   }
+}
+
+QString ContigWidget::templateSequence(int source) const {
+  if (source == 0) return hasUserReference() ? refCoords().ungapped : QString();
+  return consCoords().ungapped;
+}
+
+std::vector<int> ContigWidget::templateQuality(int source) const {
+  if (source == 0) return {};
+  const SeqCoords &cc = consCoords();
+  std::vector<int> q;
+  if (consensusQual.size() < static_cast<size_t>(consensusSeq.size())) return q;
+  q.reserve(static_cast<size_t>(cc.length()));
+  for (int pos = 1; pos <= cc.length(); ++pos) q.push_back(consensusQual[static_cast<size_t>(cc.colOf(pos))]);
+  return q;
+}
+
+std::pair<int, int> ContigWidget::templateRange(int source, int c0, int c1) const {
+  return (source == 0 ? refCoords() : consCoords()).ungappedRange(c0, c1);
+}
+
+int ContigWidget::templateColumn(int source, int pos) const {
+  return (source == 0 ? refCoords() : consCoords()).colOf(pos + 1);
+}
+
+bool ContigWidget::selectedColumns(int &c0, int &c1) const {
+  if (selTrack == SEL_NONE || selStartCol < 0 || selEndCol < 0) return false;
+  c0 = std::min(selStartCol, selEndCol);
+  c1 = std::max(selStartCol, selEndCol);
+  return true;
+}
+
+void ContigWidget::setPrimerPreview(std::vector<PrimerPreview> list) {
+  previewSites = std::move(list);
+  // Дорожки: жадная упаковка по колонкам, не больше kMaxPrimerLanes; не поместившиеся — в последнюю.
+  std::vector<size_t> order(previewSites.size());
+  for (size_t i = 0; i < order.size(); ++i) order[i] = i;
+  std::stable_sort(order.begin(), order.end(), [this](size_t a, size_t b) { return previewSites[a].c0 < previewSites[b].c0; });
+  previewLane.assign(previewSites.size(), 0);
+  std::vector<int> laneEnd;
+  for (size_t i : order) {
+    int lane = -1;
+    for (int l = 0; l < static_cast<int>(laneEnd.size()); ++l)
+      if (laneEnd[static_cast<size_t>(l)] < previewSites[i].c0) { lane = l; break; }
+    if (lane < 0 && static_cast<int>(laneEnd.size()) < kMaxPrimerLanes) { lane = static_cast<int>(laneEnd.size()); laneEnd.push_back(-1); }
+    if (lane < 0) lane = kMaxPrimerLanes - 1;
+    previewLane[i] = lane;
+    laneEnd[static_cast<size_t>(lane)] = std::max(laneEnd[static_cast<size_t>(lane)], previewSites[i].c1);
+  }
+  previewLaneCount = static_cast<int>(laneEnd.size());
+  refreshPrimerSites();   // число строк шапки
+  update();
 }
 
 bool ContigWidget::primerSiteColumns(const PrimerSite &s, int &c0, int &c1) const {
@@ -4593,7 +4673,7 @@ int ContigWidget::primerSiteAt(int x, int y) const {
   for (const HeaderRow &r : headerRows)
     if (r.kind == HeaderRow::PrimerSites && y >= r.y && y < r.y + r.height) row = &r;
   const int col = getColFromX(x);
-  if (!row || col < 0) return -1;
+  if (!row || col < 0 || row->lane >= libraryPrimerLanes()) return -1;   // дальше — подобранные праймеры
   int found = -1;
   const PrimerSiteCache &c = primerSiteCache;
   for (size_t i = 0; i < c.sites.size(); ++i) {

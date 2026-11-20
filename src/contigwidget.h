@@ -226,6 +226,24 @@ public:
   int primerSitesSource() const;                 // 0 — референс, 1 — консенсус
   const std::vector<PrimerSite> &primerSites() const { return primerSiteCache.sites; }
   int countPrimerSites(int primerIndex, int source) const;   // -1 — нет шаблона
+  // Подбор праймеров (шаг 6.16). Шаблон: source 1 — консенсус, 0 — пользовательский референс; без гэпов.
+  QString templateSequence(int source) const;
+  // Качество оснований консенсуса (ConsensusResult::quality по его основаниям); у референса — пусто.
+  std::vector<int> templateQuality(int source) const;
+  // Колонки [c0, c1] → основания шаблона [from, to) (с 0); позиция (с 0) → колонка (-1 — нет).
+  std::pair<int, int> templateRange(int source, int c0, int c1) const;
+  int templateColumn(int source, int pos) const;
+  // Выделение в колонках [c0, c1] (c0 ≤ c1); false — ничего не выделено.
+  bool selectedColumns(int &c0, int &c1) const;
+  // Пунктирные сайты подобранных праймеров в строке «Primer sites» (по колонкам; видны, даже если
+  // сайты библиотеки скрыты); пустой список — убрать.
+  struct PrimerPreview {
+    int c0 = 0, c1 = 0;           // колонки сайта
+    bool reverse = false;         // праймер на обратной цепи (стрелка влево)
+    QString label;
+  };
+  void setPrimerPreview(std::vector<PrimerPreview> list);
+  const std::vector<PrimerPreview> &primerPreview() const { return previewSites; }
   // ORF (шаг 6.8) референса (source 0) и консенсуса (1): последовательности без гэпов, общий код.
   const std::vector<Orfs::Orf> &orfs(int source) const;
   QString orfSequence(int source) const;          // последовательность без гэпов, в которой искались ORF
@@ -332,6 +350,7 @@ signals:
   void searchProgress(int current, int total);        // после поиска: номер найденного (с 1) и всего
   void bookmarksChanged();
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
+  void designPrimersRequested();             // пункт контекстного меню «Design Primers…» (окно — в MainWindow)
 
 public slots:
   void undo();
@@ -537,6 +556,10 @@ private:
     int laneCount = 0;
   } primerSiteCache;
   int primerRowsLanes = 0, primerRowsSource = -1;   // раскладка шапки, по которой построены строки
+  std::vector<PrimerPreview> previewSites;   // подобранные праймеры (шаг 6.16) — после дорожек библиотеки
+  std::vector<int> previewLane;
+  int previewLaneCount = 0;
+  int libraryPrimerLanes() const { return showPrimerSites ? primerSiteCache.laneCount : 0; }
   void refreshPrimerSites();           // пересчёт сайтов и раскладки шапки при изменении шаблона или библиотеки
   int primerSiteAt(int x, int y) const;
   QString primerSiteTooltip(const PrimerSite &s) const;

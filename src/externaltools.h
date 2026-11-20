@@ -11,7 +11,7 @@
 // описание, поиск, версия и загрузка официального архива на Windows. Только QtCore.
 namespace ExternalTools {
 
-enum class Tool { Bowtie2, Minimap2 };
+enum class Tool { Bowtie2, Minimap2, Primer3 };
 
 // Загрузка готовой программы для Windows. Адрес, версия и хэш — только здесь (externaltools.cpp).
 struct Download {
@@ -21,6 +21,7 @@ struct Download {
   qint64 approxBytes = 0;
   QStringList files;            // обязательные файлы из архива (имена без каталогов)
   QStringList optionalFiles;    // копируются, если есть (лицензия)
+  QStringList dirs;             // обязательные каталоги из архива — копируются целиком (primer3_config)
 };
 
 struct Info {
@@ -43,6 +44,7 @@ struct Located {
   bool found = false;
   QString dir;                  // каталог найденных программ
   QStringList paths;            // исполняемые файлы
+  QString configDir;            // Primer3: каталог термодинамических параметров
 };
 // preferredDir — каталог, выбранный пользователем (пусто — обычный порядок поиска).
 Located locate(Tool t, const QString &preferredDir);
@@ -71,7 +73,8 @@ QStringList tarArguments(const QString &archive, const QString &destDir);
 // SHA-256 файла в нижнем регистре; пусто — файл не прочитан (причина в *error).
 QString sha256OfFile(const QString &path, QString *error = nullptr);
 // Находит в распакованном дереве обязательные и необязательные файлы, а также DLL из каталога
-// первой обязательной программы, и копирует их в targetDir (с заменой).
+// первой обязательной программы, и копирует их в targetDir (с заменой); обязательные каталоги
+// (Download::dirs) копируются целиком, прежнее содержимое заменяется.
 bool collectFiles(const QString &extractedRoot, const Download &d, const QString &targetDir, QString *error);
 
 // Скачивает архив (только https), сверяет SHA-256, распаковывает во временный каталог и копирует

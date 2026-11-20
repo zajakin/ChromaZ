@@ -2,6 +2,7 @@
 #include "apppaths.h"
 #include "bowtie2.h"
 #include "minimap2.h"
+#include "primer3.h"
 #include "samalign.h"
 #include <QCryptographicHash>
 #include <QDir>
@@ -25,7 +26,8 @@ const Info &info(Tool t) {
                                      QStringLiteral("77bfac3a84c54f4032ee851c19917802decc1b28083ce17a5f92a0c4d729bdba"),
                                      57LL * 1024 * 1024,
                                      {QStringLiteral("bowtie2-align-s.exe"), QStringLiteral("bowtie2-build-s.exe")},
-                                     {QStringLiteral("LICENSE")}}};
+                                     {QStringLiteral("LICENSE")},
+                                     {}}};
   // minimap2 для Windows (статическая сборка mingw-w64 из неизменённых исходников) собирает проект
   // ChromaZ: workflow .github/workflows/tools.yml, предрелиз tools-minimap2-<версия>. SHA-256 zip
   // вносится сюда после первого запуска workflow; пока его нет, кнопка «Download…» скрыта.
@@ -40,11 +42,33 @@ const Info &info(Tool t) {
                                       1LL * 1024 * 1024,
                                       {QStringLiteral("minimap2.exe")},
                                       {QStringLiteral("LICENSE.txt"), QStringLiteral("THIRD-PARTY-zlib.txt"),
-                                       QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")}}};
-  return t == Tool::Bowtie2 ? bowtie2 : minimap2;
+                                       QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")},
+                                      {}}};
+  // Primer3 для Windows — тоже собственная статическая сборка из неизменённых исходников (официальный
+  // primer3_core.exe требует DLL MinGW, которых нет в архиве): tools.yml, предрелиз
+  // tools-primer3-<версия>. Вместе с программой нужен каталог параметров primer3_config/.
+  static const Info primer3{Tool::Primer3, QStringLiteral("primer3"), QStringLiteral("Primer3"),
+                            QStringLiteral("primer3_core and its primer3_config folder"), QStringLiteral("GPL-2.0-or-later"),
+                            QStringLiteral("https://github.com/primer3-org/primer3"),
+                            QStringLiteral("sudo apt install primer3"), QStringLiteral("brew install primer3"),
+                            Download{QStringLiteral("2.6.1"),
+                                     QStringLiteral("https://github.com/zajakin/ChromaZ/releases/download/"
+                                                    "tools-primer3-2.6.1/primer3-2.6.1-win64.zip"),
+                                     QString(),   // SHA-256 zip — после запуска tools.yml
+                                     1LL * 1024 * 1024,
+                                     {QStringLiteral("primer3_core.exe")},
+                                     {QStringLiteral("LICENSE"), QStringLiteral("LICENSE_GPL3_for_Amplicon3"),
+                                      QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")},
+                                     {QStringLiteral("primer3_config")}}};
+  switch (t) {
+  case Tool::Bowtie2: return bowtie2;
+  case Tool::Minimap2: return minimap2;
+  case Tool::Primer3: return primer3;
+  }
+  return bowtie2;
 }
 
-std::vector<Tool> supported() { return {Tool::Bowtie2, Tool::Minimap2}; }
+std::vector<Tool> supported() { return {Tool::Bowtie2, Tool::Minimap2, Tool::Primer3}; }
 
 Located locate(Tool t, const QString &preferredDir) {
   Located l;
@@ -55,12 +79,20 @@ Located locate(Tool t, const QString &preferredDir) {
       l.paths = {bt.align, bt.build};
       l.dir = QFileInfo(bt.align).absolutePath();
     }
-  } else {
+  } else if (t == Tool::Minimap2) {
     const QString mm = Minimap2::locate(preferredDir);
     if (!mm.isEmpty()) {
       l.found = true;
       l.paths = {mm};
       l.dir = QFileInfo(mm).absolutePath();
+    }
+  } else {
+    const Primer3::Tool p3 = Primer3::locate(preferredDir);   // найдена — только вместе с primer3_config
+    if (p3.found()) {
+      l.found = true;
+      l.paths = {p3.program};
+      l.dir = QFileInfo(p3.program).absolutePath();
+      l.configDir = p3.configDir;
     }
   }
   return l;
@@ -69,6 +101,7 @@ Located locate(Tool t, const QString &preferredDir) {
 QString version(Tool t, const Located &where) {
   if (!where.found) return QString();
   if (t == Tool::Bowtie2) return Bowtie2::version(Bowtie2::Tools{where.paths.value(0), where.paths.value(1)});
+  if (t == Tool::Primer3) return Primer3::version(where.paths.value(0));
   return Minimap2::version(where.paths.value(0));
 }
 
@@ -136,6 +169,35 @@ QString sha256OfFile(const QString &path, QString *error) {
 
 namespace {
 
+QString findDir(const QString &root, const QString &name) {
+  QDirIterator it(root, QDir::Dirs | QDir::NoDotAndDotDot, QDirIterator::Subdirectories);
+  while (it.hasNext()) {
+    const QString path = it.next();
+    if (QFileInfo(path).fileName().compare(name, Qt::CaseInsensitive) == 0) return path;
+  }
+  return QString();
+}
+
+// Каталог целиком (с подкаталогами); прежний каталог с тем же именем удаляется.
+bool copyDirReplacing(const QString &from, const QString &to, QString *error) {
+  QDir old(to);
+  if (old.exists() && !old.removeRecursively()) {
+    if (error) *error = QString("Could not replace %1 (is the program running?)").arg(QDir::toNativeSeparators(to));
+    return false;
+  }
+  QDirIterator it(from, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
+  const QDir src(from);
+  while (it.hasNext()) {
+    const QString path = it.next();
+    const QString dest = QDir(to).filePath(src.relativeFilePath(path));
+    if (!QDir().mkpath(QFileInfo(dest).absolutePath()) || !QFile::copy(path, dest)) {
+      if (error) *error = QString("Could not copy %1 to %2").arg(src.relativeFilePath(path), QDir::toNativeSeparators(to));
+      return false;
+    }
+  }
+  return true;
+}
+
 QString findFile(const QString &root, const QString &name) {
   QDirIterator it(root, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
   while (it.hasNext()) {
@@ -175,6 +237,15 @@ bool collectFiles(const QString &extractedRoot, const Download &d, const QString
     const QString path = findFile(extractedRoot, name);
     if (!path.isEmpty()) plan.emplace_back(path, QFileInfo(path).fileName());
   }
+  std::vector<std::pair<QString, QString>> dirPlan;   // каталоги: откуда → имя в targetDir
+  for (const QString &name : d.dirs) {
+    const QString path = findDir(extractedRoot, name);
+    if (path.isEmpty()) {
+      if (error) *error = QString("The downloaded archive does not contain the folder %1.").arg(name);
+      return false;
+    }
+    dirPlan.emplace_back(path, QFileInfo(path).fileName());
+  }
   // Библиотеки рядом с программой (если сборка не статическая) — иначе она не запустится.
   if (!programDir.isEmpty()) {
     const QFileInfoList dlls = QDir(programDir).entryInfoList({QStringLiteral("*.dll")}, QDir::Files);
@@ -186,6 +257,8 @@ bool collectFiles(const QString &extractedRoot, const Download &d, const QString
   }
   for (const auto &[from, name] : plan)
     if (!copyReplacing(from, QDir(targetDir).filePath(name), error)) return false;
+  for (const auto &[from, name] : dirPlan)
+    if (!copyDirReplacing(from, QDir(targetDir).filePath(name), error)) return false;
   return true;
 }
 
