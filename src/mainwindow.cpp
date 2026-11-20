@@ -99,6 +99,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::showOrfAChanged, actToggleOrfA, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::showOrfBChanged, actToggleOrfB, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::consensusIupacChanged, actToggleIupac, &QAction::setChecked);
+  connect(contigWidget, &ContigWidget::consensusModeChanged, this, &MainWindow::syncConsensusUi);
   connect(contigWidget, &ContigWidget::alignmentAlgorithmChanged, this, &MainWindow::syncAlgorithmUi);
   connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateAlgorithmAvailability);
   connect(contigWidget, &ContigWidget::minimap2PresetChanged, this, &MainWindow::syncPresetUi);
@@ -213,6 +214,7 @@ void MainWindow::writeSettings() {
   settings.setValue("orfB", contigWidget->isOrfBEnabled());
   settings.setValue("restrictionSites", contigWidget->isRestrictionSitesVisible());
   settings.setValue("iupacConsensus", contigWidget->isIupacConsensusEnabled());
+  settings.setValue("consensusMode", contigWidget->getConsensusMode() == ConsensusMode::Majority ? "majority" : "quality");
   settings.setValue("refineIterations", contigWidget->getRefineIterations());
   settings.setValue("alignThreads", contigWidget->getThreadCount());
   settings.setValue("heteroplasmy", contigWidget->isHeteroplasmyEnabled());
@@ -328,6 +330,10 @@ void MainWindow::readSettings() {
     bool v = settings.value("iupacConsensus", false).toBool();
     contigWidget->setConsensusIupac(v);
     if (actToggleIupac) actToggleIupac->setChecked(v);
+  }
+  if (settings.contains("consensusMode")) {
+    const int m = Cli::parseConsensusMode(settings.value("consensusMode").toString());
+    if (m >= 0) contigWidget->setConsensusMode(static_cast<ConsensusMode>(m));
   }
   if (settings.contains("refineIterations")) {
     int v = settings.value("refineIterations", 0).toInt();
@@ -547,6 +553,19 @@ void MainWindow::createActions() {
     writeSettings();
   });
   
+  // Режим консенсуса (шаг 6.3): Alignment → Consensus и кнопка на панели «View & Zoom».
+  consensusGroup = new QActionGroup(this);
+  actConsensusQuality = new QAction("Quality-weighted", this);
+  actConsensusQuality->setToolTip("Read bases vote with their Phred quality; close calls become N (like CAP3)");
+  actConsensusMajority = new QAction("Majority", this);
+  actConsensusMajority->setToolTip("Each read base is one vote");
+  for (QAction *a : {actConsensusQuality, actConsensusMajority}) { a->setCheckable(true); consensusGroup->addAction(a); }
+  actConsensusQuality->setChecked(true);
+  connect(consensusGroup, &QActionGroup::triggered, this, [this](QAction *a) {
+    contigWidget->setConsensusMode(a == actConsensusMajority ? ConsensusMode::Majority : ConsensusMode::QualityWeighted);
+    writeSettings();
+  });
+
   actToggleAutoRc = new QAction("🔄 Auto RC", this);
   actToggleAutoRc->setToolTip("Automatically orient complementary reads to match reference strand");
   actToggleAutoRc->setCheckable(true);
@@ -683,6 +702,10 @@ void MainWindow::createMenus() {
   presetMenu->setToolTipsVisible(true);
   for (QAction *a : presetActions) presetMenu->addAction(a);
   alignMenu->addAction(actToggleAutoRc);
+  QMenu *consensusMenu = alignMenu->addMenu("⚖ Consensus");
+  consensusMenu->setToolTipsVisible(true);
+  consensusMenu->addAction(actConsensusQuality);
+  consensusMenu->addAction(actConsensusMajority);
   alignMenu->addSeparator();
   alignMenu->addAction(actExternalTools);
   
@@ -864,6 +887,18 @@ void MainWindow::createToolBars() {
   viewBar->addAction(actToggleOrfB);
   viewBar->addAction(actToggleRestr);
   viewBar->addAction(actToggleIupac);
+  // Режим консенсуса: щелчок открывает выбор (тот же, что Alignment → Consensus).
+  consensusButton = new QToolButton(this);
+  consensusButton->setPopupMode(QToolButton::InstantPopup);
+  consensusButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  consensusButton->setAutoRaise(true);
+  auto *consensusPopup = new QMenu(consensusButton);
+  consensusPopup->setToolTipsVisible(true);
+  consensusPopup->addAction(actConsensusQuality);
+  consensusPopup->addAction(actConsensusMajority);
+  consensusButton->setMenu(consensusPopup);
+  viewBar->addWidget(consensusButton);
+  syncConsensusUi(static_cast<int>(contigWidget->getConsensusMode()));
 
   addToolBarBreak(Qt::TopToolBarArea);
   
@@ -1295,6 +1330,16 @@ void MainWindow::maybeRestoreAutosave() {
   }
 }
 
+void MainWindow::syncConsensusUi(int mode) {
+  const bool majority = mode == static_cast<int>(ConsensusMode::Majority);
+  if (actConsensusMajority) (majority ? actConsensusMajority : actConsensusQuality)->setChecked(true);
+  if (consensusButton) {
+    consensusButton->setText(majority ? "⚖ Consensus: Majority" : "⚖ Consensus: Quality");
+    consensusButton->setToolTip(majority ? "Consensus: each read base is one vote (click to change)"
+                                         : "Consensus: read bases vote with their Phred quality (click to change)");
+  }
+}
+
 // ---- нижняя панель анализа: вкладки «Coverage» (миникарта и статистика) и вкладки шагов 6.6–6.10 ----
 void MainWindow::createAnalysisDock() {
   analysisDock = new QDockWidget("Analysis Panel", this);
@@ -1363,7 +1408,7 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   // Сохранённые настройки не трогаем в пакетном режиме и при параметрах, меняющих настройки
   // (иначе разовый запуск переписал бы их). Простое «Открыть с помощью» (ChromaZ file.ab1)
   // по-прежнему запоминает окно и недавние файлы.
-  static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "refine",
+  static const char *settingOptions[] = {"algorithm", "min-identity", "table", "no-auto-rc", "iupac", "consensus", "refine",
                                          "threads", "no-orf-a", "no-orf-b", "restriction", "heteroplasmy",
                                          "ph-main-ratio", "ph-secondary-ratio", "ph-min-quality", "bowtie2-dir",
                                          "minimap2-dir", "minimap2-preset", "max-reads"};
@@ -1403,6 +1448,11 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   }
   if (p.isSet("no-auto-rc")) actToggleAutoRc->setChecked(false);
   if (p.isSet("iupac")) actToggleIupac->setChecked(true);
+  if (p.isSet("consensus")) {
+    const int m = Cli::parseConsensusMode(p.value("consensus"));
+    if (m < 0) reportError("Command line", "Unknown --consensus mode (use quality or majority): " + p.value("consensus"));
+    else contigWidget->setConsensusMode(static_cast<ConsensusMode>(m));
+  }
   if (p.isSet("refine")) { bool ok = false; int v = p.value("refine").toInt(&ok); if (ok) refineSpin->setValue(v); else reportError("Command line", "Invalid --refine value"); }
   if (p.isSet("threads")) { bool ok = false; int v = p.value("threads").toInt(&ok); if (ok) threadsSpin->setValue(v); else reportError("Command line", "Invalid --threads value"); }
   if (p.isSet("no-orf-a")) actToggleOrfA->setChecked(false);

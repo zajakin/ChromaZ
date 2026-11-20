@@ -1016,6 +1016,14 @@ void ContigWidget::setMinIdentityThreshold(double val) {
   if (worker && refineIterations > 0) { pendingRerun = true; worker->cancel(); }
 }
 
+void ContigWidget::setConsensusMode(ConsensusMode mode) {
+  if (consensusMode == mode) return;
+  consensusMode = mode;
+  emit consensusModeChanged(static_cast<int>(consensusMode));
+  calculateConsensusAndSNPs();
+  update();
+}
+
 void ContigWidget::setConsensusIupac(bool enable) {
   if (useIupacConsensus == enable) return;
   useIupacConsensus = enable;
@@ -1931,6 +1939,7 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   root["isAutoReference"] = isAutoReference;
   root["minIdentityThreshold"] = minIdentityThreshold;
   root["useIupacConsensus"] = useIupacConsensus;
+  root["consensusMode"] = consensusMode == ConsensusMode::QualityWeighted ? "quality" : "majority";
   root["translationTable"] = translationTable;
   root["currentAlgorithm"] = static_cast<int>(currentAlgorithm);
   root["minimap2Preset"] = minimap2Preset;   // необязательное поле
@@ -2161,8 +2170,11 @@ bool ContigWidget::loadProject(const QString &filePath) {
   int savedTrackHeight = 120;
   int savedLeftMarginWidth = 220;
   QString savedPreset = minimap2Preset;   // необязательное поле: пресет minimap2
+  // Необязательное поле: режим консенсуса. В проектах без него консенсус строился большинством.
+  QString savedConsensusMode = QStringLiteral("majority");
 
   if (!readString(root, "minimap2Preset", minimap2Preset, savedPreset) ||
+      !readString(root, "consensusMode", QStringLiteral("majority"), savedConsensusMode) ||
       !readString(root, "referenceSeq", QString(), newReferenceSeq) ||
       !readString(root, "consensusSeq", QString(), newConsensusSeq) ||
       !readBool(root, "isAutoReference", false, newIsAutoReference) ||
@@ -2275,6 +2287,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   isAutoReference = newIsAutoReference;
   minIdentityThreshold = std::clamp(savedThreshold, 0.0, 100.0);
   useIupacConsensus = newUseIupacConsensus;
+  consensusMode = savedConsensusMode == QLatin1String("quality") ? ConsensusMode::QualityWeighted : ConsensusMode::Majority;
   translationTable = std::clamp(savedTranslationTable, 0, 2);
   currentAlgorithm = static_cast<AlignmentAlgorithm>(std::clamp(savedAlgorithm, 0, kAlgorithmCount - 1));
   if (Minimap2::isValidPreset(savedPreset)) minimap2Preset = savedPreset;
@@ -2314,6 +2327,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   emit showOrfAChanged(showOrfA);
   emit showOrfBChanged(showOrfB);
   emit consensusIupacChanged(useIupacConsensus);
+  emit consensusModeChanged(static_cast<int>(consensusMode));
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
   emit minimap2PresetChanged(minimap2Preset);
   emit translationTableChanged(translationTable);
@@ -2399,13 +2413,22 @@ void ContigWidget::calculateConsensusAndSNPs() {
   // Голосуют только выровненные риды контига: невыровненный рид лежит с колонки 0 и
   // испортил бы консенсус «сырой» последовательностью.
   std::vector<QString> rows;
+  std::vector<std::vector<int>> quals;
   rows.reserve(tracks.size());
-  for (const auto &tr : tracks)
-    if (tr.inContig && !tr.alignment.alignedRead.isEmpty()) rows.push_back(tr.alignment.alignedRead);
-  ConsensusResult r = buildConsensus(rows, getMaxCols(), useIupacConsensus);
+  quals.reserve(tracks.size());
+  for (const auto &tr : tracks) {
+    if (!tr.inContig || tr.alignment.alignedRead.isEmpty()) continue;
+    rows.push_back(tr.alignment.alignedRead);
+    quals.push_back(columnQualities(tr.alignment.alignedRead, tr.originalData.qualityScores, tr.alignment.isReverseComplement));
+  }
+  ConsensusResult r = buildConsensus(rows, quals, getMaxCols(), useIupacConsensus, consensusMode);
   consensusSeq = std::move(r.consensus);
-  for (const auto &[col, ch] : consensusOverrides)
-    if (col >= 0 && col < consensusSeq.length()) consensusSeq[col] = ch;
+  consensusQual = std::move(r.quality);
+  for (const auto &[col, ch] : consensusOverrides) {
+    if (col < 0 || col >= consensusSeq.length()) continue;
+    if (consensusSeq[col] != ch && col < static_cast<int>(consensusQual.size())) consensusQual[static_cast<size_t>(col)] = 0;   // ручная правка — качество неизвестно
+    consensusSeq[col] = ch;
+  }
   snpColumns = std::move(r.snpColumns);
   currentSnpIdx = -1;
   computeColumnStats();
@@ -2722,6 +2745,7 @@ void ContigWidget::clearAll() {
   pushUndoState();
   referenceSeq.clear();
   consensusSeq.clear();
+  consensusQual.clear();
   consensusOverrides.clear();
   tracks.clear();
   isAutoReference = false;
@@ -2954,19 +2978,14 @@ void ContigWidget::computeColumnStats() {
     if (!tr.inContig) continue;
     const QString &read = tr.alignment.alignedRead;
     if (read.isEmpty()) continue;
-    const auto &q = tr.originalData.qualityScores;
-    const int qn = static_cast<int>(q.size());
-    const bool rc = tr.alignment.isReverseComplement;
-    int raw = 0;
+    // Качество основания в колонке — как в консенсусе (номер с учётом удалённых и ориентации).
+    const std::vector<int> colQ = columnQualities(read, tr.originalData.qualityScores, tr.alignment.isReverseComplement);
     for (int c = 0; c < read.length(); ++c) {
       const QChar ch = read[c];
-      if (ch == '-') continue;
-      if (ch != ' ' && ch.isLetter()) {
-        st.depth[c]++;
-        const int qi = rc ? qn - 1 - raw : raw;
-        if (qi >= 0 && qi < qn) { sumQ[c] += q[static_cast<size_t>(qi)]; cntQ[c]++; }
-      }
-      ++raw;   // удалённое основание (' ') тоже занимает позицию в исходном риде
+      if (ch == '-' || ch == ' ' || !ch.isLetter()) continue;
+      st.depth[c]++;
+      const int q = colQ[static_cast<size_t>(c)];
+      if (q >= 0) { sumQ[c] += q; cntQ[c]++; }
     }
   }
 

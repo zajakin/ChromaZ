@@ -30,6 +30,7 @@ void setupParser(QCommandLineParser &p) {
     {{"t", "table"}, "Genetic code: standard (default), mito, bacterial, or 0-2.", "name"},
     {"no-auto-rc", "Disable automatic reverse-complement detection."},
     {"iupac", "Use IUPAC ambiguity codes in the consensus."},
+    {"consensus", "Consensus: quality (default; read bases vote with their Phred quality) or majority (one vote per base).", "mode"},
     {"refine", "Consensus refinement rounds: re-align reads to the built consensus (0-10, default 0).", "n"},
     {"threads", "Alignment worker threads (0 = automatic).", "n"},
     {"no-orf-a", "Hide the 6-frame translation of the reference (ORF A)."},
@@ -89,6 +90,13 @@ int parseTable(const QString &text) {
   bool ok = false;
   int v = t.toInt(&ok);
   return (ok && v >= 0 && v <= 2) ? v : -1;
+}
+
+int parseConsensusMode(const QString &text) {
+  const QString t = text.trimmed().toLower();
+  if (t == "majority") return 0;
+  if (t == "quality" || t == "quality-weighted") return 1;
+  return -1;
 }
 
 bool parseRegion(const QString &text, int &start, int &end) {

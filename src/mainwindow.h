@@ -26,6 +26,7 @@
 #include <QPointer>
 #include <QTabWidget>
 #include <QToolBar>
+#include <QToolButton>
 #include "contigwidget.h"
 
 class MiniMapWidget;
@@ -65,6 +66,7 @@ private slots:
   void syncPresetUi(const QString &preset);
   void updatePresetUi();
   void updateAlgorithmAvailability();
+  void syncConsensusUi(int mode);   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
   
@@ -189,6 +191,10 @@ private:
   QAction *actToggleRestr = nullptr;
   QAction *actSelectEnzymes = nullptr;
   QAction *actToggleIupac = nullptr;
+  QActionGroup *consensusGroup = nullptr;    // Alignment → Consensus
+  QAction *actConsensusQuality = nullptr;
+  QAction *actConsensusMajority = nullptr;
+  QToolButton *consensusButton = nullptr;    // панель «View & Zoom»
   QAction *actToggleAutoRc = nullptr;
   
   QActionGroup *algoGroup = nullptr;

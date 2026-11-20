@@ -19,6 +19,7 @@
 #include <QRegion>
 #include "ab1parser.h"
 #include "alignmentengine.h"
+#include "consensus.h"
 #include "heteroplasmy.h"
 #include "restriction.h"
 #include "seqcoords.h"
@@ -180,6 +181,9 @@ public:
   void clearAll();
   
   QString getConsensusSequence() const { return consensusSeq; }
+  // Качество колонок консенсуса (0–93, см. ConsensusResult::quality); длина — как у консенсуса.
+  const std::vector<int> &consensusQuality() const { return consensusQual; }
+  ConsensusMode getConsensusMode() const { return consensusMode; }
   bool isIupacConsensusEnabled() const { return useIupacConsensus; }
   bool isAutoRCEnabled() const { return autoRCEnabled; }
   bool isOrfAEnabled() const { return showOrfA; }
@@ -204,6 +208,7 @@ signals:
   void showOrfAChanged(bool enabled);
   void showOrfBChanged(bool enabled);
   void consensusIupacChanged(bool enabled);
+  void consensusModeChanged(int mode);   // static_cast<int>(ConsensusMode)
   void alignmentAlgorithmChanged(int algorithmIndex);
   void translationTableChanged(int tableIndex);
   void minIdentityThresholdChanged(double threshold);
@@ -236,6 +241,7 @@ public slots:
   void setMinimap2Preset(const QString &preset);
   void setTranslationTable(int tableIdx);
   void setConsensusIupac(bool enable);
+  void setConsensusMode(ConsensusMode mode);
   void setMinIdentityThreshold(double val);
   
   void trimLowQualityEnds(int minPhred = 20);
@@ -365,6 +371,7 @@ private:
   
   QString referenceSeq;
   QString consensusSeq;
+  std::vector<int> consensusQual;   // качество колонок консенсуса (ConsensusResult::quality)
   // Ручные правки консенсуса (колонка → символ): накладываются после каждого пересчёта;
   // сбрасываются новым выравниванием, так как колонки меняются.
   std::map<int, QChar> consensusOverrides;
@@ -407,6 +414,7 @@ private:
   
   AlignmentAlgorithm currentAlgorithm = AlignmentAlgorithm::OverlapCAP3;
   bool useIupacConsensus = false;
+  ConsensusMode consensusMode = ConsensusMode::QualityWeighted;
   bool autoRCEnabled = true;
   bool showOrfA = true;
   bool showOrfB = true;

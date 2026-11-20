@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 #include <atomic>
+#include <random>
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
@@ -1322,6 +1323,100 @@ class TestChromaZ : public QObject {
     empty.build("");
     QCOMPARE(empty.posAt(0), 0);
     QCOMPARE(empty.colOf(1), -1);
+  }
+
+  // ---------- консенсус с учётом качества (шаг 6.3) ----------
+  void testColumnQualities() {
+    const std::vector<int> q = {30, 20, 10, 5};
+    // Удалённое основание (' ') занимает позицию в исходном риде, гэп — нет.
+    QCOMPARE(columnQualities("A-C G", q, false), std::vector<int>({30, -1, 20, -1, 5}));
+    QCOMPARE(columnQualities("A-C G", q, true), std::vector<int>({5, -1, 10, -1, 30}));   // обратная ориентация
+    QCOMPARE(columnQualities("ACG", {40}, false), std::vector<int>({40, -1, -1}));        // нет данных — -1
+    QCOMPARE(columnQualities("AC", {}, false), std::vector<int>({-1, -1}));
+  }
+
+  void testQualityConsensusVotes() {
+    using CM = ConsensusMode;
+    // Q40 против Q15: побеждает первое основание; в режиме большинства — N.
+    ConsensusResult r = buildConsensus({"A", "C"}, {{40}, {15}}, 1, false, CM::QualityWeighted);
+    QCOMPARE(r.consensus, QString("A"));
+    QCOMPARE(r.quality, std::vector<int>({25}));
+    QCOMPARE(r.snpColumns, std::vector<int>({0}));
+    QCOMPARE(buildConsensus({"A", "C"}, {{40}, {15}}, 1, false, CM::Majority).consensus, QString("N"));
+    // Равные Q — N или код IUPAC пары; разность меньше 10 — тоже.
+    QCOMPARE(buildConsensus({"A", "G"}, {{30}, {30}}, 1, false, CM::QualityWeighted).consensus, QString("N"));
+    QCOMPARE(buildConsensus({"A", "G"}, {{30}, {30}}, 1, true, CM::QualityWeighted).consensus, QString("R"));
+    QCOMPARE(buildConsensus({"A", "G"}, {{30}, {21}}, 1, false, CM::QualityWeighted).consensus, QString("N"));
+    QCOMPARE(buildConsensus({"A", "G"}, {{30}, {20}}, 1, false, CM::QualityWeighted).consensus, QString("A"));
+    QCOMPARE(buildConsensus({"A", "G", "C"}, {{30}, {30}, {5}}, 1, true, CM::QualityWeighted).consensus, QString("N"));   // третья буква — не пара
+    QCOMPARE(buildConsensus({"A", "G"}, {{30}, {30}}, 1, false, CM::QualityWeighted).quality, std::vector<int>({0}));    // N — качество 0
+    // Без противоречия буква ставится при любом Q.
+    ConsensusResult low = buildConsensus({"A"}, {{3}}, 1, false, CM::QualityWeighted);
+    QCOMPARE(low.consensus, QString("A"));
+    QCOMPARE(low.quality, std::vector<int>({3}));
+    // N и коды IUPAC не голосуют.
+    QCOMPARE(buildConsensus({"A", "N", "R"}, {{20}, {40}, {40}}, 1, false, CM::QualityWeighted).consensus, QString("A"));
+    // Качество не больше 93.
+    QCOMPARE(buildConsensus({"A", "A", "A"}, {{60}, {60}, {60}}, 1, false, CM::QualityWeighted).quality, std::vector<int>({93}));
+  }
+
+  void testQualityConsensusGaps() {
+    using CM = ConsensusMode;
+    // Гэп голосует весом min(Q соседних оснований своего рида): 35 > 15 — гэп побеждает…
+    ConsensusResult g1 = buildConsensus({"ACA", "A-A"}, {{40, 15, 40}, {40, -1, 35}}, 3, false, CM::QualityWeighted);
+    QCOMPARE(g1.consensus, QString("A-A"));
+    QCOMPARE(g1.quality[1], 0);
+    // …а 10 < 15 — остаётся буква, качество — разность с весом гэпа.
+    ConsensusResult g2 = buildConsensus({"ACA", "A-A"}, {{40, 15, 40}, {10, -1, 35}}, 3, false, CM::QualityWeighted);
+    QCOMPARE(g2.consensus, QString("ACA"));
+    QCOMPARE(g2.quality, std::vector<int>({50, 5, 75}));
+    QCOMPARE(buildConsensus({"ACA", "A-A"}, {}, 3, false, CM::Majority).consensus, QString("ACA"));   // при равенстве — буква
+    // Удалённое основание (' ') голосует как гэп; поля за пределами рида не голосуют.
+    QCOMPARE(buildConsensus({"ACA", "A A"}, {{40, 15, 40}, {40, -1, 35}}, 3, false, CM::QualityWeighted).consensus, QString("A-A"));
+    QCOMPARE(buildConsensus({"ACGT", "--GT"}, {{5, 5, 5, 5}, {40, 40, 40, 40}}, 4, false, CM::QualityWeighted).consensus, QString("ACGT"));
+    // Весь отрезок гэпов голосует весом соседей по краям отрезка.
+    ConsensusResult run = buildConsensus({"AGGGA", "A---A"}, {{30, 10, 10, 10, 30}, {25, -1, -1, -1, 50}}, 5, false, CM::QualityWeighted);
+    QCOMPARE(run.consensus, QString("A---A"));
+  }
+
+  void testQualityConsensusWithoutQualityIsMajority() {
+    // Риды без данных о качестве (Q = 20 у всех) дают тот же результат, что режим большинства.
+    std::mt19937 rng(5);
+    const QString alphabet = "ACGTACGTACGTN- ";
+    for (int k = 0; k < 1000; ++k) {
+      const int n = 1 + static_cast<int>(rng() % 6), len = 1 + static_cast<int>(rng() % 30);
+      std::vector<QString> rows;
+      for (int i = 0; i < n; ++i) {
+        QString s;
+        for (int c = 0; c < len; ++c) s += alphabet[static_cast<int>(rng() % alphabet.size())];
+        rows.push_back(s);
+      }
+      for (bool iupac : {false, true}) {
+        const ConsensusResult a = buildConsensus(rows, {}, len, iupac, ConsensusMode::Majority);
+        const ConsensusResult b = buildConsensus(rows, {}, len, iupac, ConsensusMode::QualityWeighted);
+        QCOMPARE(b.consensus, a.consensus);
+        QCOMPARE(b.snpColumns, a.snpColumns);
+        QCOMPARE(buildConsensus(rows, len, iupac).consensus, a.consensus);   // прежний вызов — большинство
+      }
+    }
+  }
+
+  void testQualityConsensusReverseRead() {
+    // Рид в обратной ориентации: качество колонки — из соответствующей позиции исходного рида.
+    const std::vector<int> q = {5, 40};                 // исходная ориентация: 1-е основание Q5, 2-е Q40
+    const std::vector<int> rq = columnQualities("GT", q, true);
+    QCOMPARE(rq, std::vector<int>({40, 5}));
+    ConsensusResult r = buildConsensus({"GT", "CA"}, {rq, {20, 20}}, 2, false, ConsensusMode::QualityWeighted);
+    QCOMPARE(r.consensus, QString("GA"));                // G40 > C20; T5 < A20
+  }
+
+  void testCliConsensusMode() {
+    QCOMPARE(Cli::parseConsensusMode("majority"), 0);
+    QCOMPARE(Cli::parseConsensusMode(" Quality "), 1);
+    QCOMPARE(Cli::parseConsensusMode("quality-weighted"), 1);
+    QCOMPARE(Cli::parseConsensusMode("best"), -1);
+    QCOMPARE(static_cast<int>(ConsensusMode::Majority), 0);
+    QCOMPARE(static_cast<int>(ConsensusMode::QualityWeighted), 1);
   }
 };
 
