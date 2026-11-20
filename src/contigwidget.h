@@ -56,6 +56,7 @@ static const int SEL_ORF_B3 = -11;
 static const int SEL_ORF_BREV1 = -12;
 static const int SEL_ORF_BREV2 = -13;
 static const int SEL_ORF_BREV3 = -14;
+static const int SEL_FEATURES = -15;   // строка аннотаций референса (попадание мышью; не выделяется)
 
 // Результат поиска точечной гетероплазмии в треке (пересчитывается вместе с консенсусом,
 // в проект не пишется).
@@ -94,6 +95,8 @@ struct SearchMatch {
 struct WidgetState {
   QString referenceSeq;
   QString consensusSeq;
+  std::vector<SeqFeature> referenceFeatures;
+  bool referenceCircular = false;
   std::vector<AlignedTrack> tracks;
   int selTrack;
   int selStartCol;
@@ -172,7 +175,14 @@ public:
   static constexpr int kMaxReferenceLength = 1000000;
   // realign == true: после установки референса сразу перевыровнять риды (одно действие отмены).
   // false — референс пустой или длиннее kMaxReferenceLength (ничего не меняется).
-  bool setReference(const QString &seq, bool realign = false);
+  // features — аннотации референса (координаты без гэпов; части за пределами отбрасываются),
+  // circular — кольцевая молекула (GenBank).
+  bool setReference(const QString &seq, bool realign = false, const std::vector<SeqFeature> &features = {},
+                    bool circular = false);
+  const std::vector<SeqFeature> &getReferenceFeatures() const { return referenceFeatures; }
+  bool isReferenceCircular() const { return referenceCircular; }
+  bool hasReferenceFeatures() const { return !referenceFeatures.empty(); }
+  bool isFeaturesRowEnabled() const { return showFeatures; }
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -229,6 +239,9 @@ signals:
   void heteroplasmyChanged();   // результаты поиска гетероплазмии пересчитаны
   void userReferenceChanged(bool hasReference);
   void minimap2PresetChanged(const QString &preset);
+  void referenceFeaturesChanged(bool hasFeatures);   // аннотации референса заданы или сброшены
+  void showFeaturesChanged(bool visible);
+  void statusMessage(const QString &message);         // для строки состояния (в пакетном режиме — в stdout)
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
@@ -238,6 +251,7 @@ public slots:
   void setAutoRC(bool enable);
   void setShowOrfA(bool enable);
   void setShowOrfB(bool enable);
+  void setShowFeatures(bool visible);
   // false — алгоритм недоступен: Bowtie 2 / minimap2 без пользовательского референса или без программы.
   bool setAlignmentAlgorithm(int algoIdx);
   // Вернуться к автоматическому референсу (один шаг отмены) и перевыровнять риды.
@@ -267,6 +281,8 @@ public slots:
   
   void openInNcbiBlast();
   void showSequenceProperties();
+  // Окно свойств для заданной последовательности; source — откуда она (для подписей, пусто — выделение).
+  void showSequencePropertiesFor(const QString &seq, bool proteinOnly, const QString &source);
   bool exportConsensusGenBank(const QString &filePath);
   void exportConsensusGenBankPrompt();
   
@@ -312,7 +328,8 @@ private:
   // Раскладка шапки (над треками), строки сверху вниз. Все вертикальные координаты шапки —
   // отрисовка, попадание мышью, выделение, переход к найденному — берутся только отсюда.
   struct HeaderRow {
-    enum Kind { Sequence, OrfLetters };   // Sequence — блок референса или консенсуса (линейка и буквы)
+    // Sequence — блок референса или консенсуса (линейка и буквы); Features — дорожка аннотаций.
+    enum Kind { Sequence, OrfLetters, Features };
     Kind kind = Sequence;
     int source = 0;         // 0 — референс, 1 — консенсус
     int frame = -1;         // строка ORF: 0–5 (+1, +2, +3, −1, −2, −3)
@@ -386,6 +403,23 @@ private:
   
   QString referenceSeq;
   QString consensusSeq;
+  // Аннотации пользовательского референса (шаг 6.5): координаты референса без гэпов.
+  std::vector<SeqFeature> referenceFeatures;
+  bool referenceCircular = false;
+  bool showFeatures = true;
+  static constexpr int kMaxFeatureLanes = 3;
+  std::vector<int> featureLane;        // дорожка каждого признака
+  std::vector<char> featureOverflow;   // не поместился: в последней дорожке, полупрозрачно
+  int featureLaneCount = 0;
+  void layoutFeatures();               // дорожки — жадная упаковка по началу
+  bool featurePartColumns(const SeqFeature::Part &p, int &c0, int &c1) const;
+  int featureAt(int x, int y) const;   // индекс признака под точкой; -1 — нет
+  QString featureTooltip(const SeqFeature &f) const;
+  void selectFeature(int index);
+  void copyFeatureSequence(int index);
+  void translateFeature(int index);
+  int featureTable(const SeqFeature &f) const;   // /transl_table или текущая таблица
+  bool mapFeatureToConsensus(const SeqFeature &f, SeqFeature &out) const;
   std::vector<int> consensusQual;   // качество колонок консенсуса (ConsensusResult::quality)
   // Ручные правки консенсуса (колонка → символ): накладываются после каждого пересчёта;
   // сбрасываются новым выравниванием, так как колонки меняются.

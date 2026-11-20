@@ -1,4 +1,6 @@
 #include <QtTest/QtTest>
+#include <QJsonArray>
+#include <QJsonObject>
 #include <atomic>
 #include <random>
 #include "../ab1parser.h"
@@ -22,6 +24,7 @@
 #include "../restriction.h"
 #include "../seqcoords.h"
 #include "../trimming.h"
+#include "../seqfeature.h"
 
 namespace {
 
@@ -1409,6 +1412,139 @@ class TestChromaZ : public QObject {
     QCOMPARE(rq, std::vector<int>({40, 5}));
     ConsensusResult r = buildConsensus({"GT", "CA"}, {rq, {20, 20}}, 2, false, ConsensusMode::QualityWeighted);
     QCOMPARE(r.consensus, QString("GA"));                // G40 > C20; T5 < A20
+  }
+
+  // ---------- аннотации GenBank (шаг 6.5) ----------
+  void testGenBankFeatures() {
+    QTemporaryDir dir;
+    const QByteArray gb =
+        "LOCUS       pTEST                    120 bp    DNA     circular SYN 19-NOV-2026\n"
+        "DEFINITION  test plasmid.\n"
+        "FEATURES             Location/Qualifiers\n"
+        "     source          1..120\n"
+        "                     /organism=\"synthetic construct\"\n"
+        "     gene            10..40\n"
+        "                     /gene=\"abcD\"\n"
+        "     CDS             join(10..20,30..40)\n"
+        "                     /gene=\"abcD\"\n"
+        "                     /codon_start=2\n"
+        "                     /transl_table=11\n"
+        "                     /product=\"ABC protein with a very long product name\n"
+        "                     that continues on the next line\"\n"
+        "                     /translation=\"MKLVVAGG\n"
+        "                     QQ\"\n"
+        "     CDS             complement(join(50..60,70..80))\n"
+        "                     /label=revCDS\n"
+        "     promoter        complement(<90..>100)\n"
+        "                     /note=\"promoter \"\"P1\"\" with quotes\"\n"
+        "     misc_feature    order(1..5,8..9)\n"
+        "     repeat_region   join(complement(110..115),complement(101..105))\n"
+        "     misc_feature    J00194.1:100..202\n"
+        "     misc_feature    5^6\n"
+        "     primer_bind     join(1..2,\n"
+        "                     4..6)\n"
+        "     rep_origin      118\n"
+        "                     /note=\"high-copy\n"
+        "                     ORIGIN of replication\"\n"
+        "     terminator      join(1..3,complement(5..7))\n"
+        "ORIGIN\n"
+        "        1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt\n"
+        "       61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt\n"
+        "//\n"
+        ">plain linear FASTA\n"
+        "ACGTACGT\n";
+    const auto recs = SequenceFileParser::parseFastaOrGbRecords(writeTemp(dir, "t.gb", gb));
+    QCOMPARE(recs.size(), size_t(2));
+    const SequenceRecord &r = recs[0];
+    QCOMPARE(r.data.sequence.size(), 120);                    // «ORIGIN» в примечании — не начало последовательности
+    QVERIFY(r.circular);
+    QVERIFY(!recs[1].circular);
+    QVERIFY(recs[1].features.empty());
+    // source, ссылка на другую запись, «5^6» и части на разных цепях пропущены.
+    QCOMPARE(r.features.size(), size_t(8));
+    using P = SeqFeature::Part;
+    const SeqFeature &gene = r.features[0];
+    QCOMPARE(gene.type, QString("gene"));
+    QCOMPARE(gene.name, QString("abcD"));
+    QCOMPARE(gene.parts, std::vector<P>({{9, 40}}));
+    const SeqFeature &cds = r.features[1];
+    QCOMPARE(cds.parts, std::vector<P>({{9, 20}, {29, 40}}));
+    QVERIFY(!cds.reverse);
+    QCOMPARE(cds.codonStart, 2);
+    QCOMPARE(cds.translTable, 11);
+    QCOMPARE(cds.qualifier("product"), QString("ABC protein with a very long product name that continues on the next line"));
+    QVERIFY(cds.qualifier("translation").isEmpty());          // /translation не хранится
+    QCOMPARE(cds.name, QString("abcD"));                       // /gene раньше /product
+    const SeqFeature &rev = r.features[2];
+    QCOMPARE(rev.name, QString("revCDS"));                     // значение без кавычек
+    QVERIFY(rev.reverse);
+    QCOMPARE(rev.parts, std::vector<P>({{49, 60}, {69, 80}}));
+    const SeqFeature &prom = r.features[3];
+    QVERIFY(prom.reverse && prom.partial5 && prom.partial3);
+    QCOMPARE(prom.name, QString("promoter \"P1\" with quotes")); // «""» внутри значения — кавычка
+    QCOMPARE(r.features[4].parts, std::vector<P>({{0, 5}, {7, 9}}));   // order(…)
+    QCOMPARE(r.features[4].name, QString("misc_feature"));             // имя — тип
+    const SeqFeature &rep = r.features[5];                    // join(complement(B), complement(A))
+    QVERIFY(rep.reverse);
+    QCOMPARE(rep.parts, std::vector<P>({{100, 105}, {109, 115}}));
+    QCOMPARE(r.features[6].parts, std::vector<P>({{0, 2}, {3, 6}}));   // расположение на двух строках
+    QCOMPARE(r.features[7].parts, std::vector<P>({{117, 118}}));       // одно основание
+    QCOMPARE(r.features[7].name, QString("high-copy ORIGIN of replicatio"));   // первые 30 символов /note
+    // Последовательность признака: склейка частей, обратная цепь — обратный комплемент.
+    const QString seq = r.data.sequence;
+    QCOMPARE(SeqFeatures::featureSequence(cds, seq), seq.mid(9, 11) + seq.mid(29, 11));
+    QCOMPARE(SeqFeatures::featureSequence(rev, seq), Ab1Parser::reverseComplement(seq.mid(49, 11) + seq.mid(69, 11)));
+    QCOMPARE(SeqFeatures::featureSequence(rep, seq),
+             Ab1Parser::reverseComplement(seq.mid(109, 6)) + Ab1Parser::reverseComplement(seq.mid(100, 5)));
+    // Расположение обратно.
+    QCOMPARE(SeqFeatures::formatLocation(cds), QString("join(10..20,30..40)"));
+    QCOMPARE(SeqFeatures::formatLocation(rev), QString("complement(join(50..60,70..80))"));
+    QCOMPARE(SeqFeatures::formatLocation(prom), QString("complement(<90..>100)"));
+    QCOMPARE(SeqFeatures::formatLocation(r.features[7]), QString("118"));
+    for (const SeqFeature &f : r.features) {
+      SeqFeature back;
+      QVERIFY2(SeqFeatures::parseLocation(SeqFeatures::formatLocation(f), back), qPrintable(f.name));
+      QVERIFY(back.parts == f.parts && back.reverse == f.reverse && back.partial5 == f.partial5 && back.partial3 == f.partial3);
+    }
+  }
+
+  void testFeatureLocationsAndLimits() {
+    SeqFeature f;
+    QVERIFY(SeqFeatures::parseLocation("<1..>500", f));
+    QVERIFY(!f.reverse && f.partial5 && f.partial3);
+    QVERIFY(SeqFeatures::parseLocation("complement(join(complement(join(1..2,5..6)),9..10))", f) == false);   // разные цепи
+    QVERIFY(SeqFeatures::parseLocation("complement(complement(3..4))", f));
+    QVERIFY(!f.reverse);
+    for (const char *bad : {"", "abc", "10..5", "0..5", "1..", "join(1..2", "1..2)", "1.5", "102.110", "join(1..2,,3..4)", "bond(1,5)"})
+      QVERIFY2(!SeqFeatures::parseLocation(bad, f), bad);
+    f.parts = {{0, 10}};
+    QVERIFY(SeqFeatures::fitsLength(f, 10));
+    QVERIFY(!SeqFeatures::fitsLength(f, 9));
+    f.parts.assign(SeqFeatures::kMaxParts + 1, SeqFeature::Part{0, 1});
+    QVERIFY(!SeqFeatures::fitsLength(f, 10));
+    QCOMPARE(SeqFeatures::featureName("CDS", {{"note", "0123456789012345678901234567890123456789"}}), QString("012345678901234567890123456789"));
+    QCOMPARE(SeqFeatures::featureName("CDS", {{"locus_tag", "b0001"}, {"product", "thr"}}), QString("thr"));
+    // Признак в проекте (.ChromaZ) и обратно.
+    SeqFeature g;
+    QVERIFY(SeqFeatures::parseLocation("complement(join(<10..20,30..>40))", g));
+    g.type = "CDS";
+    g.name = "abc";
+    g.codonStart = 2;
+    g.translTable = 11;
+    g.qualifiers = {{"gene", "abc"}, {"note", "a \"quoted\" note"}};
+    SeqFeature back;
+    QVERIFY(SeqFeatures::fromJson(SeqFeatures::toJson(g), back));
+    QVERIFY(back.type == g.type && back.name == g.name && back.parts == g.parts && back.reverse == g.reverse);
+    QVERIFY(back.partial5 == g.partial5 && back.partial3 == g.partial3 && back.codonStart == 2 && back.translTable == 11);
+    QVERIFY(back.qualifiers == g.qualifiers);
+    QJsonObject bad = SeqFeatures::toJson(g);
+    bad["parts"] = QJsonArray{QJsonArray{5, 3}};
+    QVERIFY(!SeqFeatures::fromJson(bad, back));
+    bad["parts"] = QJsonArray();
+    QVERIFY(!SeqFeatures::fromJson(bad, back));
+    bad = SeqFeatures::toJson(g);
+    bad.remove("type");
+    QVERIFY(!SeqFeatures::fromJson(bad, back));
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

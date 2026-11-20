@@ -70,6 +70,15 @@ QString alignedFrameLine(const QString &gappedRow, int frame, int table) {
   return result;
 }
 
+int tableForNcbi(int ncbiTable) {
+  switch (ncbiTable) {
+  case 1: return 0;
+  case 2: return 1;
+  case 11: return 2;
+  default: return -1;
+  }
+}
+
 const QStringList &startCodons(int table) {
   static const QStringList atgOnly{QStringLiteral("ATG")};
   static const QStringList bacterial{QStringLiteral("ATG"), QStringLiteral("GTG"), QStringLiteral("TTG"),

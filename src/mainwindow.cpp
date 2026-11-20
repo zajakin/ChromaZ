@@ -102,6 +102,12 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::showOrfBChanged, actToggleOrfB, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::consensusIupacChanged, actToggleIupac, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::consensusModeChanged, this, &MainWindow::syncConsensusUi);
+  connect(contigWidget, &ContigWidget::referenceFeaturesChanged, this, &MainWindow::updateFeaturesAction);
+  connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
+  connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
+    if (batchMode) std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData());
+    else statusBar()->showMessage(message, 10000);
+  });
   connect(contigWidget, &ContigWidget::alignmentAlgorithmChanged, this, &MainWindow::syncAlgorithmUi);
   connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateAlgorithmAvailability);
   connect(contigWidget, &ContigWidget::minimap2PresetChanged, this, &MainWindow::syncPresetUi);
@@ -222,6 +228,7 @@ void MainWindow::writeSettings() {
   settings.setValue("autoRC", contigWidget->isAutoRCEnabled());
   settings.setValue("orfA", contigWidget->isOrfAEnabled());
   settings.setValue("orfB", contigWidget->isOrfBEnabled());
+  settings.setValue("showFeatures", contigWidget->isFeaturesRowEnabled());
   settings.setValue("restrictionSites", contigWidget->isRestrictionSitesVisible());
   settings.setValue("iupacConsensus", contigWidget->isIupacConsensusEnabled());
   settings.setValue("consensusMode", contigWidget->getConsensusMode() == ConsensusMode::Majority ? "majority" : "quality");
@@ -356,6 +363,11 @@ void MainWindow::readSettings() {
     trim.onLoad = settings.value("trimOnLoad", trim.onLoad).toBool();
     contigWidget->setTrimSettings(trim);
     updateTrimTooltip();
+  }
+  if (settings.contains("showFeatures")) {
+    const bool v = settings.value("showFeatures", true).toBool();
+    contigWidget->setShowFeatures(v);
+    if (actToggleFeatures) actToggleFeatures->setChecked(v);
   }
   if (settings.contains("consensusMode")) {
     const int m = Cli::parseConsensusMode(settings.value("consensusMode").toString());
@@ -543,6 +555,16 @@ void MainWindow::createActions() {
   actResetZoom->setToolTip("Reset peak height, row height, and horizontal spacing to defaults");
   connect(actResetZoom, &QAction::triggered, contigWidget, &ContigWidget::resetZoom);
   
+  // Строка аннотаций референса (шаг 6.5): включена по умолчанию, видна, когда аннотации есть.
+  actToggleFeatures = new QAction("🏷 Features", this);
+  actToggleFeatures->setCheckable(true);
+  actToggleFeatures->setChecked(true);
+  connect(actToggleFeatures, &QAction::toggled, this, [this](bool on) {
+    contigWidget->setShowFeatures(on);
+    writeSettings();
+  });
+  updateFeaturesAction(false);
+
   actToggleOrfA = new QAction("ORF A (Ref)", this);
   actToggleOrfA->setCheckable(true);
   actToggleOrfA->setChecked(true);
@@ -711,6 +733,8 @@ void MainWindow::createMenus() {
   viewMenu->addSeparator();
   // Строки шапки над треками (кнопки ORF A и ORF B остаются на панели «View & Zoom»).
   menuHeaderRows = viewMenu->addMenu("☰ Header Rows");
+  menuHeaderRows->setToolTipsVisible(true);
+  menuHeaderRows->addAction(actToggleFeatures);
   menuHeaderRows->addAction(actToggleOrfA);
   menuHeaderRows->addAction(actToggleOrfB);
   viewMenu->addAction(actToggleRestr);
@@ -993,6 +1017,7 @@ void MainWindow::createToolBars() {
   resultsBar = addToolBar("Results & Annotations");
   resultsBar->setObjectName("ResultsToolBar");
   resultsBar->addAction(analysisDock->toggleViewAction());
+  resultsBar->addAction(actToggleFeatures);
 
   addToolBarBreak(Qt::TopToolBarArea);
 
@@ -1054,13 +1079,19 @@ void MainWindow::loadReference() {
   if (path.isEmpty()) return;
 
   QString refSeq;
+  std::vector<SeqFeature> refFeatures;   // GenBank: аннотации и кольцевая молекула
+  bool refCircular = false;
   if (path.endsWith(".txt", Qt::CaseInsensitive)) {
     // Простой текст: последовательность может быть разбита на несколько строк — склеиваем все.
     for (const auto &rec : SequenceFileParser::parseTxt(path)) refSeq += rec.data.sequence;
   } else {
     // FASTA / GenBank: берём первую запись.
     auto records = SequenceFileParser::parseFastaOrGbRecords(path);
-    if (!records.empty()) refSeq = records.front().data.sequence;
+    if (!records.empty()) {
+      refSeq = records.front().data.sequence;
+      refFeatures = std::move(records.front().features);
+      refCircular = records.front().circular;
+    }
   }
   refSeq.remove('-');
 
@@ -1075,9 +1106,13 @@ void MainWindow::loadReference() {
     return;
   }
 
-  contigWidget->setReference(refSeq, true);   // одно действие отмены: смена референса + перевыравнивание
+  // Одно действие отмены: смена референса + перевыравнивание.
+  contigWidget->setReference(refSeq, true, refFeatures, refCircular);
   // В «Open Recent» не добавляем: оттуда файл открылся бы как рид, а не как референс.
-  statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp)").arg(QFileInfo(path).fileName()).arg(refSeq.length()), 5000);
+  const int nFeatures = static_cast<int>(contigWidget->getReferenceFeatures().size());
+  statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp%3%4)").arg(QFileInfo(path).fileName()).arg(refSeq.length())
+                               .arg(refCircular ? QStringLiteral(", circular") : QString())
+                               .arg(nFeatures > 0 ? QString(", %1 features").arg(nFeatures) : QString()), 5000);
 }
 
 void MainWindow::clearWorkspace() {
@@ -1366,6 +1401,14 @@ void MainWindow::maybeRestoreAutosave() {
   }
 }
 
+// Кнопка «🏷 Features» не прячется: без аннотаций у референса она отключена и объясняет почему.
+void MainWindow::updateFeaturesAction(bool hasFeatures) {
+  if (!actToggleFeatures) return;
+  actToggleFeatures->setEnabled(hasFeatures);
+  actToggleFeatures->setToolTip(hasFeatures ? QStringLiteral("Show or hide the annotations (features) of the reference")
+                                            : QStringLiteral("The reference has no annotations: load a GenBank (.gb, .gbk) reference to see its features"));
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -1550,7 +1593,7 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     cliSteps.push_back([this, refPath]() {
       auto recs = SequenceFileParser::parseFastaOrGbRecords(refPath);
       if (recs.empty()) reportError("Command line", "Could not read the reference file: " + refPath);
-      else if (!contigWidget->setReference(recs[0].data.sequence))
+      else if (!contigWidget->setReference(recs[0].data.sequence, false, recs[0].features, recs[0].circular))
         reportError("Command line", QString("The reference in %1 is longer than %2 bp (or empty).")
                                         .arg(refPath).arg(ContigWidget::kMaxReferenceLength));
     });

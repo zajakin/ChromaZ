@@ -166,6 +166,8 @@ VirtualGelDialog::VirtualGelDialog(const QString &seqTitle, int seqLength, std::
 
 VirtualGelDialog::~VirtualGelDialog() { delete d; }
 
+void VirtualGelDialog::setCircular(bool circular) { d->circular->setChecked(circular); }
+
 void VirtualGelDialog::rebuild() {
   std::vector<GelLane> lanes;
   QString text;

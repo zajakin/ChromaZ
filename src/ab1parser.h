@@ -3,6 +3,7 @@
 
 #include <QString>
 #include <vector>
+#include "seqfeature.h"
 
 struct Ab1Data {
   QString sequence;
@@ -19,6 +20,11 @@ struct Ab1Data {
 struct SequenceRecord {
   QString name;
   Ab1Data data;
+  std::vector<SeqFeature> features;   // GenBank: признаки раздела FEATURES (без source)
+  bool circular = false;              // GenBank: «circular» в строке LOCUS
+
+  SequenceRecord() = default;
+  SequenceRecord(QString n, Ab1Data d) : name(std::move(n)), data(std::move(d)) {}
 };
 
 using FastqRecord = SequenceRecord;

@@ -36,6 +36,7 @@ class VirtualGelDialog : public QDialog {
 public:
   VirtualGelDialog(const QString &seqTitle, int seqLength, std::vector<GelEnzyme> enzymes, QWidget *parent = nullptr);
   ~VirtualGelDialog() override;
+  void setCircular(bool circular);   // флажок «Circular molecule»
 
 private:
   void rebuild();

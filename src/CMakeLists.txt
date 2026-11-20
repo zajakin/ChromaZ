@@ -83,6 +83,8 @@ add_executable(ChromaZ WIN32
     contigwidget.h
     ab1parser.cpp
     ab1parser.h
+    seqfeature.cpp
+    seqfeature.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp
@@ -177,6 +179,8 @@ add_executable(ChromaZTests
     tests/test_main.cpp
     ab1parser.cpp
     ab1parser.h
+    seqfeature.cpp
+    seqfeature.h
     cli.cpp
     cli.h
     alignmentengine.cpp

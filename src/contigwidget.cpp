@@ -91,6 +91,46 @@ const QColor kPhHeaderFill(128, 222, 234, 200);
 const QColor kPhTrackFill(0, 188, 212, 70);
 const QColor kPhActive(0, 188, 212, 45);
 
+  // Цвета аннотаций по типу (шаг 6.5).
+  QColor featureColor(const QString &type) {
+    if (type == QLatin1String("CDS")) return QColor(0x5C, 0x6B, 0xC0);
+    if (type == QLatin1String("gene")) return QColor(0x39, 0x49, 0xAB);
+    if (type == QLatin1String("promoter")) return QColor(0x43, 0xA0, 0x47);
+    if (type == QLatin1String("terminator")) return QColor(0xE5, 0x39, 0x35);
+    if (type == QLatin1String("rep_origin")) return QColor(0xFB, 0x8C, 0x00);
+    if (type == QLatin1String("primer_bind")) return QColor(0x00, 0x89, 0x7B);
+    return QColor(0x75, 0x75, 0x75);
+  }
+
+  // Строки длиннее 79 символов переносятся: продолжение — с колонки 22.
+  void writeGenBankLines(QTextStream &out, const QString &first, const QString &text, QChar breakAfter) {
+    constexpr int kWidth = 79 - 21;
+    QString rest = text;
+    QString prefix = first;
+    while (rest.size() > kWidth) {
+      int cut = rest.lastIndexOf(breakAfter, kWidth - 1);
+      cut = cut > 0 ? cut + 1 : kWidth;
+      out << prefix << rest.left(cut).trimmed() << "\n";
+      rest = rest.mid(cut);
+      prefix = QString(21, QLatin1Char(' '));
+    }
+    out << prefix << rest << "\n";
+  }
+
+  void writeGenBankFeature(QTextStream &out, const SeqFeature &f) {
+    writeGenBankLines(out, QString("     %1").arg(f.type.left(15), -16), SeqFeatures::formatLocation(f), QLatin1Char(','));
+    bool hasLabel = false;
+    for (const auto &q : f.qualifiers) {
+      if (q.first == QLatin1String("label")) hasLabel = true;
+      static const QStringList numeric{"codon_start", "transl_table"};
+      QString v = q.second;
+      const QString item = numeric.contains(q.first) ? QString("/%1=%2").arg(q.first, v)
+                                                      : QString("/%1=\"%2\"").arg(q.first, v.replace(QLatin1String("\""), QLatin1String("\"\"")));
+      writeGenBankLines(out, QString(21, QLatin1Char(' ')), item, QLatin1Char(' '));
+    }
+    if (!hasLabel && f.name != f.type) writeGenBankLines(out, QString(21, QLatin1Char(' ')), QString("/label=\"%1\"").arg(f.name), QLatin1Char(' '));
+  }
+
   QString formatSequenceWithCoordinates(const QString &seq, int lineLength = 60, int blockSize = 10) {
     QString out;
     int n = seq.length();
@@ -611,6 +651,7 @@ constexpr qint64 kUndoMemoryLimit = 512LL * 1024 * 1024;   // на каждый 
 // их учёт делает оценку завышенной (с запасом); векторы трасс копируются всегда.
 qint64 estimateStateBytes(const WidgetState &s) {
   qint64 b = qint64(s.referenceSeq.size() + s.consensusSeq.size()) * 2;
+  b += qint64(s.referenceFeatures.size()) * 256;   // признак с квалификаторами — порядка сотни байт
   for (const auto &t : s.tracks) {
     const Ab1Data &d = t.originalData;
     b += qint64(d.traceA.size() + d.traceC.size() + d.traceG.size() + d.traceT.size() +
@@ -639,6 +680,8 @@ WidgetState ContigWidget::captureState() const {
   WidgetState state;
   state.referenceSeq = referenceSeq;
   state.consensusSeq = consensusSeq;
+  state.referenceFeatures = referenceFeatures;
+  state.referenceCircular = referenceCircular;
   state.tracks = tracks;
   state.selTrack = selTrack;
   state.selStartCol = selStartCol;
@@ -658,6 +701,10 @@ WidgetState ContigWidget::captureState() const {
 void ContigWidget::restoreFromState(WidgetState state) {
   referenceSeq = std::move(state.referenceSeq);
   consensusSeq = std::move(state.consensusSeq);
+  const bool hadFeatures = !referenceFeatures.empty();
+  referenceFeatures = std::move(state.referenceFeatures);
+  referenceCircular = state.referenceCircular;
+  layoutFeatures();
   tracks = std::move(state.tracks);
   selTrack = state.selTrack;
   selStartCol = state.selStartCol;
@@ -666,6 +713,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   showOrfA = state.showOrfA;
   showOrfB = state.showOrfB;
   rebuildHeaderLayout();
+  if (hadFeatures || !referenceFeatures.empty()) emit referenceFeaturesChanged(!referenceFeatures.empty());
   isAutoReference = state.isAutoReference;
   currentAlgorithm = state.currentAlgorithm;
   if (Minimap2::isValidPreset(state.minimap2Preset)) minimap2Preset = state.minimap2Preset;
@@ -723,7 +771,8 @@ const SeqCoords &ContigWidget::consCoords() const {
   return consCoordsCache;
 }
 
-// Порядок строк (следующие шаги вставят свои): референс → буквы ORF A → консенсус → буквы ORF B.
+// Порядок строк (следующие шаги вставят свои): референс → аннотации → буквы ORF A → консенсус →
+// буквы ORF B.
 void ContigWidget::rebuildHeaderLayout() {
   headerRows.clear();
   int y = 0;
@@ -758,6 +807,18 @@ void ContigWidget::rebuildHeaderLayout() {
     y += 85;
   };
   addSequence(0);
+  // Дорожки аннотаций референса — 16 px каждая (только когда они есть и строка включена).
+  if (showFeatures)
+    for (int lane = 0; lane < featureLaneCount; ++lane) {
+      HeaderRow r;
+      r.kind = HeaderRow::Features;
+      r.lane = lane;
+      r.y = y; r.height = 16;
+      r.baseline = y + 12;
+      r.selId = SEL_FEATURES;
+      headerRows.push_back(r);
+      y += 16;
+    }
   if (showOrfA) addOrfLetters(0);
   addSequence(1);
   if (showOrfB) addOrfLetters(1);
@@ -969,6 +1030,11 @@ void ContigWidget::removeReference() {
   abortAlignment();
   pushUndoState();                // один шаг отмены вместе с перевыравниванием
   isAutoReference = true;         // следующее выравнивание само построит контиг
+  referenceFeatures.clear();      // аннотации относились к пользовательскому референсу
+  referenceCircular = false;
+  layoutFeatures();
+  rebuildHeaderLayout();
+  emit referenceFeaturesChanged(false);
   if (tracks.empty()) referenceSeq.clear();
   updateUserReferenceState();
   if (!tracks.empty()) {
@@ -1075,10 +1141,13 @@ void ContigWidget::openInNcbiBlast() {
 }
 
 void ContigWidget::showSequenceProperties() {
-  QString seq = getSelectedSequence();
-  if (seq.isEmpty()) return;
   // Выделение в строке ORF — уже белок: нуклеотидная вкладка (GC, Tm) к нему неприменима.
-  const bool proteinOnly = isOrfSelection();
+  showSequencePropertiesFor(getSelectedSequence(), isOrfSelection(), QString());
+}
+
+void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnly, const QString &source) {
+  if (seq.isEmpty()) return;
+  const QString proteinSource = source.isEmpty() ? QStringLiteral("selected ORF") : source;
 
   QDialog dialog(this);
   dialog.setWindowTitle("Sequence & Protein Properties");
@@ -1231,7 +1300,7 @@ void ContigWidget::showSequenceProperties() {
                           lblProtSummary->setTextFormat(Qt::RichText);
                           pl->addWidget(lblProtSummary);
                           
-                          pl->addWidget(new QLabel(proteinOnly ? "<b>Protein Sequence (selected ORF, N- to C-terminus, with coordinates):</b>"
+                          pl->addWidget(new QLabel(proteinOnly ? QString("<b>Protein Sequence (%1, N- to C-terminus, with coordinates):</b>").arg(proteinSource.toHtmlEscaped())
                                                     : "<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
                           QPlainTextEdit *txtProtSeq = new QPlainTextEdit();
                           txtProtSeq->setReadOnly(true);
@@ -1274,7 +1343,7 @@ void ContigWidget::showSequenceProperties() {
                           
                           saProt->setWidget(kdGraph);
                           pl->addWidget(saProt);
-                          tabs->addTab(protTab, proteinOnly ? "🧪 Protein Properties (selected ORF)" : "🧪 Protein Properties (Frame +1)");
+                          tabs->addTab(protTab, proteinOnly ? QString("🧪 Protein Properties (%1)").arg(proteinSource) : "🧪 Protein Properties (Frame +1)");
                           
                           layout->addWidget(tabs);
                           dialog.exec();
@@ -1296,6 +1365,19 @@ bool ContigWidget::exportConsensusGenBank(const QString &filePath) {
   out << QString("LOCUS       ChromaZ_Consensus   %1 bp    DNA     linear   UNC %2\n").arg(ungapped.length(), -6).arg(date);
   out << "FEATURES             Location/Qualifiers\n";
   out << QString("     source          1..%1\n").arg(ungapped.length());
+  // Признаки референса, все части которых покрыты консенсусом, — в координатах консенсуса.
+  int transferred = 0, skipped = 0;
+  if (hasUserReference())
+    for (const SeqFeature &f : referenceFeatures) {
+      SeqFeature m;
+      if (!mapFeatureToConsensus(f, m)) { ++skipped; continue; }
+      writeGenBankFeature(out, m);
+      ++transferred;
+    }
+  if (transferred + skipped > 0)
+    emit statusMessage(skipped > 0 ? QString("GenBank: %1 reference features transferred, %2 only partly covered by the consensus were skipped")
+                                         .arg(transferred).arg(skipped)
+                                   : QString("GenBank: %1 reference features transferred").arg(transferred));
   
   if (!restrictionEnzymes.empty()) {
     for (const auto& enz : restrictionEnzymes) {
@@ -1965,6 +2047,12 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   root["format"] = "ChromaZ";
   root["referenceSeq"] = referenceSeq;
   root["consensusSeq"] = consensusSeq;
+  if (!referenceFeatures.empty()) {   // необязательные поля: аннотации пользовательского референса
+    QJsonArray feats;
+    for (const SeqFeature &f : referenceFeatures) feats.append(SeqFeatures::toJson(f));
+    root["referenceFeatures"] = feats;
+  }
+  if (referenceCircular) root["referenceCircular"] = true;
   root["isAutoReference"] = isAutoReference;
   root["minIdentityThreshold"] = minIdentityThreshold;
   root["useIupacConsensus"] = useIupacConsensus;
@@ -2201,6 +2289,8 @@ bool ContigWidget::loadProject(const QString &filePath) {
   QString savedPreset = minimap2Preset;   // необязательное поле: пресет minimap2
   // Необязательное поле: режим консенсуса. В проектах без него консенсус строился большинством.
   QString savedConsensusMode = QStringLiteral("majority");
+  std::vector<SeqFeature> newFeatures;   // необязательное поле: аннотации референса
+  bool newCircular = false;
 
   if (!readString(root, "minimap2Preset", minimap2Preset, savedPreset) ||
       !readString(root, "consensusMode", QStringLiteral("majority"), savedConsensusMode) ||
@@ -2308,11 +2398,32 @@ bool ContigWidget::loadProject(const QString &filePath) {
     newTracks.push_back(std::move(track));
   }
   
+  // Аннотации референса: не больше 10 000 признаков и 100 частей у признака, части — в пределах
+  // референса (без гэпов). У автоматического контига аннотаций нет.
+  if (root.contains("referenceFeatures")) {
+    const QJsonValue fv = root.value("referenceFeatures");
+    if (!fv.isArray()) return false;
+    const QJsonArray fa = fv.toArray();
+    if (fa.size() > SeqFeatures::kMaxFeatures) return false;
+    int refBases = 0;
+    for (QChar c : newReferenceSeq) if (c != QLatin1Char('-') && c != QLatin1Char(' ')) ++refBases;
+    for (const QJsonValue &v : fa) {
+      SeqFeature f;
+      if (!v.isObject() || !SeqFeatures::fromJson(v.toObject(), f) || !SeqFeatures::fitsLength(f, refBases)) return false;
+      newFeatures.push_back(std::move(f));
+    }
+  }
+  if (!readBool(root, "referenceCircular", false, newCircular)) return false;
+  if (newIsAutoReference) { newFeatures.clear(); newCircular = false; }
+
   // Everything is parsed and validated. Only now cancel background work and
   // commit the new project, leaving the old workspace intact on any failure.
   abortAlignment();
   referenceSeq = std::move(newReferenceSeq);
   consensusSeq = std::move(newConsensusSeq);
+  referenceFeatures = std::move(newFeatures);
+  referenceCircular = newCircular;
+  layoutFeatures();
   isAutoReference = newIsAutoReference;
   minIdentityThreshold = std::clamp(savedThreshold, 0.0, 100.0);
   useIupacConsensus = newUseIupacConsensus;
@@ -2357,6 +2468,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   emit showOrfBChanged(showOrfB);
   emit consensusIupacChanged(useIupacConsensus);
   emit consensusModeChanged(static_cast<int>(consensusMode));
+  emit referenceFeaturesChanged(!referenceFeatures.empty());
   emit alignmentAlgorithmChanged(static_cast<int>(currentAlgorithm));
   emit minimap2PresetChanged(minimap2Preset);
   emit translationTableChanged(translationTable);
@@ -2754,13 +2866,21 @@ void ContigWidget::updateLayoutGeometry() {
   resize(reqWidth, reqHeight);
 }
 
-bool ContigWidget::setReference(const QString &seq, bool realign) {
+bool ContigWidget::setReference(const QString &seq, bool realign, const std::vector<SeqFeature> &features, bool circular) {
   QString clean = seq.toUpper();
   clean.remove('-').remove(' ').remove('\n').remove('\r');
   if (clean.isEmpty() || clean.length() > kMaxReferenceLength) return false;
   abortAlignment();   // иначе результат прерванного задания перезаписал бы новый референс
   pushUndoState();
   referenceSeq = clean;
+  referenceFeatures.clear();
+  for (const SeqFeature &f : features)
+    if (static_cast<int>(referenceFeatures.size()) < SeqFeatures::kMaxFeatures && SeqFeatures::fitsLength(f, clean.length()))
+      referenceFeatures.push_back(f);
+  referenceCircular = circular;
+  layoutFeatures();
+  rebuildHeaderLayout();
+  emit referenceFeaturesChanged(!referenceFeatures.empty());
   isAutoReference = false;
   updateUserReferenceState();
   updateLayoutGeometry();
@@ -2775,6 +2895,13 @@ void ContigWidget::clearAll() {
   referenceSeq.clear();
   consensusSeq.clear();
   consensusQual.clear();
+  if (!referenceFeatures.empty()) {
+    referenceFeatures.clear();
+    layoutFeatures();
+    rebuildHeaderLayout();
+    emit referenceFeaturesChanged(false);
+  }
+  referenceCircular = false;
   consensusOverrides.clear();
   tracks.clear();
   isAutoReference = false;
@@ -3091,6 +3218,16 @@ void ContigWidget::showVirtualGelDialog() {
   if (pre > 8) for (auto &e : list) e.preselect = false;
 
   VirtualGelDialog dlg("Consensus", seq.length(), std::move(list), this);
+  // Кольцевой референс (GenBank), консенсус покрывает не меньше 99 % его оснований — плазмида.
+  if (referenceCircular && hasUserReference()) {
+    int refBases = 0, covered = 0;
+    for (int c = 0; c < referenceSeq.length(); ++c) {
+      if (referenceSeq[c] == QLatin1Char('-') || referenceSeq[c] == QLatin1Char(' ')) continue;
+      ++refBases;
+      if (c < consensusSeq.length() && consensusSeq[c] != QLatin1Char('-')) ++covered;
+    }
+    if (refBases > 0 && covered >= 0.99 * refBases) dlg.setCircular(true);
+  }
   dlg.exec();
 }
 
@@ -3274,6 +3411,49 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       }
       break;
     }
+    case HeaderRow::Features: {
+      const QFont featFont("SansSerif", 7, QFont::Bold);
+      painter.setFont(featFont);
+      const QFontMetrics fm(featFont);
+      const double top = row.y + 2, h = row.height - 4, mid = top + h / 2.0;
+      for (size_t i = 0; i < referenceFeatures.size(); ++i) {
+        if (featureLane[i] != row.lane) continue;
+        const SeqFeature &f = referenceFeatures[i];
+        std::vector<std::pair<int, int>> spans;   // колонки частей по возрастанию
+        for (const SeqFeature::Part &p : f.parts) { int a, b; if (featurePartColumns(p, a, b)) spans.push_back({a, b}); }
+        if (spans.empty()) continue;
+        std::sort(spans.begin(), spans.end());
+        int last = spans.front().second;
+        for (const auto &sp : spans) last = std::max(last, sp.second);
+        if (last < c0 || spans.front().first >= c1) continue;   // вне области перерисовки
+        QColor col = featureColor(f.type);
+        if (featureOverflow[i]) col.setAlpha(110);
+        painter.setPen(QPen(col, 1));
+        for (size_t k = 1; k < spans.size(); ++k)   // части одного признака соединены линией
+          painter.drawLine(QPointF(leftMarginWidth + (spans[k - 1].second + 1) * scaleX, mid), QPointF(leftMarginWidth + spans[k].first * scaleX, mid));
+        size_t widest = 0;
+        for (size_t k = 0; k < spans.size(); ++k) {
+          const double x0 = leftMarginWidth + spans[k].first * scaleX, x1 = leftMarginWidth + (spans[k].second + 1) * scaleX;
+          const double head = std::min(6.0, (x1 - x0) / 2.0);   // часть — прямоугольник со стрелкой по цепи
+          QPainterPath path;
+          if (f.reverse) {
+            path.moveTo(x0, mid); path.lineTo(x0 + head, top); path.lineTo(x1, top); path.lineTo(x1, top + h); path.lineTo(x0 + head, top + h);
+          } else {
+            path.moveTo(x0, top); path.lineTo(x1 - head, top); path.lineTo(x1, mid); path.lineTo(x1 - head, top + h); path.lineTo(x0, top + h);
+          }
+          path.closeSubpath();
+          painter.fillPath(path, col);
+          if (spans[k].second - spans[k].first > spans[widest].second - spans[widest].first) widest = k;
+        }
+        const double wx0 = leftMarginWidth + spans[widest].first * scaleX, wx1 = leftMarginWidth + (spans[widest].second + 1) * scaleX;
+        // Подпись — внутри, если помещается; у не поместившихся в дорожки — только в подсказке.
+        if (!featureOverflow[i] && fm.horizontalAdvance(f.name) + 10 < wx1 - wx0) {
+          painter.setPen(QColor(Qt::white));
+          painter.drawText(QRectF(wx0, top, wx1 - wx0, h), Qt::AlignCenter, f.name);
+        }
+      }
+      break;
+    }
     case HeaderRow::OrfLetters: {
       painter.setFont(orfFont);
       const QString &orfSeq = cachedOrfLine(row.source, row.frame);
@@ -3422,6 +3602,13 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       if (row.source == 0) { painter.setPen(Qt::darkGreen); painter.drawText(scrollX + 10, row.baseline, isAutoReference ? "CONTIG (Auto):" : "REF (FASTA):"); }
       else { painter.setPen(QColor(156, 39, 176)); painter.drawText(scrollX + 10, row.baseline, "CONSENSUS:"); }
       break;
+    case HeaderRow::Features:
+      if (row.lane == 0) {
+        painter.setFont(QFont("SansSerif", 7));
+        painter.setPen(QColor(Qt::darkGray));
+        painter.drawText(scrollX + 10, row.baseline, "FEATURES:");
+      }
+      break;
     case HeaderRow::OrfLetters:
       painter.setFont(QFont("SansSerif", 7));
       painter.setPen(row.frame < 3 ? QColor(Qt::darkGray) : QColor(230, 81, 0));
@@ -3448,7 +3635,15 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
 bool ContigWidget::event(QEvent *e) {
   if (e->type() != QEvent::ToolTip) return QWidget::event(e);
   auto *he = static_cast<QHelpEvent *>(e);
-  const int t = he->pos().x() < getScrollX() + leftMarginWidth ? getTrackFromY(he->pos().y()) : SEL_NONE;
+  const bool inPanel = he->pos().x() < getScrollX() + leftMarginWidth;
+  if (!inPanel) {   // признак референса: тип, имя, координаты, квалификаторы
+    const int fi = featureAt(he->pos().x(), he->pos().y());
+    if (fi >= 0) {
+      QToolTip::showText(he->globalPos(), featureTooltip(referenceFeatures[static_cast<size_t>(fi)]), this);
+      return true;
+    }
+  }
+  const int t = inPanel ? getTrackFromY(he->pos().y()) : SEL_NONE;
   if (t < 0 || t >= static_cast<int>(tracks.size())) {
     QToolTip::hideText();
     e->ignore();
@@ -3486,6 +3681,11 @@ void ContigWidget::mousePressEvent(QMouseEvent *event) {
     int x = event->position().x(), scrollX = getScrollX();
     if (std::abs(x - (scrollX + leftMarginWidth - 5)) <= 8) { isResizingMargin = true; return; }
     int c = getColFromX(x), t = getTrackFromY(event->position().y());
+    if (t == SEL_FEATURES) {   // щелчок по признаку — выделение его диапазона на строке референса
+      const int fi = x >= scrollX + leftMarginWidth ? featureAt(x, event->position().y()) : -1;
+      if (fi >= 0) selectFeature(fi);
+      return;
+    }
     if (x < scrollX + leftMarginWidth && t >= 0) {
       if (!isAligning()) { dragSourceTrackIdx = t; dragUndoPushed = false; }
       return;
@@ -3692,6 +3892,15 @@ void ContigWidget::wheelEvent(QWheelEvent *event) {
 void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   if (isAligning()) return;
   QMenu menu(this);
+  const int featureIdx = event->pos().x() >= getScrollX() + leftMarginWidth ? featureAt(event->pos().x(), event->pos().y()) : -1;
+  if (featureIdx >= 0) {
+    const SeqFeature &f = referenceFeatures[static_cast<size_t>(featureIdx)];
+    menu.addSection(QString("🏷 %1 (%2)").arg(f.name, f.type));
+    connect(menu.addAction("Select Feature"), &QAction::triggered, this, [this, featureIdx]() { selectFeature(featureIdx); });
+    connect(menu.addAction("📋 Copy Feature Sequence"), &QAction::triggered, this, [this, featureIdx]() { copyFeatureSequence(featureIdx); });
+    connect(menu.addAction("🧪 Translate Feature"), &QAction::triggered, this, [this, featureIdx]() { translateFeature(featureIdx); });
+    menu.addSeparator();
+  }
   QAction *copyAct = menu.addAction("📋 Copy Sequence (Ctrl+C)");
   connect(copyAct, &QAction::triggered, this, &ContigWidget::copySelectedToClipboard);
   QAction *copyImgAct = menu.addAction("🖼 Copy Selection as Image");
@@ -3780,4 +3989,130 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
     });
   }
   menu.exec(event->globalPos());
+}
+
+// ---------- аннотации референса (шаг 6.5) ----------
+
+void ContigWidget::layoutFeatures() {
+  const size_t n = referenceFeatures.size();
+  featureLane.assign(n, 0);
+  featureOverflow.assign(n, 0);
+  std::vector<size_t> order(n);
+  for (size_t i = 0; i < n; ++i) order[i] = i;
+  std::stable_sort(order.begin(), order.end(), [this](size_t a, size_t b) {
+    return referenceFeatures[a].lowest() < referenceFeatures[b].lowest();
+  });
+  std::vector<int> laneEnd;   // конец последнего признака каждой дорожки
+  for (size_t i : order) {
+    const SeqFeature &f = referenceFeatures[i];
+    int lane = -1;
+    for (int l = 0; l < static_cast<int>(laneEnd.size()); ++l) if (laneEnd[static_cast<size_t>(l)] <= f.lowest()) { lane = l; break; }
+    if (lane < 0 && static_cast<int>(laneEnd.size()) < kMaxFeatureLanes) { lane = static_cast<int>(laneEnd.size()); laneEnd.push_back(0); }
+    if (lane < 0) { featureLane[i] = kMaxFeatureLanes - 1; featureOverflow[i] = 1; continue; }
+    featureLane[i] = lane;
+    laneEnd[static_cast<size_t>(lane)] = f.highest();
+  }
+  featureLaneCount = static_cast<int>(laneEnd.size());
+}
+
+void ContigWidget::setShowFeatures(bool visible) {
+  if (showFeatures == visible) return;
+  showFeatures = visible;
+  rebuildHeaderLayout();
+  updateLayoutGeometry();
+  fitToWindowHeight();
+  update();
+  emit showFeaturesChanged(showFeatures);
+}
+
+bool ContigWidget::featurePartColumns(const SeqFeature::Part &p, int &c0, int &c1) const {
+  const SeqCoords &rc = refCoords();
+  c0 = rc.colOf(p.start + 1);
+  c1 = rc.colOf(p.end);
+  return c0 >= 0 && c1 >= c0;
+}
+
+int ContigWidget::featureAt(int x, int y) const {
+  const HeaderRow *row = nullptr;
+  for (const HeaderRow &r : headerRows)
+    if (r.kind == HeaderRow::Features && y >= r.y && y < r.y + r.height) row = &r;
+  const int col = getColFromX(x);
+  if (!row || col < 0) return -1;
+  int found = -1;
+  for (size_t i = 0; i < referenceFeatures.size(); ++i) {
+    if (featureLane[i] != row->lane) continue;
+    for (const SeqFeature::Part &p : referenceFeatures[i].parts) {
+      int a, b;
+      if (featurePartColumns(p, a, b) && col >= a && col <= b && (found < 0 || !featureOverflow[i])) found = static_cast<int>(i);
+    }
+  }
+  return found;
+}
+
+QString ContigWidget::featureTooltip(const SeqFeature &f) const {
+  QStringList lines;
+  lines << (f.name == f.type ? f.type : QString("%1: %2").arg(f.type, f.name));
+  QStringList parts;
+  int length = 0;
+  for (const SeqFeature::Part &p : f.parts) { parts << QString("%1..%2").arg(p.start + 1).arg(p.end); length += p.end - p.start; }
+  lines << QString("%1%2%3 (%4 strand), %5 bp").arg(f.partial5 && !f.reverse ? "<" : "", parts.join(", "),
+                                                    f.partial3 && !f.reverse ? ">" : "", f.reverse ? "−" : "+").arg(length);
+  if (f.reverse && (f.partial5 || f.partial3)) lines << QStringLiteral("partial");
+  int shown = 0;
+  for (const auto &q : f.qualifiers) {
+    if (q.first == QLatin1String("label") || q.first == QLatin1String("translation")) continue;
+    if (shown++ >= 6) { lines << QStringLiteral("…"); break; }
+    lines << QString("%1: %2").arg(q.first, q.second.left(80));
+  }
+  return lines.join(QLatin1Char('\n'));
+}
+
+void ContigWidget::selectFeature(int index) {
+  if (index < 0 || index >= static_cast<int>(referenceFeatures.size())) return;
+  const SeqFeature &f = referenceFeatures[static_cast<size_t>(index)];
+  const SeqCoords &rc = refCoords();
+  const int c0 = rc.colOf(f.lowest() + 1), c1 = rc.colOf(f.highest());
+  if (c0 < 0 || c1 < c0) return;
+  selTrack = SEL_REF;
+  selStartCol = c0;
+  selEndCol = c1;
+  isSelecting = false;
+  update();
+}
+
+void ContigWidget::copyFeatureSequence(int index) {
+  if (index < 0 || index >= static_cast<int>(referenceFeatures.size())) return;
+  QGuiApplication::clipboard()->setText(SeqFeatures::featureSequence(referenceFeatures[static_cast<size_t>(index)], refCoords().ungapped));
+}
+
+int ContigWidget::featureTable(const SeqFeature &f) const {
+  const int t = GeneticCode::tableForNcbi(f.translTable);
+  return t >= 0 ? t : translationTable;
+}
+
+void ContigWidget::translateFeature(int index) {
+  if (index < 0 || index >= static_cast<int>(referenceFeatures.size())) return;
+  const SeqFeature &f = referenceFeatures[static_cast<size_t>(index)];
+  const bool cds = f.type == QLatin1String("CDS");
+  // CDS — с /codon_start и /transl_table; остальные признаки — с первого основания, текущий код.
+  const QString protein = GeneticCode::translate(SeqFeatures::featureSequence(f, refCoords().ungapped),
+                                                 cds ? f.codonStart - 1 : 0, cds ? featureTable(f) : translationTable);
+  showSequencePropertiesFor(protein, true, QString("feature %1").arg(f.name));
+}
+
+// Признак референса в координатах консенсуса; false — какая-то часть покрыта консенсусом не целиком.
+bool ContigWidget::mapFeatureToConsensus(const SeqFeature &f, SeqFeature &out) const {
+  const SeqCoords &cc = consCoords();
+  if (cc.length() == 0) return false;
+  const int consFirst = cc.colOf(1), consLast = cc.colOf(cc.length());
+  out = f;
+  out.parts.clear();
+  for (const SeqFeature::Part &p : f.parts) {
+    int c0, c1;
+    if (!featurePartColumns(p, c0, c1) || c0 < consFirst || c1 > consLast) return false;
+    const int start = cc.posAt(c0 - 1), end = cc.posAt(c1);   // основания консенсуса левее c0 и до c1 включительно
+    if (end <= start) return false;
+    out.parts.push_back({start, end});
+  }
+  return true;
 }

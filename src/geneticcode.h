@@ -24,6 +24,9 @@ QString translate(const QString &seq, int frame, int table);
 // колонке его среднего основания, остальные колонки — пробелы; длина равна длине строки.
 QString alignedFrameLine(const QString &gappedRow, int frame, int table);
 
+// Номер таблицы по номеру NCBI (/transl_table): 1 → 0, 2 → 1, 11 → 2; другие — -1 (не поддерживается).
+int tableForNcbi(int ncbiTable);
+
 // Стартовые кодоны: ATG; в бактериальной таблице — ещё GTG, TTG, CTG, ATT, ATC, ATA.
 const QStringList &startCodons(int table);
 bool isStartCodon(const QString &codon, int table);

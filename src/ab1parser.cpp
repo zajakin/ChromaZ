@@ -369,19 +369,67 @@ std::vector<SequenceRecord> SequenceFileParser::readFastaOrGb(const QString &fil
   int curBases = 0;        // буквы текущей записи
   bool isGenBank = false; // внутри записи GenBank (после LOCUS)
   bool inOrigin = false;  // внутри секции ORIGIN — только там лежит последовательность
+  // Раздел FEATURES записи GenBank (только при загрузке записей, не при подсчёте длин).
+  bool inFeatures = false;
+  bool curCircular = false;
+  std::vector<SeqFeature> curFeatures;
+  QString fKey, fLoc;                                 // текущий признак: ключ и расположение
+  std::vector<std::pair<QString, QString>> fQuals;
+  QString qKey, qVal;                                 // текущий квалификатор
+  bool qOpen = false;                                 // значение в кавычках ещё не закрыто
+  auto quoteBalanced = [](const QString &v) { return v.count(QLatin1Char('"')) % 2 == 0; };
+  auto finishQualifier = [&]() {
+    if (qKey.isEmpty()) return;
+    QString v = qVal.trimmed();
+    if (v.startsWith(QLatin1Char('"'))) {
+      v = v.mid(1);
+      if (v.endsWith(QLatin1Char('"'))) v.chop(1);
+      v.replace(QLatin1String("\"\""), QLatin1String("\""));
+    }
+    if (qKey != QLatin1String("translation")) fQuals.emplace_back(qKey, v);
+    qKey.clear(); qVal.clear(); qOpen = false;
+  };
+  auto finishFeature = [&]() {
+    finishQualifier();
+    if (!fKey.isEmpty() && fKey != QLatin1String("source") && static_cast<int>(curFeatures.size()) < SeqFeatures::kMaxFeatures) {
+      SeqFeature f;
+      if (SeqFeatures::parseLocation(fLoc, f)) {
+        f.type = fKey;
+        f.qualifiers = std::move(fQuals);
+        f.name = SeqFeatures::featureName(f.type, f.qualifiers);
+        bool ok = false;
+        const int cs = f.qualifier(QStringLiteral("codon_start")).toInt(&ok);
+        if (ok && cs >= 1 && cs <= 3) f.codonStart = cs;
+        const int tt = f.qualifier(QStringLiteral("transl_table")).toInt(&ok);
+        if (ok && tt > 0) f.translTable = tt;
+        curFeatures.push_back(std::move(f));
+      }
+    }
+    fKey.clear(); fLoc.clear(); fQuals.clear();
+  };
 
   auto wanted = [&]() { return !lengths && (keep.empty() || (recIdx < (int)keep.size() && keep[recIdx])); };
   auto flush = [&]() {
+    finishFeature();
+    inFeatures = false;
     if (curSymbols > 0) {
       if (lengths) lengths->push_back(curBases);
       else if (wanted()) {
-        Ab1Data d; d.sequence = currentSeq; d.isValid = true;
-        records.push_back({currentName.isEmpty() ? QString("Sequence") : currentName, d});
+        SequenceRecord rec;
+        rec.name = currentName.isEmpty() ? QString("Sequence") : currentName;
+        rec.data.sequence = currentSeq;
+        rec.data.isValid = true;
+        // Признаки — только с частями в пределах последовательности.
+        for (SeqFeature &f : curFeatures) if (SeqFeatures::fitsLength(f, curBases)) rec.features.push_back(std::move(f));
+        rec.circular = curCircular;
+        records.push_back(std::move(rec));
       }
       ++recIdx;
     }
     currentSeq.clear();
     curSymbols = curBases = 0;
+    curFeatures.clear();
+    curCircular = false;
   };
   auto addLetters = [&](const QString &line) {
     const bool store = wanted();
@@ -395,10 +443,34 @@ std::vector<SequenceRecord> SequenceFileParser::readFastaOrGb(const QString &fil
   };
 
   while (!in.atEnd()) {
-    QString line = in.readLine().trimmed();
+    const QString raw = in.readLine();   // FEATURES: важны отступы
+    QString line = raw.trimmed();
     if (line.isEmpty()) continue;
 
-    if (line.startsWith('>')) {
+    if (isGenBank && inFeatures && raw[0].isSpace()) {
+      if (raw.size() > 5 && raw.startsWith(QLatin1String("     ")) && !raw[5].isSpace()) {
+        // Новый признак: ключ (колонки 6–20) и начало расположения (с колонки 22).
+        finishFeature();
+        const QString rest = raw.mid(5).trimmed();
+        int sp = 0;
+        while (sp < rest.size() && !rest[sp].isSpace()) ++sp;
+        fKey = rest.left(sp);
+        fLoc = rest.mid(sp).trimmed();
+      } else if (qOpen) {
+        qVal += QLatin1Char(' ') + line;   // значение в кавычках продолжается
+        if (quoteBalanced(qVal)) qOpen = false;
+      } else if (line.startsWith(QLatin1Char('/'))) {
+        finishQualifier();
+        const int eq = line.indexOf(QLatin1Char('='));
+        qKey = (eq < 0 ? line.mid(1) : line.mid(1, eq - 1)).trimmed();
+        qVal = eq < 0 ? QString() : line.mid(eq + 1);
+        qOpen = qVal.startsWith(QLatin1Char('"')) && !quoteBalanced(qVal);
+      } else if (!qKey.isEmpty()) {
+        qVal += QLatin1Char(' ') + line;   // значение без кавычек на нескольких строках
+      } else {
+        fLoc += line;                      // расположение продолжается
+      }
+    } else if (line.startsWith('>')) {
       flush();
       isGenBank = false; inOrigin = false;
       currentName = line.mid(1).trimmed().split(' ').first();
@@ -407,9 +479,17 @@ std::vector<SequenceRecord> SequenceFileParser::readFastaOrGb(const QString &fil
       isGenBank = true; inOrigin = false;
       QStringList parts = line.split(' ', Qt::SkipEmptyParts);
       currentName = parts.size() > 1 ? parts[1] : QString();
+      curCircular = parts.contains(QStringLiteral("circular"), Qt::CaseInsensitive);
+    } else if (isGenBank && inFeatures && !raw[0].isSpace()) {
+      // Строка следующего раздела (ORIGIN, BASE COUNT, CONTIG…) завершает FEATURES.
+      finishFeature();
+      inFeatures = false;
+      if (line.startsWith("ORIGIN")) inOrigin = true;
+      else if (line.startsWith("//")) { flush(); currentName.clear(); isGenBank = false; inOrigin = false; }
     } else if (isGenBank) {
       // Заголовки, FEATURES и пр. НЕ являются последовательностью.
-      if (line.startsWith("ORIGIN")) inOrigin = true;
+      if (line.startsWith("FEATURES") && !raw[0].isSpace()) inFeatures = !lengths;
+      else if (line.startsWith("ORIGIN")) inOrigin = true;
       else if (line.startsWith("//")) { flush(); currentName.clear(); isGenBank = false; inOrigin = false; }
       else if (inOrigin) addLetters(line);
     } else {

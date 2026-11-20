@@ -68,6 +68,7 @@ private slots:
   void updateAlgorithmAvailability();
   void syncConsensusUi(int mode);
   void showTrimSettings();
+  void updateFeaturesAction(bool hasFeatures);
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -190,6 +191,7 @@ private:
   QAction *actTrackHeightUp = nullptr;
   QAction *actTrackHeightDown = nullptr;
   QAction *actResetZoom = nullptr;
+  QAction *actToggleFeatures = nullptr;
   QAction *actToggleOrfA = nullptr;
   QAction *actToggleOrfB = nullptr;
   QAction *actToggleRestr = nullptr;
