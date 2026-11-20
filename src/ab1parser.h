@@ -21,7 +21,8 @@ struct SequenceRecord {
   QString name;
   Ab1Data data;
   std::vector<SeqFeature> features;   // GenBank: признаки раздела FEATURES (без source)
-  bool circular = false;              // GenBank: «circular» в строке LOCUS
+  bool circular = false;              // GenBank: «circular» в строке LOCUS; SnapGene: флаг кольцевой молекулы
+  std::vector<std::pair<QString, QString>> primers;   // SnapGene: праймеры файла (имя → 5'→3')
 
   SequenceRecord() = default;
   SequenceRecord(QString n, Ab1Data d) : name(std::move(n)), data(std::move(d)) {}
@@ -44,6 +45,9 @@ public:
   static std::vector<SequenceRecord> parseFastaOrGbRecords(const QString &filePath, const std::vector<bool> &keep = {});
   static std::vector<SequenceRecord> parseFastq(const QString &filePath, const std::vector<bool> &keep = {});
   static std::vector<SequenceRecord> parseTxt(const QString &filePath);
+  // Файл SnapGene .dna (шаг 6.15): последовательность, кольцевой флаг, аннотации и праймеры.
+  // Пустой результат — файл не SnapGene или повреждён (причина — в error).
+  static std::vector<SequenceRecord> parseSnapGene(const QString &filePath, QString *error = nullptr);
   // Длины (число оснований) непустых записей — без загрузки последовательностей в память
   // (первый проход для больших наборов ридов). Нумерация — та же, что у keep.
   static std::vector<int> recordLengthsFastaOrGb(const QString &filePath);

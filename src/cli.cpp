@@ -18,7 +18,7 @@ void setupParser(QCommandLineParser &p) {
 
   p.addOptions({
     {{"p", "project"}, "Open a .ChromaZ project.", "file"},
-    {{"r", "reference"}, "Use the first record of a FASTA/GenBank file as the reference (default: longest read).", "file"},
+    {{"r", "reference"}, "Use the first record of a FASTA/GenBank file, or a SnapGene .dna file, as the reference (default: longest read).", "file"},
     {{"a", "algorithm"},
         "Alignment algorithm: cap3 (default), gotoh, nw, sw, blast, banded, wfa, clustal (progressive MSA), "
         "bowtie2 or minimap2 (external programs; need --reference or a project with a reference), or 0-9.", "name"},

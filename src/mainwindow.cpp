@@ -23,6 +23,7 @@
 #include <QHash>
 #include <QScrollBar>
 #include <QToolButton>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <iterator>
@@ -78,6 +79,45 @@ constexpr bool algorithmTableInOrder() {
   return true;
 }
 static_assert(algorithmTableInOrder(), "kAlgorithmNames: index must equal the algorithm code");
+
+// Референс из файла («Load Reference…» и --reference): .txt — все строки подряд, .dna — SnapGene
+// (с аннотациями и праймерами), иначе — первая запись FASTA / GenBank. Пустая последовательность —
+// файл не прочитан (причина, если известна, — в error).
+SequenceRecord readReferenceFile(const QString &path, QString *error) {
+  SequenceRecord ref;
+  if (path.endsWith(QLatin1String(".txt"), Qt::CaseInsensitive)) {
+    // Простой текст: последовательность может быть разбита на несколько строк — склеиваем все.
+    for (const auto &rec : SequenceFileParser::parseTxt(path)) ref.data.sequence += rec.data.sequence;
+  } else {
+    auto records = path.endsWith(QLatin1String(".dna"), Qt::CaseInsensitive) ? SequenceFileParser::parseSnapGene(path, error)
+                                                                              : SequenceFileParser::parseFastaOrGbRecords(path);
+    if (!records.empty()) ref = std::move(records.front());
+  }
+  ref.data.sequence.remove(QLatin1Char('-'));
+  return ref;
+}
+
+// Праймеры файла SnapGene → в библиотеку с заметкой «from <файл>» (план, решение 13). Праймер,
+// чья последовательность в библиотеке уже есть (под любым именем), не добавляется: повторная
+// загрузка того же файла и стандартные праймеры не дают двойных сайтов. Возвращает число добавленных.
+int addReferencePrimers(ContigWidget *contig, const SequenceRecord &ref, const QString &path, bool sessionOnly) {
+  if (ref.primers.empty()) return 0;
+  std::vector<Primer> lib = contig->primers();
+  int added = 0;
+  for (const auto &[name, seq] : ref.primers) {
+    Primer p;
+    p.name = name.trimmed();
+    p.seq = Primers::clean(seq);
+    if (p.name.isEmpty() || !Primers::isValidSequence(p.seq)) continue;
+    if (std::any_of(lib.begin(), lib.end(), [&p](const Primer &q) { return q.seq == p.seq; })) continue;
+    p.note = QStringLiteral("from ") + QFileInfo(path).fileName();
+    p.sessionOnly = sessionOnly;
+    lib.push_back(std::move(p));
+    ++added;
+  }
+  if (added > 0) contig->setPrimers(std::move(lib));
+  return added;
+}
 } // namespace
 
 #ifndef CHROMAZ_VERSION
@@ -481,7 +521,7 @@ void MainWindow::createActions() {
   connect(actOpen, &QAction::triggered, this, &MainWindow::openFiles);
 
   actLoadRef = new QAction("🎯 Load Reference Sequence...", this);
-  actLoadRef->setToolTip("Set a custom reference sequence from FASTA/GenBank/TXT");
+  actLoadRef->setToolTip("Set a custom reference sequence from FASTA/GenBank/SnapGene/TXT");
   connect(actLoadRef, &QAction::triggered, this, &MainWindow::loadReference);
   
   actClear = new QAction("🗑 Clear Workspace", this);
@@ -1358,28 +1398,17 @@ void MainWindow::createToolBars() {
 void MainWindow::loadReference() {
   QString path = QFileDialog::getOpenFileName(
       this, "Load Reference Sequence", "",
-      "Sequence Files (*.fasta *.fa *.gb *.gbk *.txt);;All Files (*)");
+      "Sequence Files (*.fasta *.fa *.gb *.gbk *.dna *.txt);;FASTA / GenBank (*.fasta *.fa *.gb *.gbk);;"
+      "SnapGene (*.dna);;Text (*.txt);;All Files (*)");
   if (path.isEmpty()) return;
 
-  QString refSeq;
-  std::vector<SeqFeature> refFeatures;   // GenBank: аннотации и кольцевая молекула
-  bool refCircular = false;
-  if (path.endsWith(".txt", Qt::CaseInsensitive)) {
-    // Простой текст: последовательность может быть разбита на несколько строк — склеиваем все.
-    for (const auto &rec : SequenceFileParser::parseTxt(path)) refSeq += rec.data.sequence;
-  } else {
-    // FASTA / GenBank: берём первую запись.
-    auto records = SequenceFileParser::parseFastaOrGbRecords(path);
-    if (!records.empty()) {
-      refSeq = records.front().data.sequence;
-      refFeatures = std::move(records.front().features);
-      refCircular = records.front().circular;
-    }
-  }
-  refSeq.remove('-');
-
+  QString error;
+  const SequenceRecord ref = readReferenceFile(path, &error);   // аннотации и кольцевой флаг — из GenBank и SnapGene
+  const QString &refSeq = ref.data.sequence;
+  const bool refCircular = ref.circular;
   if (refSeq.isEmpty()) {
-    QMessageBox::warning(this, "Load Reference", "Could not extract a valid sequence from the selected file.");
+    QMessageBox::warning(this, "Load Reference", error.isEmpty() ? QStringLiteral("Could not extract a valid sequence from the selected file.")
+                                                                 : "Could not read the reference file:\n" + error);
     return;
   }
   if (refSeq.length() > ContigWidget::kMaxReferenceLength) {
@@ -1390,12 +1419,16 @@ void MainWindow::loadReference() {
   }
 
   // Одно действие отмены: смена референса + перевыравнивание.
-  contigWidget->setReference(refSeq, true, refFeatures, refCircular);
+  contigWidget->setReference(refSeq, true, ref.features, refCircular);
+  // Праймеры SnapGene — в общую библиотеку (не в отмену: библиотека не часть проекта).
+  const int nPrimers = addReferencePrimers(contigWidget, ref, path, false);
   // В «Open Recent» не добавляем: оттуда файл открылся бы как рид, а не как референс.
   const int nFeatures = static_cast<int>(contigWidget->getReferenceFeatures().size());
-  statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp%3%4)").arg(QFileInfo(path).fileName()).arg(refSeq.length())
+  statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp%3%4%5)").arg(QFileInfo(path).fileName()).arg(refSeq.length())
                                .arg(refCircular ? QStringLiteral(", circular") : QString())
-                               .arg(nFeatures > 0 ? QString(", %1 features").arg(nFeatures) : QString()), 5000);
+                               .arg(nFeatures > 0 ? QString(", %1 features").arg(nFeatures) : QString())
+                               .arg(nPrimers > 0 ? QString(", %1 primer%2 added to the library").arg(nPrimers).arg(nPrimers == 1 ? "" : "s")
+                                                 : QString()), 5000);
 }
 
 void MainWindow::clearWorkspace() {
@@ -2093,11 +2126,14 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   } else if (p.isSet("reference")) {
     const QString refPath = p.value("reference");
     cliSteps.push_back([this, refPath]() {
-      auto recs = SequenceFileParser::parseFastaOrGbRecords(refPath);
-      if (recs.empty()) reportError("Command line", "Could not read the reference file: " + refPath);
-      else if (!contigWidget->setReference(recs[0].data.sequence, false, recs[0].features, recs[0].circular))
+      QString error;
+      const SequenceRecord ref = readReferenceFile(refPath, &error);
+      if (ref.data.sequence.isEmpty())
+        reportError("Command line", "Could not read the reference file: " + refPath + (error.isEmpty() ? QString() : ". " + error));
+      else if (!contigWidget->setReference(ref.data.sequence, false, ref.features, ref.circular))
         reportError("Command line", QString("The reference in %1 is longer than %2 bp (or empty).")
                                         .arg(refPath).arg(ContigWidget::kMaxReferenceLength));
+      else addReferencePrimers(contigWidget, ref, refPath, true);   // как --primers: только на сеанс
     });
   }
   if (externalAlgorithm >= 0) {

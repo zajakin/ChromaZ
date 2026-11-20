@@ -85,6 +85,7 @@ add_executable(ChromaZ WIN32
     ab1parser.h
     seqfeature.cpp
     seqfeature.h
+    snapgene.cpp
     variants.cpp
     variants.h
     primers.cpp
@@ -199,6 +200,7 @@ add_executable(ChromaZTests
     ab1parser.h
     seqfeature.cpp
     seqfeature.h
+    snapgene.cpp
     variants.cpp
     variants.h
     primers.cpp

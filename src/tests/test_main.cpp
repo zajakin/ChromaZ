@@ -2002,6 +2002,60 @@ class TestChromaZ : public QObject {
     QCOMPARE(fa.count('\n'), 4);                   // заголовок + 60 + 60 + 10
   }
 
+  // ---------- SnapGene .dna (шаг 6.15) ----------
+  static QByteArray dnaPacket(int type, const QByteArray &data) {
+    QByteArray p;
+    p.append(char(type));
+    const quint32 n = static_cast<quint32>(data.size());
+    p.append(char((n >> 24) & 0xFF)); p.append(char((n >> 16) & 0xFF)); p.append(char((n >> 8) & 0xFF)); p.append(char(n & 0xFF));
+    p.append(data);
+    return p;
+  }
+
+  void testSnapGeneDna() {
+    QString seq;
+    for (int i = 0; i < 100; ++i) seq += QLatin1Char("ACGTTGCAAC"[i % 10]);
+    QByteArray file = dnaPacket(0x09, QByteArray("SnapGene") + QByteArray("\x00\x01\x00\x0F\x00\x13", 6));
+    file += dnaPacket(0x00, QByteArray(1, char(0x01)) + seq.toLatin1());   // бит 0 — кольцевая
+    file += dnaPacket(0x0E, "not needed");
+    file += dnaPacket(0x0A, R"(<?xml version="1.0"?><Features nextValidID="3">
+<Feature recentID="0" name="twoSeg" type="CDS" directionality="1"><Segment range="11-20"/><Segment range="21-30" type="gap"/>
+<Segment range="31-40"/><Q name="note"><V text="&lt;html&gt;&lt;b&gt;bold&lt;/b&gt; note&lt;/html&gt;"/></Q><Q name="codon_start"><V int="2"/></Q></Feature>
+<Feature name="across" type="misc_feature" directionality="1"><Segment range="91-10"/></Feature>
+<Feature name="rev" type="gene" directionality="2"><Segment range="51-60"/></Feature></Features>)");
+    file += dnaPacket(0x05, R"(<Primers><Primer name="P1" sequence="ACGTTG"><BindingSite location="0-5" boundStrand="0"/></Primer>
+<Primer name="P2"><BindingSite location="9-18" boundStrand="1"/></Primer></Primers>)");
+    QTemporaryDir dir;
+    const QString path = writeTemp(dir, "map.dna", file);
+    QString why;
+    const auto recs = SequenceFileParser::parseSnapGene(path, &why);
+    QCOMPARE(recs.size(), size_t(1));
+    const SequenceRecord &r = recs[0];
+    QCOMPARE(r.data.sequence, seq);
+    QVERIFY(r.circular);
+    QCOMPARE(r.name, QString("map"));
+    QCOMPARE(r.features.size(), size_t(3));
+    using P = SeqFeature::Part;
+    QCOMPARE(r.features[0].name, QString("twoSeg"));
+    QCOMPARE(r.features[0].parts, std::vector<P>({{10, 20}, {30, 40}}));   // сегмент-gap пропущен
+    QCOMPARE(r.features[0].qualifier("note"), QString("bold note"));        // HTML удалён
+    QCOMPARE(r.features[0].codonStart, 2);
+    QCOMPARE(r.features[1].parts, std::vector<P>({{90, 100}, {0, 10}}));   // через начало кольца
+    QVERIFY(r.features[2].reverse && r.features[2].type == "gene");
+    QCOMPARE(r.primers.size(), size_t(2));
+    QCOMPARE(r.primers[0].first, QString("P1"));
+    QCOMPARE(r.primers[0].second, QString("ACGTTG"));
+    QCOMPARE(r.primers[1].second, Ab1Parser::reverseComplement(seq.mid(9, 10)));   // [9, 19), обратная цепь
+    // Повреждённый пакет и чужой файл отвергаются без падения.
+    const QString cut = writeTemp(dir, "cut.dna", file.left(file.size() - 40));
+    QVERIFY(SequenceFileParser::parseSnapGene(cut, &why).empty());
+    QVERIFY(why.contains("damaged"));
+    const QString other = writeTemp(dir, "other.dna", dnaPacket(0x00, "\x00ACGT"));
+    QVERIFY(SequenceFileParser::parseSnapGene(other, &why).empty());
+    QVERIFY(why.contains("not a SnapGene"));
+    QVERIFY(SequenceFileParser::parseSnapGene(writeTemp(dir, "short.dna", "\x09\x00"), &why).empty());
+  }
+
   // ---------- обрезка по качеству (шаг 6.4) ----------
   static std::vector<int> qRuns(std::initializer_list<std::pair<int, int>> runs) {
     std::vector<int> q;
