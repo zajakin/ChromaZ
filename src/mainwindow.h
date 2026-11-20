@@ -72,6 +72,8 @@ private slots:
   void updateDifferencesActions(bool hasReference);
   void updateStatsLabel();
   void showDifferencesTab();
+  void showPrimersTab();
+  void showTmConditions();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -125,6 +127,11 @@ private:
   class DifferencesTab *diffTab = nullptr;   // вкладка «Differences» (шаг 6.6)
   QTimer *diffTimer = nullptr;             // пересчёт отличий после изменения консенсуса
   QAction *actDifferences = nullptr;
+  class PrimersTab *primersTab = nullptr;    // вкладка «Primers» (шаг 6.7)
+  QAction *actTogglePrimerSites = nullptr;
+  QAction *actPrimersTab = nullptr;
+  QAction *actImportPrimers = nullptr;
+  QAction *actTmConditions = nullptr;
   QAction *actExportDiff = nullptr;
   MiniMapWidget *miniMap = nullptr;
   QLabel *statsLabel = nullptr;

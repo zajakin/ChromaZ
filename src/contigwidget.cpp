@@ -72,6 +72,7 @@
 #include "geneticcode.h"
 #include "proteinprops.h"
 #include "trimming.h"
+#include "primers.h"
 #include <map>
 #include <cmath>
 #include <limits>
@@ -771,8 +772,8 @@ const SeqCoords &ContigWidget::consCoords() const {
   return consCoordsCache;
 }
 
-// Порядок строк (следующие шаги вставят свои): референс → аннотации → буквы ORF A → консенсус →
-// буквы ORF B.
+// Порядок строк (следующие шаги вставят свои): референс → аннотации → сайты праймеров на референсе →
+// буквы ORF A → консенсус → сайты праймеров на консенсусе → буквы ORF B.
 void ContigWidget::rebuildHeaderLayout() {
   headerRows.clear();
   int y = 0;
@@ -819,8 +820,26 @@ void ContigWidget::rebuildHeaderLayout() {
       headerRows.push_back(r);
       y += 16;
     }
+  // Сайты праймеров — до 2 дорожек по 16 px: на пользовательском референсе — под ним (и под
+  // аннотациями), иначе — под консенсусом.
+  auto addPrimerRows = [&](int source) {
+    if (primerRowsLanes <= 0 || primerRowsSource != source) return;
+    for (int lane = 0; lane < primerRowsLanes; ++lane) {
+      HeaderRow r;
+      r.kind = HeaderRow::PrimerSites;
+      r.source = source;
+      r.lane = lane;
+      r.y = y; r.height = 16;
+      r.baseline = y + 12;
+      r.selId = SEL_PRIMERS;
+      headerRows.push_back(r);
+      y += 16;
+    }
+  };
+  addPrimerRows(0);
   if (showOrfA) addOrfLetters(0);
   addSequence(1);
+  addPrimerRows(1);
   if (showOrfB) addOrfLetters(1);
   headerHeight = y;
 }
@@ -1206,6 +1225,10 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               QDoubleSpinBox *spNa = makeSpin(2000.0, 1, " mM");
               QDoubleSpinBox *spMg = makeSpin(100.0, 2, " mM");
               QDoubleSpinBox *spPrimer = makeSpin(100000.0, 1, " nM");
+              // Условия «Tm conditions» (шаг 6.7): Tm по ближайшим соседям видна сразу.
+              spNa->setValue(tmCond.naMM);
+              spMg->setValue(tmCond.mgMM);
+              spPrimer->setValue(tmCond.primerNM);
               nnForm->addRow("Na⁺ / K⁺ concentration:", spNa);
               nnForm->addRow("Mg²⁺ concentration (optional):", spMg);
               nnForm->addRow("Primer concentration:", spPrimer);
@@ -1236,6 +1259,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               connect(spNa, &QDoubleSpinBox::valueChanged, nnBox, [updateNN](double) { updateNN(); });
               connect(spMg, &QDoubleSpinBox::valueChanged, nnBox, [updateNN](double) { updateNN(); });
               connect(spPrimer, &QDoubleSpinBox::valueChanged, nnBox, [updateNN](double) { updateNN(); });
+              updateNN();
               nl->addWidget(nnBox);
               
               int winGC = std::min(15, totalLen);
@@ -2000,11 +2024,10 @@ int ContigWidget::findFuzzyMatch(const QString& text, const QString& pattern, in
 void ContigWidget::trimVectors() {
   abortAlignment();
   pushUndoState();
+  // Праймеры, показанные в библиотеке (шаг 6.7), вместо четырёх, прежде зашитых в код.
   struct VectorSeq { QString name; QString seq; };
-  const std::vector<VectorSeq> VECTORS = {
-    {"M13F", "GTAAAACGACGGCCAGT"}, {"M13R", "CAGGAAACAGCTATGAC"},
-     {"T7", "TAATACGACTCACTATAGGG"}, {"SP6", "ATTTAGGTGACACTATAG"}
-  };
+  std::vector<VectorSeq> VECTORS;
+  for (const Primer &p : primerLibrary) if (p.show && p.seq.size() >= 12) VECTORS.push_back({p.name, p.seq});
   
   for (auto &tr : tracks) {
     QString seq = tr.originalData.sequence;
@@ -2574,6 +2597,7 @@ void ContigWidget::calculateConsensusAndSNPs() {
   currentSnpIdx = -1;
   computeColumnStats();
   computeHeteroplasmy();
+  refreshPrimerSites();
   emit consensusUpdated();
 }
 
@@ -2884,6 +2908,7 @@ bool ContigWidget::setReference(const QString &seq, bool realign, const std::vec
   emit referenceFeaturesChanged(!referenceFeatures.empty());
   isAutoReference = false;
   updateUserReferenceState();
+  refreshPrimerSites();
   updateLayoutGeometry();
   update();
   if (realign && !tracks.empty()) { suppressUndo = true; runAlignment(); suppressUndo = false; }
@@ -2918,6 +2943,7 @@ void ContigWidget::clearAll() {
   computeColumnStats();         // миникарта и строка статистики не должны показывать старое покрытие
   computeHeteroplasmy();
   updateUserReferenceState();
+  refreshPrimerSites();
   updateLayoutGeometry();
   update();
 }
@@ -3455,6 +3481,49 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       }
       break;
     }
+    case HeaderRow::PrimerSites: {
+      const QFont siteFont("SansSerif", 7, QFont::Bold);
+      painter.setFont(siteFont);
+      const QFontMetrics fm(siteFont);
+      const double top = row.y + 2, h = row.height - 4, mid = top + h / 2.0;
+      const PrimerSiteCache &pcache = primerSiteCache;
+      for (size_t i = 0; i < pcache.sites.size(); ++i) {
+        if (pcache.lane[i] != row.lane) continue;
+        const PrimerSite &s = pcache.sites[i];
+        int a, b;
+        if (!primerSiteColumns(s, a, b) || b < c0 || a >= c1) continue;
+        QColor col(0x00, 0x89, 0x7B);   // сайты праймеров — бирюзовые
+        if (pcache.overflow[i]) col.setAlpha(110);
+        const double x0 = leftMarginWidth + a * scaleX, x1 = leftMarginWidth + (b + 1) * scaleX;
+        const double head = std::min(6.0, (x1 - x0) / 2.0);   // стрелка: вправо — прямой праймер, влево — обратный
+        QPainterPath path;
+        if (s.reverse) {
+          path.moveTo(x0, mid); path.lineTo(x0 + head, top); path.lineTo(x1, top); path.lineTo(x1, top + h); path.lineTo(x0 + head, top + h);
+        } else {
+          path.moveTo(x0, top); path.lineTo(x1 - head, top); path.lineTo(x1, mid); path.lineTo(x1 - head, top + h); path.lineTo(x0, top + h);
+        }
+        path.closeSubpath();
+        painter.fillPath(path, col);
+        const SeqCoords &tc = row.source == 0 ? refCoords() : consCoords();
+        painter.setPen(QPen(QColor(229, 57, 53), 2));   // несовпадения — красные засечки
+        for (int m : s.mismatches) {
+          const int mc = tc.colOf(m + 1);
+          if (mc < 0) continue;
+          const double xm = leftMarginWidth + (mc + 0.5) * scaleX;
+          painter.drawLine(QPointF(xm, top - 1), QPointF(xm, top + h + 1));
+        }
+        if (!pcache.overflow[i] && s.primer >= 0 && s.primer < static_cast<int>(primerLibrary.size())) {
+          const double tm = primerTm(s.primer);
+          const QString label = std::isnan(tm) ? primerLibrary[static_cast<size_t>(s.primer)].name
+                                               : QString("%1 (%2 °C)").arg(primerLibrary[static_cast<size_t>(s.primer)].name).arg(tm, 0, 'f', 0);
+          if (fm.horizontalAdvance(label) + 10 < x1 - x0) {
+            painter.setPen(QColor(Qt::white));
+            painter.drawText(QRectF(x0, top, x1 - x0, h), Qt::AlignCenter, label);
+          }
+        }
+      }
+      break;
+    }
     case HeaderRow::OrfLetters: {
       painter.setFont(orfFont);
       const QString &orfSeq = cachedOrfLine(row.source, row.frame);
@@ -3610,6 +3679,13 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
         painter.drawText(scrollX + 10, row.baseline, "FEATURES:");
       }
       break;
+    case HeaderRow::PrimerSites:
+      if (row.lane == 0) {
+        painter.setFont(QFont("SansSerif", 7));
+        painter.setPen(QColor(0x00, 0x89, 0x7B));
+        painter.drawText(scrollX + 10, row.baseline, "PRIMERS:");
+      }
+      break;
     case HeaderRow::OrfLetters:
       painter.setFont(QFont("SansSerif", 7));
       painter.setPen(row.frame < 3 ? QColor(Qt::darkGray) : QColor(230, 81, 0));
@@ -3637,6 +3713,13 @@ bool ContigWidget::event(QEvent *e) {
   if (e->type() != QEvent::ToolTip) return QWidget::event(e);
   auto *he = static_cast<QHelpEvent *>(e);
   const bool inPanel = he->pos().x() < getScrollX() + leftMarginWidth;
+  if (!inPanel) {   // сайт праймера: имя, последовательность, позиция, цепь, несовпадения, Tm
+    const int si = primerSiteAt(he->pos().x(), he->pos().y());
+    if (si >= 0) {
+      QToolTip::showText(he->globalPos(), primerSiteTooltip(primerSiteCache.sites[static_cast<size_t>(si)]), this);
+      return true;
+    }
+  }
   if (!inPanel) {   // признак референса: тип, имя, координаты, квалификаторы
     const int fi = featureAt(he->pos().x(), he->pos().y());
     if (fi >= 0) {
@@ -3682,6 +3765,11 @@ void ContigWidget::mousePressEvent(QMouseEvent *event) {
     int x = event->position().x(), scrollX = getScrollX();
     if (std::abs(x - (scrollX + leftMarginWidth - 5)) <= 8) { isResizingMargin = true; return; }
     int c = getColFromX(x), t = getTrackFromY(event->position().y());
+    if (t == SEL_PRIMERS) {    // щелчок по сайту праймера — выделение сайта на строке шаблона
+      const int si = x >= scrollX + leftMarginWidth ? primerSiteAt(x, event->position().y()) : -1;
+      if (si >= 0) selectPrimerSite(si);
+      return;
+    }
     if (t == SEL_FEATURES) {   // щелчок по признаку — выделение его диапазона на строке референса
       const int fi = x >= scrollX + leftMarginWidth ? featureAt(x, event->position().y()) : -1;
       if (fi >= 0) selectFeature(fi);
@@ -4152,5 +4240,140 @@ void ContigWidget::showConsensusRange(int c0, int c1) {
   selEndCol = c1;
   isSelecting = false;
   centerOnColumn((c0 + c1) / 2);
+  update();
+}
+
+// ---------- праймеры (шаг 6.7) ----------
+
+void ContigWidget::setPrimers(std::vector<Primer> list) {
+  primerLibrary = std::move(list);
+  ++primerRevision;
+  primerTmCache.clear();
+  refreshPrimerSites();
+  update();
+  emit primersChanged();
+}
+
+void ContigWidget::setTmConditions(const TmConditions &c) {
+  tmCond = c;
+  primerTmCache.clear();
+  update();
+  emit primersChanged();
+}
+
+double ContigWidget::primerTm(int index) const {
+  if (index < 0 || index >= static_cast<int>(primerLibrary.size())) return std::nan("");
+  if (primerTmCache.size() != primerLibrary.size()) {
+    primerTmCache.assign(primerLibrary.size(), std::nan(""));
+    for (size_t i = 0; i < primerLibrary.size(); ++i) {
+      const TmCalc::NNResult r = TmCalc::nearestNeighbor(primerLibrary[i].seq.toStdString(), tmCond.naMM, tmCond.mgMM, tmCond.primerNM);
+      if (r.valid) primerTmCache[i] = r.tm;
+    }
+  }
+  return primerTmCache[static_cast<size_t>(index)];
+}
+
+int ContigWidget::primerSitesSource() const { return hasUserReference() ? 0 : 1; }
+
+int ContigWidget::countPrimerSites(int primerIndex, int source) const {
+  if (primerIndex < 0 || primerIndex >= static_cast<int>(primerLibrary.size())) return -1;
+  if (source == 0 && !hasUserReference()) return -1;
+  const QString &templ = source == 0 ? refCoords().ungapped : consCoords().ungapped;
+  if (templ.isEmpty()) return -1;
+  return static_cast<int>(Primers::findSites(templ, primerLibrary[static_cast<size_t>(primerIndex)].seq).size());
+}
+
+void ContigWidget::setShowPrimerSites(bool visible) {
+  if (showPrimerSites == visible) return;
+  showPrimerSites = visible;
+  refreshPrimerSites();
+  fitToWindowHeight();
+  update();
+  emit showPrimerSitesChanged(showPrimerSites);
+}
+
+void ContigWidget::refreshPrimerSites() {
+  const int source = primerSitesSource();
+  const QString &templ = source == 0 ? refCoords().ungapped : consCoords().ungapped;
+  PrimerSiteCache &c = primerSiteCache;
+  if (c.source != source || c.revision != primerRevision || c.templ != templ) {
+    c.source = source;
+    c.revision = primerRevision;
+    c.templ = templ;
+    c.sites.clear();
+    for (size_t i = 0; i < primerLibrary.size() && !templ.isEmpty(); ++i) {
+      if (!primerLibrary[i].show) continue;
+      for (PrimerSite &s : Primers::findSites(templ, primerLibrary[i].seq)) { s.primer = static_cast<int>(i); c.sites.push_back(std::move(s)); }
+    }
+    std::stable_sort(c.sites.begin(), c.sites.end(), [](const PrimerSite &a, const PrimerSite &b) { return a.start < b.start; });
+    // Дорожки: жадная упаковка по началу; не поместившиеся — в последнюю, полупрозрачно.
+    c.lane.assign(c.sites.size(), 0);
+    c.overflow.assign(c.sites.size(), 0);
+    std::vector<int> laneEnd;
+    for (size_t i = 0; i < c.sites.size(); ++i) {
+      int lane = -1;
+      for (int l = 0; l < static_cast<int>(laneEnd.size()); ++l) if (laneEnd[static_cast<size_t>(l)] <= c.sites[i].start) { lane = l; break; }
+      if (lane < 0 && static_cast<int>(laneEnd.size()) < kMaxPrimerLanes) { lane = static_cast<int>(laneEnd.size()); laneEnd.push_back(0); }
+      if (lane < 0) { c.lane[i] = kMaxPrimerLanes - 1; c.overflow[i] = 1; continue; }
+      c.lane[i] = lane;
+      laneEnd[static_cast<size_t>(lane)] = c.sites[i].end;
+    }
+    c.laneCount = static_cast<int>(laneEnd.size());
+  }
+  const int lanes = showPrimerSites ? c.laneCount : 0;
+  if (lanes != primerRowsLanes || source != primerRowsSource) {
+    primerRowsLanes = lanes;
+    primerRowsSource = source;
+    rebuildHeaderLayout();
+    updateLayoutGeometry();
+  }
+}
+
+bool ContigWidget::primerSiteColumns(const PrimerSite &s, int &c0, int &c1) const {
+  const SeqCoords &tc = primerSiteCache.source == 0 ? refCoords() : consCoords();
+  c0 = tc.colOf(s.start + 1);
+  c1 = tc.colOf(s.end);
+  return c0 >= 0 && c1 >= c0;
+}
+
+int ContigWidget::primerSiteAt(int x, int y) const {
+  const HeaderRow *row = nullptr;
+  for (const HeaderRow &r : headerRows)
+    if (r.kind == HeaderRow::PrimerSites && y >= r.y && y < r.y + r.height) row = &r;
+  const int col = getColFromX(x);
+  if (!row || col < 0) return -1;
+  int found = -1;
+  const PrimerSiteCache &c = primerSiteCache;
+  for (size_t i = 0; i < c.sites.size(); ++i) {
+    if (c.lane[i] != row->lane) continue;
+    int a, b;
+    if (primerSiteColumns(c.sites[i], a, b) && col >= a && col <= b && (found < 0 || !c.overflow[i])) found = static_cast<int>(i);
+  }
+  return found;
+}
+
+QString ContigWidget::primerSiteTooltip(const PrimerSite &s) const {
+  if (s.primer < 0 || s.primer >= static_cast<int>(primerLibrary.size())) return {};
+  const Primer &p = primerLibrary[static_cast<size_t>(s.primer)];
+  QStringList lines;
+  lines << p.name << QString("5'-%1-3' (%2 nt)").arg(p.seq).arg(p.seq.size());
+  lines << QString("%1 %2..%3, %4 strand").arg(primerSiteCache.source == 0 ? "Reference" : "Consensus")
+               .arg(s.start + 1).arg(s.end).arg(s.reverse ? "−" : "+");
+  lines << (s.mismatches.empty() ? QStringLiteral("Exact match") : QString("%1 mismatch%2").arg(s.mismatches.size()).arg(s.mismatches.size() == 1 ? "" : "es"));
+  const double tm = primerTm(s.primer);
+  if (!std::isnan(tm)) lines << QString("Tm %1 °C (Na⁺ %2 mM, Mg²⁺ %3 mM, primer %4 nM)").arg(tm, 0, 'f', 1)
+                                    .arg(tmCond.naMM).arg(tmCond.mgMM).arg(tmCond.primerNM);
+  if (!p.note.isEmpty()) lines << p.note;
+  return lines.join(QLatin1Char('\n'));
+}
+
+void ContigWidget::selectPrimerSite(int index) {
+  if (index < 0 || index >= static_cast<int>(primerSiteCache.sites.size())) return;
+  int c0, c1;
+  if (!primerSiteColumns(primerSiteCache.sites[static_cast<size_t>(index)], c0, c1)) return;
+  selTrack = primerSiteCache.source == 0 ? SEL_REF : SEL_CONSENSUS;
+  selStartCol = c0;
+  selEndCol = c1;
+  isSelecting = false;
   update();
 }

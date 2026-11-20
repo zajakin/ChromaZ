@@ -25,6 +25,7 @@
 #include "seqcoords.h"
 #include "trimming.h"
 #include "variants.h"
+#include "primers.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -58,6 +59,14 @@ static const int SEL_ORF_BREV1 = -12;
 static const int SEL_ORF_BREV2 = -13;
 static const int SEL_ORF_BREV3 = -14;
 static const int SEL_FEATURES = -15;   // строка аннотаций референса (попадание мышью; не выделяется)
+static const int SEL_PRIMERS = -16;    // строка сайтов праймеров (попадание мышью; не выделяется)
+
+// Условия расчёта Tm (шаг 6.7): одна группа настроек для библиотеки праймеров и окна «Properties».
+struct TmConditions {
+  double naMM = 50.0;       // Na⁺/K⁺, мМ
+  double mgMM = 1.5;        // Mg²⁺, мМ
+  double primerNM = 250.0;  // праймер, нМ
+};
 
 // Результат поиска точечной гетероплазмии в треке (пересчитывается вместе с консенсусом,
 // в проект не пишется).
@@ -189,6 +198,17 @@ public:
   bool exportDifferencesTsv(const QString &filePath) const;
   // Выделить колонки [c0, c1] на строке консенсуса и показать их.
   void showConsensusRange(int c0, int c1);
+  // Библиотека праймеров (шаг 6.7): встроенные, свои и сеансовые; сайты показанных праймеров —
+  // на пользовательском референсе, без него — на консенсусе.
+  const std::vector<Primer> &primers() const { return primerLibrary; }
+  void setPrimers(std::vector<Primer> list);
+  const TmConditions &tmConditions() const { return tmCond; }
+  void setTmConditions(const TmConditions &c);
+  double primerTm(int index) const;              // Tm по ближайшим соседям; NaN — не рассчитывается
+  bool isPrimerSitesRowEnabled() const { return showPrimerSites; }
+  int primerSitesSource() const;                 // 0 — референс, 1 — консенсус
+  const std::vector<PrimerSite> &primerSites() const { return primerSiteCache.sites; }
+  int countPrimerSites(int primerIndex, int source) const;   // -1 — нет шаблона
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -249,6 +269,8 @@ signals:
   void showFeaturesChanged(bool visible);
   void statusMessage(const QString &message);         // для строки состояния (в пакетном режиме — в stdout)
   void consensusUpdated();                            // консенсус пересчитан (выравнивание, правка, режим)
+  void primersChanged();                              // библиотека праймеров или условия Tm изменились
+  void showPrimerSitesChanged(bool visible);
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
@@ -259,6 +281,7 @@ public slots:
   void setShowOrfA(bool enable);
   void setShowOrfB(bool enable);
   void setShowFeatures(bool visible);
+  void setShowPrimerSites(bool visible);
   // false — алгоритм недоступен: Bowtie 2 / minimap2 без пользовательского референса или без программы.
   bool setAlignmentAlgorithm(int algoIdx);
   // Вернуться к автоматическому референсу (один шаг отмены) и перевыровнять риды.
@@ -336,7 +359,7 @@ private:
   // отрисовка, попадание мышью, выделение, переход к найденному — берутся только отсюда.
   struct HeaderRow {
     // Sequence — блок референса или консенсуса (линейка и буквы); Features — дорожка аннотаций.
-    enum Kind { Sequence, OrfLetters, Features };
+    enum Kind { Sequence, OrfLetters, Features, PrimerSites };
     Kind kind = Sequence;
     int source = 0;         // 0 — референс, 1 — консенсус
     int frame = -1;         // строка ORF: 0–5 (+1, +2, +3, −1, −2, −3)
@@ -427,6 +450,28 @@ private:
   void translateFeature(int index);
   int featureTable(const SeqFeature &f) const;   // /transl_table или текущая таблица
   bool mapFeatureToConsensus(const SeqFeature &f, SeqFeature &out) const;
+  // Праймеры (шаг 6.7).
+  std::vector<Primer> primerLibrary = Primers::builtIn();
+  quint64 primerRevision = 1;
+  TmConditions tmCond;
+  mutable std::vector<double> primerTmCache;   // по номерам библиотеки
+  bool showPrimerSites = true;
+  static constexpr int kMaxPrimerLanes = 2;
+  struct PrimerSiteCache {
+    int source = -1;
+    quint64 revision = 0;
+    QString templ;
+    std::vector<PrimerSite> sites;     // сайты показанных праймеров, по началу
+    std::vector<int> lane;
+    std::vector<char> overflow;
+    int laneCount = 0;
+  } primerSiteCache;
+  int primerRowsLanes = 0, primerRowsSource = -1;   // раскладка шапки, по которой построены строки
+  void refreshPrimerSites();           // пересчёт сайтов и раскладки шапки при изменении шаблона или библиотеки
+  int primerSiteAt(int x, int y) const;
+  QString primerSiteTooltip(const PrimerSite &s) const;
+  bool primerSiteColumns(const PrimerSite &s, int &c0, int &c1) const;
+  void selectPrimerSite(int index);
   std::vector<int> consensusQual;   // качество колонок консенсуса (ConsensusResult::quality)
   // Ручные правки консенсуса (колонка → символ): накладываются после каждого пересчёта;
   // сбрасываются новым выравниванием, так как колонки меняются.

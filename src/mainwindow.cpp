@@ -37,9 +37,12 @@
 #include "minimap2.h"
 #include "readselect.h"
 #include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QDoubleSpinBox>
 #include "apppaths.h"
 #include "trimsettingsdialog.h"
 #include "differencestab.h"
+#include "primerstab.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -105,6 +108,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::consensusModeChanged, this, &MainWindow::syncConsensusUi);
   connect(contigWidget, &ContigWidget::referenceFeaturesChanged, this, &MainWindow::updateFeaturesAction);
   connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateDifferencesActions);
+  connect(contigWidget, &ContigWidget::primersChanged, this, &MainWindow::writeSettings);
+  connect(contigWidget, &ContigWidget::showPrimerSitesChanged, actTogglePrimerSites, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
     if (batchMode) std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData());
@@ -231,6 +236,22 @@ void MainWindow::writeSettings() {
   settings.setValue("orfA", contigWidget->isOrfAEnabled());
   settings.setValue("orfB", contigWidget->isOrfBEnabled());
   settings.setValue("showFeatures", contigWidget->isFeaturesRowEnabled());
+  // Библиотека праймеров — общая для всех проектов: свои праймеры и скрытые встроенные.
+  {
+    QStringList hidden;
+    std::vector<Primer> custom;
+    for (const Primer &p : contigWidget->primers()) {
+      if (p.builtIn) { if (!p.show) hidden << p.name; }
+      else if (!p.sessionOnly) custom.push_back(p);
+    }
+    settings.setValue("primers/hiddenBuiltIn", hidden);
+    settings.setValue("primers/custom", Primers::toSettings(custom));
+    settings.setValue("showPrimerSites", contigWidget->isPrimerSitesRowEnabled());
+    const TmConditions &tm = contigWidget->tmConditions();
+    settings.setValue("tmNa", tm.naMM);
+    settings.setValue("tmMg", tm.mgMM);
+    settings.setValue("tmPrimer", tm.primerNM);
+  }
   settings.setValue("restrictionSites", contigWidget->isRestrictionSitesVisible());
   settings.setValue("iupacConsensus", contigWidget->isIupacConsensusEnabled());
   settings.setValue("consensusMode", contigWidget->getConsensusMode() == ConsensusMode::Majority ? "majority" : "quality");
@@ -365,6 +386,23 @@ void MainWindow::readSettings() {
     trim.onLoad = settings.value("trimOnLoad", trim.onLoad).toBool();
     contigWidget->setTrimSettings(trim);
     updateTrimTooltip();
+  }
+  {
+    const QStringList hidden = settings.value("primers/hiddenBuiltIn").toStringList();
+    std::vector<Primer> lib;
+    for (Primer p : Primers::builtIn()) { p.show = !hidden.contains(p.name); lib.push_back(p); }
+    for (Primer &p : Primers::fromSettings(settings.value("primers/custom").toStringList())) lib.push_back(p);
+    contigWidget->setPrimers(std::move(lib));
+    TmConditions tm;
+    tm.naMM = std::clamp(settings.value("tmNa", tm.naMM).toDouble(), 0.0, 2000.0);
+    tm.mgMM = std::clamp(settings.value("tmMg", tm.mgMM).toDouble(), 0.0, 100.0);
+    tm.primerNM = std::clamp(settings.value("tmPrimer", tm.primerNM).toDouble(), 1.0, 100000.0);
+    contigWidget->setTmConditions(tm);
+    if (settings.contains("showPrimerSites")) {
+      const bool v = settings.value("showPrimerSites", true).toBool();
+      contigWidget->setShowPrimerSites(v);
+      if (actTogglePrimerSites) actTogglePrimerSites->setChecked(v);
+    }
   }
   if (settings.contains("showFeatures")) {
     const bool v = settings.value("showFeatures", true).toBool();
@@ -574,6 +612,23 @@ void MainWindow::createActions() {
   connect(actExportDiff, &QAction::triggered, this, [this]() { if (diffTab) diffTab->exportTsvDialog(); });
   updateDifferencesActions(false);
 
+  // Праймеры (шаг 6.7): щелчок — строка «Primer sites», меню — вкладка, импорт, условия Tm.
+  actTogglePrimerSites = new QAction("🎯 Primers", this);
+  actTogglePrimerSites->setCheckable(true);
+  actTogglePrimerSites->setChecked(true);
+  actTogglePrimerSites->setToolTip("Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)");
+  connect(actTogglePrimerSites, &QAction::toggled, this, [this](bool on) {
+    contigWidget->setShowPrimerSites(on);
+    writeSettings();
+  });
+  actPrimersTab = new QAction("🎯 Primers Tab", this);
+  connect(actPrimersTab, &QAction::triggered, this, &MainWindow::showPrimersTab);
+  actImportPrimers = new QAction("📥 Import Primers FASTA...", this);
+  connect(actImportPrimers, &QAction::triggered, this, [this]() { if (primersTab) primersTab->importFastaDialog(); });
+  actTmConditions = new QAction("🌡 Tm Conditions...", this);
+  actTmConditions->setToolTip("Salt and primer concentrations for the nearest-neighbor Tm");
+  connect(actTmConditions, &QAction::triggered, this, &MainWindow::showTmConditions);
+
   actToggleOrfA = new QAction("ORF A (Ref)", this);
   actToggleOrfA->setCheckable(true);
   actToggleOrfA->setChecked(true);
@@ -745,6 +800,7 @@ void MainWindow::createMenus() {
   menuHeaderRows = viewMenu->addMenu("☰ Header Rows");
   menuHeaderRows->setToolTipsVisible(true);
   menuHeaderRows->addAction(actToggleFeatures);
+  menuHeaderRows->addAction(actTogglePrimerSites);
   menuHeaderRows->addAction(actToggleOrfA);
   menuHeaderRows->addAction(actToggleOrfB);
   viewMenu->addAction(actToggleRestr);
@@ -778,6 +834,10 @@ void MainWindow::createMenus() {
   analysisMenu->addSeparator();
   analysisMenu->addAction(actDifferences);
   analysisMenu->addAction(actExportDiff);
+  QMenu *primersMenu = analysisMenu->addMenu("🎯 Primers");
+  primersMenu->addAction(actPrimersTab);
+  primersMenu->addAction(actImportPrimers);
+  primersMenu->addAction(actTmConditions);
   analysisMenu->addSeparator();
   analysisMenu->addAction(actPrevSnp);
   analysisMenu->addAction(actNextSnp);
@@ -1040,6 +1100,17 @@ void MainWindow::createToolBars() {
   diffMenu->addAction(actExportDiff);
   diffButton->setMenu(diffMenu);
   resultsBar->addWidget(diffButton);
+  auto *primerButton = new QToolButton(this);
+  primerButton->setDefaultAction(actTogglePrimerSites);
+  primerButton->setPopupMode(QToolButton::MenuButtonPopup);
+  primerButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  primerButton->setAutoRaise(true);
+  auto *primerMenu = new QMenu(primerButton);
+  primerMenu->addAction(actPrimersTab);
+  primerMenu->addAction(actImportPrimers);
+  primerMenu->addAction(actTmConditions);
+  primerButton->setMenu(primerMenu);
+  resultsBar->addWidget(primerButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
 
@@ -1457,6 +1528,53 @@ void MainWindow::updateStatsLabel() {
   statsLabel->setText(text);
 }
 
+void MainWindow::showPrimersTab() {
+  if (!analysisDock || !primersTab) return;
+  analysisDock->show();
+  analysisDock->raise();
+  analysisTabs->setCurrentWidget(primersTab);
+}
+
+// Условия расчёта Tm: для праймеров библиотеки и для окна «Properties».
+void MainWindow::showTmConditions() {
+  QDialog dlg(this);
+  dlg.setWindowTitle("Tm Conditions");
+  auto *form = new QFormLayout(&dlg);
+  auto *intro = new QLabel("Nearest-neighbor Tm (SantaLucia 1998) of the library primers and of the selection in «Properties».", &dlg);
+  intro->setWordWrap(true);
+  form->addRow(intro);
+  const TmConditions cur = contigWidget->tmConditions();
+  auto spin = [&](double lo, double hi, int decimals, const QString &suffix, double value) {
+    auto *s = new QDoubleSpinBox(&dlg);
+    s->setRange(lo, hi);
+    s->setDecimals(decimals);
+    s->setSuffix(suffix);
+    s->setValue(value);
+    return s;
+  };
+  QDoubleSpinBox *na = spin(0.0, 2000.0, 1, " mM", cur.naMM);
+  QDoubleSpinBox *mg = spin(0.0, 100.0, 2, " mM", cur.mgMM);
+  QDoubleSpinBox *pr = spin(1.0, 100000.0, 1, " nM", cur.primerNM);
+  form->addRow("Na⁺ / K⁺:", na);
+  form->addRow("Mg²⁺:", mg);
+  form->addRow("Primer:", pr);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::RestoreDefaults, &dlg);
+  form->addRow(box);
+  connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  connect(box->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, &dlg, [=]() {
+    const TmConditions d;
+    na->setValue(d.naMM); mg->setValue(d.mgMM); pr->setValue(d.primerNM);
+  });
+  if (dlg.exec() != QDialog::Accepted) return;
+  TmConditions c;
+  c.naMM = na->value();
+  c.mgMM = mg->value();
+  c.primerNM = pr->value();
+  contigWidget->setTmConditions(c);
+  writeSettings();
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -1505,6 +1623,13 @@ void MainWindow::createAnalysisDock() {
   diffTab = new DifferencesTab(analysisTabs);
   diffTab->setObjectName("DifferencesTab");
   analysisTabs->addTab(diffTab, "📋 Differences");
+  primersTab = new PrimersTab(contigWidget, analysisTabs);
+  primersTab->setObjectName("PrimersTab");
+  analysisTabs->addTab(primersTab, "🎯 Primers");
+  // Число сайтов на вкладке зависит от библиотеки, консенсуса и референса.
+  connect(contigWidget, &ContigWidget::primersChanged, primersTab, &PrimersTab::markStale);
+  connect(contigWidget, &ContigWidget::consensusUpdated, primersTab, &PrimersTab::markStale);
+  connect(contigWidget, &ContigWidget::userReferenceChanged, primersTab, &PrimersTab::markStale);
   connect(diffTab, &DifferencesTab::rangeActivated, contigWidget, &ContigWidget::showConsensusRange);
   // Отличия пересчитываются после изменения консенсуса, референса, аннотаций или кода (с задержкой:
   // правки идут сериями); таблица заполняется, только когда вкладка видна.
@@ -1588,6 +1713,17 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     const int v = p.value("max-reads").toInt(&ok);
     if (!ok || v < 0) reportError("Command line", "Invalid --max-reads value (a number, 0 = no limit): " + p.value("max-reads"));
     else maxReadsPerFile = v;
+  }
+  if (p.isSet("primers")) {   // праймеры на время сеанса (в настройки не пишутся)
+    QFile pf(p.value("primers"));
+    if (!pf.open(QIODevice::ReadOnly | QIODevice::Text)) reportError("Command line", "Could not read the primers file: " + p.value("primers"));
+    else {
+      std::vector<Primer> extra = Primers::parseText(QString::fromUtf8(pf.readAll()));
+      if (extra.empty()) reportError("Command line", "No primers were found in " + p.value("primers") + " (FASTA or «name<TAB>sequence» lines).");
+      std::vector<Primer> lib = contigWidget->primers();
+      for (Primer &x : extra) { x.sessionOnly = true; lib.push_back(std::move(x)); }
+      contigWidget->setPrimers(std::move(lib));
+    }
   }
   int externalAlgorithm = -1;   // Bowtie 2 / minimap2 — отдельным шагом, когда референс уже загружен
   if (p.isSet("algorithm")) {

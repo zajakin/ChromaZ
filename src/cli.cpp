@@ -25,6 +25,7 @@ void setupParser(QCommandLineParser &p) {
     {"bowtie2-dir", "Folder with bowtie2-align-s and bowtie2-build-s (default: the usual places and PATH).", "dir"},
     {"minimap2-dir", "Folder with minimap2 (default: the usual places and PATH).", "dir"},
     {"minimap2-preset", "minimap2 preset: map-ont (default; Sanger and Nanopore reads), lr:hq, map-hifi, sr.", "name"},
+    {"primers", "Add the primers of this FASTA file (or «name<TAB>sequence» lines) to the library for this session.", "file"},
     {"max-reads", "Load at most this many reads from one FASTA/FASTQ file, as a random sample (0 = all, default 2000).", "n"},
     {{"i", "min-identity"}, "Minimum identity (%) for a read to join the contig (default 45).", "percent"},
     {{"t", "table"}, "Genetic code: standard (default), mito, bacterial, or 0-2.", "name"},

@@ -26,6 +26,7 @@
 #include "../trimming.h"
 #include "../seqfeature.h"
 #include "../variants.h"
+#include "../primers.h"
 
 namespace {
 
@@ -1672,6 +1673,127 @@ class TestChromaZ : public QObject {
     QCOMPARE(ev.size(), size_t(1));
     QCOMPARE(ev[0].feature, QString("test"));
     QCOMPARE(ev[0].effect, QString("D2G (GAT→GGT)"));
+  }
+
+  // ---------- праймеры (шаг 6.7) ----------
+  static QString randomBases(unsigned seed, int n) {
+    std::mt19937 rng(seed);
+    QString s;
+    s.reserve(n);
+    for (int i = 0; i < n; ++i) s += QLatin1Char("ACGT"[rng() % 4]);
+    return s;
+  }
+
+  void testPrimerSitesBothStrands() {
+    const QString primer = "TGTAAAACGACGGCCAGT";   // M13 Forward (-21)
+    const QString rc = Ab1Parser::reverseComplement(primer);
+    const QString templ = randomBases(1, 200) + primer + randomBases(2, 100) + rc + randomBases(3, 100);
+    const auto sites = Primers::findSites(templ, primer);
+    QCOMPARE(sites.size(), size_t(2));
+    QCOMPARE(sites[0].start, 200);
+    QCOMPARE(sites[0].end, 218);
+    QVERIFY(!sites[0].reverse);
+    QVERIFY(sites[0].mismatches.empty());
+    QCOMPARE(sites[1].start, 318);
+    QVERIFY(sites[1].reverse);
+  }
+
+  void testPrimerMismatchesAndAnchor() {
+    const QString primer = "TGTAAAACGACGGCCAGT";
+    const QString pad1 = randomBases(4, 50), pad2 = randomBases(5, 50);
+    auto at = [&](QString site) { return Primers::findSites(pad1 + site + pad2, primer); };
+    QString two = primer;
+    two[0] = 'C'; two[3] = 'G';                       // два несовпадения в 5'-части
+    auto s = at(two);
+    QCOMPARE(s.size(), size_t(1));
+    QCOMPARE(s[0].mismatches, std::vector<int>({50, 53}));
+    QString three = two;
+    three[5] = 'C';                                   // три — больше предела
+    QVERIFY(at(three).empty());
+    QCOMPARE(Primers::findSites(pad1 + three + pad2, primer, 3).size(), size_t(1));
+    QString anchorMis = primer;
+    anchorMis[15] = 'T';                              // в последних 8 основаниях 3'-конца (там A)
+    QVERIFY(at(anchorMis).empty());
+    QCOMPARE(Primers::findSites(pad1 + anchorMis + pad2, primer, 2, 2).size(), size_t(1));   // якорь 2 — допустимо
+    // Обратная цепь: якорь — левый край сайта (3'-конец праймера).
+    QString rcAnchorMis = Ab1Parser::reverseComplement(primer);
+    rcAnchorMis[2] = rcAnchorMis[2] == 'A' ? 'C' : 'A';
+    QVERIFY(at(rcAnchorMis).empty());
+    QString rcFive = Ab1Parser::reverseComplement(primer);
+    rcFive[17] = rcFive[17] == 'A' ? 'C' : 'A';      // 5'-конец праймера — правый край сайта
+    QCOMPARE(at(rcFive).size(), size_t(1));
+  }
+
+  void testPrimerIupacAndTemplateN() {
+    const QString pad1 = randomBases(6, 40), pad2 = randomBases(7, 40);
+    const QString site = "ACGTTGCAAGGCTTACGA";
+    // Вырожденные основания праймера совпадают с подходящими основаниями шаблона, в том числе в якоре.
+    QCOMPARE(Primers::findSites(pad1 + site + pad2, "NCGTTGCAAGGCTTACGA").size(), size_t(1));
+    QCOMPARE(Primers::findSites(pad1 + site + pad2, "ACGTTGCAAGGCTTACRA").size(), size_t(1));   // R = A/G в якоре
+    QVERIFY(Primers::findSites(pad1 + site + pad2, "ACGTTGCAAGGCTTACYA").empty());          // Y = C/T — нет
+    // N в шаблоне — несовпадение (в якоре — сайта нет).
+    QString withN = site;
+    withN[2] = 'N';
+    auto s = Primers::findSites(pad1 + withN + pad2, site);
+    QCOMPARE(s.size(), size_t(1));
+    QCOMPARE(s[0].mismatches, std::vector<int>({42}));
+    withN = site;
+    withN[16] = 'N';
+    QVERIFY(Primers::findSites(pad1 + withN + pad2, site).empty());
+  }
+
+  void testPrimerEdgesAndPalindrome() {
+    const QString primer = "TAATACGACTCACTATAGGG";   // T7
+    QCOMPARE(Primers::findSites(primer + randomBases(8, 30), primer).size(), size_t(1));   // у самого края — считается
+    QVERIFY(Primers::findSites(primer.mid(3) + randomBases(9, 30), primer).empty());       // за краем — нет
+    QVERIFY(Primers::findSites(randomBases(10, 30) + primer.left(18), primer).empty());
+    QVERIFY(Primers::findSites("", primer).empty());
+    QVERIFY(Primers::findSites("ACGT", "").empty());
+    // Палиндромный праймер: каждый сайт — на обеих цепях.
+    const auto pal = Primers::findSites(randomBases(11, 30) + "GAATTCCGGAATTC" + randomBases(12, 30), "GAATTCCGGAATTC");
+    QCOMPARE(pal.size(), size_t(2));
+    QVERIFY(pal[0].reverse != pal[1].reverse);
+  }
+
+  void testPrimerSpeed() {
+    // 25 праймеров на случайном шаблоне 1 млн п.н. — меньше секунды (Release).
+    const QString templ = randomBases(13, 1000000);
+    std::vector<QString> primers;
+    for (const Primer &p : Primers::builtIn()) primers.push_back(p.seq);
+    primers.push_back("ACGTNNNNACGTACGTAC");
+    primers.push_back("RYACGTACGTAGGACTTW");   // вырожденные в якоре — полный перебор
+    QElapsedTimer timer;
+    timer.start();
+    size_t total = 0;
+    for (const QString &p : primers) total += Primers::findSites(templ, p).size();
+    const qint64 ms = timer.elapsed();
+    qInfo("25 primers on 1 Mbp: %lld ms, %zu sites", ms, total);
+    QCOMPARE(primers.size(), size_t(25));
+    QVERIFY2(ms < 1000, qPrintable(QString("%1 ms").arg(ms)));
+  }
+
+  void testPrimerLibraryText() {
+    QCOMPARE(Primers::builtIn().size(), size_t(23));
+    for (const Primer &p : Primers::builtIn()) QVERIFY2(p.builtIn && Primers::isValidSequence(p.seq), qPrintable(p.name));
+    QCOMPARE(Primers::clean(" tgt aaa-acu 12"), QString("TGTAAAACT"));
+    auto list = Primers::parseText("my fwd\tACGTACGTAC\nsecond primer GGGCCCAAAT\n# comment\nbad\tXYZ\n");
+    QCOMPARE(list.size(), size_t(2));
+    QCOMPARE(list[0].name, QString("my fwd"));
+    QCOMPARE(list[1].name, QString("second primer"));
+    QCOMPARE(list[1].seq, QString("GGGCCCAAAT"));
+    list = Primers::parseText(">p1 first\nACGT\nACGT\n>p2\nttgg\n");
+    QCOMPARE(list.size(), size_t(2));
+    QCOMPARE(list[0].name, QString("p1 first"));
+    QCOMPARE(list[0].seq, QString("ACGTACGT"));
+    QCOMPARE(Primers::parseText(Primers::toFasta(list)).size(), size_t(2));
+    list[1].show = false;
+    list[1].note = "note";
+    const auto back = Primers::fromSettings(Primers::toSettings(list));
+    QCOMPARE(back.size(), size_t(2));
+    QVERIFY(back[0].show && !back[1].show && back[1].note == "note" && back[1].seq == "TTGG");
+    Primer session = list[0];
+    session.sessionOnly = true;
+    QVERIFY(Primers::toSettings({session, Primers::builtIn()[0]}).isEmpty());   // сеансовые и встроенные не пишутся
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------
