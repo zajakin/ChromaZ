@@ -24,6 +24,8 @@
 #include <QTimer>
 #include <QDialog>
 #include <QPointer>
+#include <QTabWidget>
+#include <QToolBar>
 #include "contigwidget.h"
 
 class MiniMapWidget;
@@ -75,7 +77,7 @@ private:
   void createToolBars();
   void readSettings();
   void writeSettings();
-  void createCoverageDock();
+  void createAnalysisDock();
   bool openProjectPath(const QString &path);
   bool doSaveProject(const QString &path);
   bool maybeSave();
@@ -106,7 +108,11 @@ private:
   QProgressBar *progressBar = nullptr;
   QLabel *progressLabel = nullptr;
   QPushButton *btnCancelAlign = nullptr;
-  QDockWidget *coverageDock = nullptr;
+  QDockWidget *analysisDock = nullptr;     // нижняя панель анализа (objectName «CoverageDock»)
+  QTabWidget *analysisTabs = nullptr;      // её вкладки: Coverage и вкладки шагов 6.6–6.10
+  QToolBar *resultsBar = nullptr;          // панель «Results & Annotations»
+  QMenu *menuExport = nullptr;             // File → Export
+  QMenu *menuHeaderRows = nullptr;         // View → Header Rows
   MiniMapWidget *miniMap = nullptr;
   QLabel *statsLabel = nullptr;
   QSpinBox *refineSpin = nullptr;

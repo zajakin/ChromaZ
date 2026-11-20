@@ -90,7 +90,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(scrollArea->verticalScrollBar(), &QScrollBar::valueChanged, contigWidget, qOverload<>(&QWidget::update));
   
   createActions();
-  createCoverageDock();
+  createAnalysisDock();
   createMenus();
   createToolBars();
   
@@ -191,7 +191,9 @@ void MainWindow::writeSettings() {
   settings.setValue("geometry", saveGeometry());
   settings.setValue("windowState", saveState(kWindowStateVersion));
   settings.setValue("speechRate", contigWidget->getSpeechRate());
-  
+  if (analysisTabs && analysisTabs->currentWidget())   // по имени вкладки: порядок вкладок может меняться
+    settings.setValue("analysisTab", analysisTabs->currentWidget()->objectName());
+
   QString vName = contigWidget->getCurrentVoice().name();
   if (!vName.isEmpty()) {
     settings.setValue("speechVoice", vName);
@@ -232,7 +234,12 @@ void MainWindow::readSettings() {
   if (settings.contains("windowState")) {
     restoreState(settings.value("windowState").toByteArray(), kWindowStateVersion);
   }
-  
+  if (analysisTabs && settings.contains("analysisTab")) {
+    const QString tab = settings.value("analysisTab").toString();
+    for (int i = 0; i < analysisTabs->count(); ++i)
+      if (analysisTabs->widget(i)->objectName() == tab) analysisTabs->setCurrentIndex(i);
+  }
+
   if (settings.contains("speechRate")) {
     double rate = settings.value("speechRate", 0.0).toDouble();
     contigWidget->setSpeechRate(rate);
@@ -624,9 +631,10 @@ void MainWindow::createMenus() {
   fileMenu->addAction(actSaveProj);
   fileMenu->addAction(actSaveProjAs);
   fileMenu->addSeparator();
-  fileMenu->addAction(actExportFasta);
-  fileMenu->addAction(actExportGenBank);
-  fileMenu->addAction(actExportImage);
+  menuExport = fileMenu->addMenu("📤 Export");
+  menuExport->addAction(actExportFasta);
+  menuExport->addAction(actExportGenBank);
+  menuExport->addAction(actExportImage);
   fileMenu->addSeparator();
   fileMenu->addAction(actPrintExport);
   fileMenu->addSeparator();
@@ -655,13 +663,15 @@ void MainWindow::createMenus() {
   viewMenu->addAction(actZoomOutX);
   viewMenu->addAction(actResetZoom);
   viewMenu->addSeparator();
-  viewMenu->addAction(actToggleOrfA);
-  viewMenu->addAction(actToggleOrfB);
+  // Строки шапки над треками (кнопки ORF A и ORF B остаются на панели «View & Zoom»).
+  menuHeaderRows = viewMenu->addMenu("☰ Header Rows");
+  menuHeaderRows->addAction(actToggleOrfA);
+  menuHeaderRows->addAction(actToggleOrfB);
   viewMenu->addAction(actToggleRestr);
   viewMenu->addAction(actSelectEnzymes);
   viewMenu->addAction(actToggleIupac);
   viewMenu->addSeparator();
-  viewMenu->addAction(coverageDock->toggleViewAction());
+  viewMenu->addAction(analysisDock->toggleViewAction());
   
   QMenu *alignMenu = menuBar()->addMenu("&Alignment");
   QMenu *algoSub = alignMenu->addMenu("🧬 Algorithm");
@@ -906,8 +916,16 @@ void MainWindow::createToolBars() {
   analysisBar->addWidget(phButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
-  
-  // 6. Панель голосовой диктовки
+
+  // 6. Панель результатов и аннотаций — своей строкой, чтобы на узком окне её кнопки не уходили в
+  // скрытое продолжение панели. Кнопки функций этапа 5 добавляются сюда (правило 6.0 плана).
+  resultsBar = addToolBar("Results & Annotations");
+  resultsBar->setObjectName("ResultsToolBar");
+  resultsBar->addAction(analysisDock->toggleViewAction());
+
+  addToolBarBreak(Qt::TopToolBarArea);
+
+  // 7. Панель голосовой диктовки
   QToolBar *speechBar = addToolBar("Text-to-Speech Controls");
   speechBar->setObjectName("SpeechToolBar");
   speechBar->addAction(actReadAloud);
@@ -1277,11 +1295,14 @@ void MainWindow::maybeRestoreAutosave() {
   }
 }
 
-// ---- панель покрытия ----
-void MainWindow::createCoverageDock() {
-  coverageDock = new QDockWidget("Coverage and Mini-map", this);
-  coverageDock->setObjectName("CoverageDock");
-  QWidget *box = new QWidget(coverageDock);
+// ---- нижняя панель анализа: вкладки «Coverage» (миникарта и статистика) и вкладки шагов 6.6–6.10 ----
+void MainWindow::createAnalysisDock() {
+  analysisDock = new QDockWidget("Analysis Panel", this);
+  analysisDock->setObjectName("CoverageDock");   // прежнее имя: сохранённая раскладка окна восстанавливается
+  analysisTabs = new QTabWidget(analysisDock);
+  analysisTabs->setDocumentMode(true);
+  QWidget *box = new QWidget(analysisTabs);
+  box->setObjectName("CoverageTab");   // имя вкладки — для запоминания активной вкладки
   QVBoxLayout *lay = new QVBoxLayout(box);
   lay->setContentsMargins(4, 2, 4, 2);
   lay->setSpacing(2);
@@ -1289,9 +1310,14 @@ void MainWindow::createCoverageDock() {
   statsLabel = new QLabel("No alignment", box);
   lay->addWidget(miniMap, 1);
   lay->addWidget(statsLabel);
-  coverageDock->setWidget(box);
-  addDockWidget(Qt::BottomDockWidgetArea, coverageDock);
-  coverageDock->toggleViewAction()->setText("🗺 Coverage and Mini-map");
+  analysisTabs->addTab(box, "🗺 Coverage");
+  analysisDock->setWidget(analysisTabs);
+  addDockWidget(Qt::BottomDockWidgetArea, analysisDock);
+  analysisDock->toggleViewAction()->setText("🗂 Analysis Panel");
+  analysisDock->toggleViewAction()->setToolTip("Show or hide the analysis panel at the bottom of the window");
+  // Подключать после добавления вкладок: первая вкладка меняет текущую, а writeSettings() до
+  // readSettings() затёр бы сохранённые настройки.
+  connect(analysisTabs, &QTabWidget::currentChanged, this, [this](int) { writeSettings(); });
 
   connect(contigWidget, &ContigWidget::statsChanged, this, [this]() {
     const ColumnStats &s = contigWidget->columnStats();

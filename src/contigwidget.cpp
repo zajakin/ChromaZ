@@ -437,6 +437,7 @@ ContigWidget::ContigWidget(QWidget *parent) : QWidget(parent), paintCache(std::m
   tts->setRate(speechRate);
   
   loadRestrictionEnzymes();
+  rebuildHeaderLayout();
   updateLayoutGeometry();
 }
 
@@ -758,6 +759,7 @@ void ContigWidget::restoreFromState(WidgetState state) {
   autoRCEnabled = state.autoRCEnabled;
   showOrfA = state.showOrfA;
   showOrfB = state.showOrfB;
+  rebuildHeaderLayout();
   isAutoReference = state.isAutoReference;
   currentAlgorithm = state.currentAlgorithm;
   if (Minimap2::isValidPreset(state.minimap2Preset)) minimap2Preset = state.minimap2Preset;
@@ -858,12 +860,54 @@ QString ContigWidget::getOrfLine(int frame, const QString &targetSeq) const {
   return result;
 }
 
-int ContigWidget::calculateHeaderHeight() const {
-  int h = 30;
-  if (showOrfA) h += 85;
-  h += 30;
-  if (showOrfB) h += 85;
-  return h;
+int ContigWidget::calculateHeaderHeight() const { return headerHeight; }
+
+// Порядок строк (следующие шаги вставят свои): референс → буквы ORF A → консенсус → буквы ORF B.
+void ContigWidget::rebuildHeaderLayout() {
+  headerRows.clear();
+  int y = 0;
+  // Блок референса или консенсуса — 30 px: координаты +12, буквы и подпись +25, выделение +14 (18 px).
+  auto addSequence = [&](int source) {
+    HeaderRow r;
+    r.kind = HeaderRow::Sequence;
+    r.source = source;
+    r.y = y; r.height = 30;
+    r.baseline = y + 25; r.ruler = y + 12;
+    r.selY = y + 14; r.selHeight = 18;
+    r.selId = source == 0 ? SEL_REF : SEL_CONSENSUS;
+    headerRows.push_back(r);
+    y += 30;
+  };
+  // Шесть строк ORF — 85 px: полосы попадания 0–14, 14–27, 27–40, 40–53, 53–66, 66–85; буквы, подписи
+  // и верх выделения (12 px) — +12, +25, +38, +51, +64, +77.
+  auto addOrfLetters = [&](int source) {
+    static const int band[7] = {0, 14, 27, 40, 53, 66, 85};
+    const int firstSel = source == 0 ? SEL_ORF1 : SEL_ORF_B1;
+    for (int f = 0; f < 6; ++f) {
+      HeaderRow r;
+      r.kind = HeaderRow::OrfLetters;
+      r.source = source;
+      r.frame = f;
+      r.y = y + band[f]; r.height = band[f + 1] - band[f];
+      r.baseline = y + 12 + 13 * f;
+      r.selY = r.baseline; r.selHeight = 12;
+      r.selId = firstSel - f;
+      headerRows.push_back(r);
+    }
+    y += 85;
+  };
+  addSequence(0);
+  if (showOrfA) addOrfLetters(0);
+  addSequence(1);
+  if (showOrfB) addOrfLetters(1);
+  headerHeight = y;
+}
+
+const ContigWidget::HeaderRow *ContigWidget::headerRowFor(int selId) const {
+  if (selId == SEL_NONE) return nullptr;
+  for (const HeaderRow &r : headerRows)
+    if (r.selId == selId) return &r;
+  return nullptr;
 }
 
 int ContigWidget::getScrollX() const {
@@ -981,6 +1025,7 @@ void ContigWidget::setShowOrfA(bool enable) {
   if (!tracks.empty() || !referenceSeq.isEmpty() || !consensusSeq.isEmpty())
     pushUndoState();
   showOrfA = enable;
+  rebuildHeaderLayout();
   emit showOrfAChanged(showOrfA);
   updateLayoutGeometry();
   fitToWindowHeight();
@@ -992,6 +1037,7 @@ void ContigWidget::setShowOrfB(bool enable) {
   if (!tracks.empty() || !referenceSeq.isEmpty() || !consensusSeq.isEmpty())
     pushUndoState();
   showOrfB = enable;
+  rebuildHeaderLayout();
   emit showOrfBChanged(showOrfB);
   updateLayoutGeometry();
   fitToWindowHeight();
@@ -2383,6 +2429,7 @@ bool ContigWidget::loadProject(const QString &filePath) {
   autoRCEnabled = newAutoRCEnabled;
   showOrfA = newShowOrfA;
   showOrfB = newShowOrfB;
+  rebuildHeaderLayout();
   scaleX = std::clamp(savedScaleX, 2.0, 100.0);
   scaleY = std::clamp(savedScaleY, 0.001, 10.0);
   trackHeight = std::clamp(savedTrackHeight, 60, 1000);
@@ -2485,8 +2532,7 @@ void ContigWidget::findSequence(const QString &query, bool forward) {
       if (sa->horizontalScrollBar()) sa->horizontalScrollBar()->setValue(leftMarginWidth + match.startCol * scaleX - sa->viewport()->width() / 2);
       if (sa->verticalScrollBar()) {
         int targetY = 0;
-        if (match.trackId == SEL_REF) targetY = 10;
-        else if (match.trackId == SEL_CONSENSUS) targetY = 30 + (showOrfA ? 85 : 0) + 10;
+        if (const HeaderRow *row = headerRowFor(match.trackId)) targetY = row->y + 10;   // референс, консенсус
         else if (match.trackId >= 0 && match.trackId < (int)tracks.size()) targetY = getTrackY(match.trackId);
         sa->verticalScrollBar()->setValue(targetY - sa->viewport()->height() / 2);
       }
@@ -3179,32 +3225,10 @@ int ContigWidget::getColFromX(int x) const {
 }
 
 int ContigWidget::getTrackFromY(int y) const {
-  int curY = 0;
-  if (y >= 0 && y < 30) return SEL_REF;
-  curY = 30;
-  if (showOrfA) {
-    if (y >= curY && y < curY + 14) return SEL_ORF1;
-    if (y >= curY + 14 && y < curY + 27) return SEL_ORF2;
-    if (y >= curY + 27 && y < curY + 40) return SEL_ORF3;
-    if (y >= curY + 40 && y < curY + 53) return SEL_ORF_REV1;
-    if (y >= curY + 53 && y < curY + 66) return SEL_ORF_REV2;
-    if (y >= curY + 66 && y < curY + 85) return SEL_ORF_REV3;
-    curY += 85;
-  }
-  if (y >= curY && y < curY + 30) return SEL_CONSENSUS;
-  curY += 30;
-  if (showOrfB) {
-    if (y >= curY && y < curY + 14) return SEL_ORF_B1;
-    if (y >= curY + 14 && y < curY + 27) return SEL_ORF_B2;
-    if (y >= curY + 27 && y < curY + 40) return SEL_ORF_B3;
-    if (y >= curY + 40 && y < curY + 53) return SEL_ORF_BREV1;
-    if (y >= curY + 53 && y < curY + 66) return SEL_ORF_BREV2;
-    if (y >= curY + 66 && y < curY + 85) return SEL_ORF_BREV3;
-    curY += 85;
-  }
-  int headerY = curY + 10;
+  for (const HeaderRow &row : headerRows)
+    if (y >= row.y && y < row.y + row.height) return row.selId;
   int numIn = getNumInContig();
-  int tY = headerY;
+  int tY = headerHeight + 10;
   for (size_t t = 0; t < tracks.size(); ++t) {
     if (t == (size_t)numIn && numIn < (int)tracks.size()) tY += 35;
     if (y >= tY && y < tY + trackHeight) return t;
@@ -3328,102 +3352,70 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   if (selTrack != SEL_NONE && selStartCol >= 0 && selEndCol >= 0) {
     int minC = std::min(selStartCol, selEndCol), maxC = std::max(selStartCol, selEndCol);
     int x = leftMarginWidth + minC * scaleX, w = (maxC - minC + 1) * scaleX;
-    int y = 0, h = 0, baseOrfAY = 30, baseConsY = baseOrfAY + (showOrfA ? 85 : 0), baseOrfBY = baseConsY + 30;
-    
-    if (selTrack == SEL_REF) { y = 14; h = 18; }
-    else if (selTrack == SEL_ORF1 && showOrfA) { y = baseOrfAY + 12; h = 12; }
-    else if (selTrack == SEL_ORF2 && showOrfA) { y = baseOrfAY + 25; h = 12; }
-    else if (selTrack == SEL_ORF3 && showOrfA) { y = baseOrfAY + 38; h = 12; }
-    else if (selTrack == SEL_ORF_REV1 && showOrfA) { y = baseOrfAY + 51; h = 12; }
-    else if (selTrack == SEL_ORF_REV2 && showOrfA) { y = baseOrfAY + 64; h = 12; }
-    else if (selTrack == SEL_ORF_REV3 && showOrfA) { y = baseOrfAY + 77; h = 12; }
-    else if (selTrack == SEL_CONSENSUS) { y = baseConsY + 14; h = 18; }
-    else if (selTrack == SEL_ORF_B1 && showOrfB) { y = baseOrfBY + 12; h = 12; }
-    else if (selTrack == SEL_ORF_B2 && showOrfB) { y = baseOrfBY + 25; h = 12; }
-    else if (selTrack == SEL_ORF_B3 && showOrfB) { y = baseOrfBY + 38; h = 12; }
-    else if (selTrack == SEL_ORF_BREV1 && showOrfB) { y = baseOrfBY + 51; h = 12; }
-    else if (selTrack == SEL_ORF_BREV2 && showOrfB) { y = baseOrfBY + 64; h = 12; }
-    else if (selTrack == SEL_ORF_BREV3 && showOrfB) { y = baseOrfBY + 77; h = 12; }
+    int y = 0, h = 0;
+    if (const HeaderRow *row = headerRowFor(selTrack)) { y = row->selY; h = row->selHeight; }   // строки шапки
     else if (selTrack >= 0 && selTrack < (int)tracks.size()) { y = getTrackY(selTrack); h = trackHeight - 5; }
     
     if (h > 0) { painter.fillRect(x, y, w, h, QColor(33, 150, 243, 100)); painter.setPen(QPen(Qt::blue, 1, Qt::DashLine)); painter.drawRect(x, y, w, h); }
   }
   
-  int curY = 0; drawSequenceCoordinates(curY + 12, refIdx, Qt::darkGreen);
-  int startY = curY + 25; QFont seqFont = monoFont(10, QFont::Bold); painter.setFont(seqFont);
-  for (int i = c0; i < std::min(static_cast<int>(referenceSeq.length()), c1); ++i) {
-    int x = leftMarginWidth + i * scaleX; QChar base = referenceSeq[i].toUpper();
-    if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red); else painter.setPen(Qt::gray);
-    painter.drawText(x, startY, QString(base));
-  }
-  curY += 30;
-  
-  if (showOrfA) {
-    int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
-    QFont orfFont = monoFont(8, QFont::Bold); painter.setFont(orfFont);
-    for (int frame = 0; frame < 6; ++frame) {
-      int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(0, frame);
+  const QFont seqFont = monoFont(10, QFont::Bold);
+  const QFont orfFont = monoFont(8, QFont::Bold);
+  for (const HeaderRow &row : headerRows) {
+    switch (row.kind) {
+    case HeaderRow::Sequence: {
+      const bool isRef = row.source == 0;
+      const QString &seq = isRef ? referenceSeq : consensusSeq;
+      if (isRef) drawSequenceCoordinates(row.ruler, refIdx, Qt::darkGreen);
+      else drawSequenceCoordinates(row.ruler, pc.consIndex(consensusSeq), QColor(156, 39, 176));
+
+      if (!isRef && showRestrictionSites && !consensusSeq.isEmpty() && !restrictionEnzymes.empty()) {
+        const int consY = row.y + 10;
+        const std::map<int, QStringList> &cutsByCol = cachedCutsByColumn();   // поиск — только при изменении консенсуса или ферментов
+
+        painter.setFont(QFont("SansSerif", 7, QFont::Bold));
+        for (auto it = cutsByCol.lower_bound(cutsC0); it != cutsByCol.end() && it->first < c1; ++it) {
+          const int realCol = it->first;
+          const QStringList &names = it->second;
+          int x = leftMarginWidth + realCol * scaleX;
+          painter.setPen(Qt::darkRed);
+          painter.drawLine(x, consY - 8, x, consY + 3);
+
+          QString label = names.join("/");
+          painter.save();
+          painter.translate(x + 2, consY - 10);
+          painter.rotate(-45);
+          painter.drawText(0, 0, label);
+          painter.restore();
+        }
+      }
+
+      painter.setFont(seqFont);
+      for (int i = c0; i < std::min(static_cast<int>(seq.length()), c1); ++i) {
+        int x = leftMarginWidth + i * scaleX; QChar base = seq[i].toUpper();
+        if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red);
+        else if (isRef || base == '-') painter.setPen(Qt::gray); else painter.setPen(QColor(156, 39, 176));
+        painter.drawText(x, row.baseline, QString(base));
+      }
+      break;
+    }
+    case HeaderRow::OrfLetters: {
+      painter.setFont(orfFont);
+      const QString &orfSeq = cachedOrfLine(row.source, row.frame);
       for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {
         QChar aa = orfSeq[col];
         if (aa != ' ') {
           int x = leftMarginWidth + col * scaleX;
-          if (aa == 'M') painter.setPen(Qt::darkGreen); else if (aa == '*') painter.setPen(Qt::red); else if (frame >= 3) painter.setPen(QColor(230, 81, 0)); else painter.setPen(Qt::darkBlue);
-          painter.drawText(x, yPos, QString(aa));
+          if (aa == 'M') painter.setPen(Qt::darkGreen); else if (aa == '*') painter.setPen(Qt::red); else if (row.frame >= 3) painter.setPen(QColor(230, 81, 0)); else painter.setPen(Qt::darkBlue);
+          painter.drawText(x, row.baseline, QString(aa));
         }
       }
+      break;
     }
-    curY += 85;
+    }
   }
-  
-  drawSequenceCoordinates(curY + 12, pc.consIndex(consensusSeq), QColor(156, 39, 176));
 
-  if (showRestrictionSites && !consensusSeq.isEmpty() && !restrictionEnzymes.empty()) {
-    int consY = curY + 10;
-    const std::map<int, QStringList> &cutsByCol = cachedCutsByColumn();   // поиск — только при изменении консенсуса или ферментов
-
-    painter.setFont(QFont("SansSerif", 7, QFont::Bold));
-    for (auto it = cutsByCol.lower_bound(cutsC0); it != cutsByCol.end() && it->first < c1; ++it) {
-      const int realCol = it->first;
-      const QStringList &names = it->second;
-      int x = leftMarginWidth + realCol * scaleX;
-      painter.setPen(Qt::darkRed);
-      painter.drawLine(x, consY - 8, x, consY + 3);
-      
-      QString label = names.join("/");
-      painter.save();
-      painter.translate(x + 2, consY - 10);
-      painter.rotate(-45);
-      painter.drawText(0, 0, label);
-      painter.restore();
-    }
-  }
-  
-  startY = curY + 25; painter.setFont(seqFont);
-  for (int i = c0; i < std::min(static_cast<int>(consensusSeq.length()), c1); ++i) {
-    int x = leftMarginWidth + i * scaleX; QChar base = consensusSeq[i].toUpper();
-    if (base == 'A') painter.setPen(Qt::green); else if (base == 'C') painter.setPen(Qt::blue); else if (base == 'G') painter.setPen(Qt::black); else if (base == 'T') painter.setPen(Qt::red); else if (base == '-') painter.setPen(Qt::gray); else painter.setPen(QColor(156, 39, 176));
-    painter.drawText(x, startY, QString(base));
-  }
-  curY += 30;
-  
-  if (showOrfB) {
-    int orfY[6] = { curY + 12, curY + 25, curY + 38, curY + 51, curY + 64, curY + 77 };
-    QFont orfFont = monoFont(8, QFont::Bold); painter.setFont(orfFont);
-    for (int frame = 0; frame < 6; ++frame) {
-      int yPos = orfY[frame]; const QString &orfSeq = cachedOrfLine(1, frame);
-      for (int col = c0; col < std::min(static_cast<int>(orfSeq.length()), c1); ++col) {
-        QChar aa = orfSeq[col];
-        if (aa != ' ') {
-          int x = leftMarginWidth + col * scaleX;
-          if (aa == 'M') painter.setPen(Qt::darkGreen); else if (aa == '*') painter.setPen(Qt::red); else if (frame >= 3) painter.setPen(QColor(230, 81, 0)); else painter.setPen(Qt::darkBlue);
-          painter.drawText(x, yPos, QString(aa));
-        }
-      }
-    }
-    curY += 85;
-  }
-  
-  int currentY = curY + 10;
+  int currentY = headerHeight + 10;
   for (size_t t = 0; t < tracks.size(); ++t) {
     if (t == (size_t)numIn && numIn < (int)tracks.size()) {
       int sepY = currentY + 15;
@@ -3548,26 +3540,22 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
   painter.fillRect(scrollX, 0, leftMarginWidth - 5, height(), Qt::white);
   painter.setPen(QPen(Qt::gray, 2)); painter.drawLine(scrollX + leftMarginWidth - 5, 0, scrollX + leftMarginWidth - 5, height());
   
-  curY = 0; painter.setFont(seqFont); painter.setPen(Qt::darkGreen); painter.drawText(scrollX + 10, curY + 25, isAutoReference ? "CONTIG (Auto):" : "REF (FASTA):"); curY += 30;
-  
-  if (showOrfA) {
-    painter.setFont(QFont("SansSerif", 7)); painter.setPen(Qt::darkGray);
-    painter.drawText(scrollX + 10, curY + 12, "ORF A +1:"); painter.drawText(scrollX + 10, curY + 25, "ORF A +2:"); painter.drawText(scrollX + 10, curY + 38, "ORF A +3:");
-    painter.setPen(QColor(230, 81, 0));
-    painter.drawText(scrollX + 10, curY + 51, "ORF A -1:"); painter.drawText(scrollX + 10, curY + 64, "ORF A -2:"); painter.drawText(scrollX + 10, curY + 77, "ORF A -3:");
-    curY += 85;
+  for (const HeaderRow &row : headerRows) {
+    switch (row.kind) {
+    case HeaderRow::Sequence:
+      painter.setFont(seqFont);
+      if (row.source == 0) { painter.setPen(Qt::darkGreen); painter.drawText(scrollX + 10, row.baseline, isAutoReference ? "CONTIG (Auto):" : "REF (FASTA):"); }
+      else { painter.setPen(QColor(156, 39, 176)); painter.drawText(scrollX + 10, row.baseline, "CONSENSUS:"); }
+      break;
+    case HeaderRow::OrfLetters:
+      painter.setFont(QFont("SansSerif", 7));
+      painter.setPen(row.frame < 3 ? QColor(Qt::darkGray) : QColor(230, 81, 0));
+      painter.drawText(scrollX + 10, row.baseline, QString("ORF %1 %2%3:").arg(row.source == 0 ? 'A' : 'B')
+                                                       .arg(row.frame < 3 ? '+' : '-').arg(row.frame % 3 + 1));
+      break;
+    }
   }
-  
-  painter.setFont(seqFont); painter.setPen(QColor(156, 39, 176)); painter.drawText(scrollX + 10, curY + 25, "CONSENSUS:"); curY += 30;
-  
-  if (showOrfB) {
-    painter.setFont(QFont("SansSerif", 7)); painter.setPen(Qt::darkGray);
-    painter.drawText(scrollX + 10, curY + 12, "ORF B +1:"); painter.drawText(scrollX + 10, curY + 25, "ORF B +2:"); painter.drawText(scrollX + 10, curY + 38, "ORF B +3:");
-    painter.setPen(QColor(230, 81, 0));
-    painter.drawText(scrollX + 10, curY + 51, "ORF B -1:"); painter.drawText(scrollX + 10, curY + 64, "ORF B -2:"); painter.drawText(scrollX + 10, curY + 77, "ORF B -3:");
-    curY += 85;
-  }
-  
+
   QFont labelFont("SansSerif", 9);
   for (size_t t = 0; t < tracks.size(); ++t) {
     int tY = getTrackY(t); QRect nameRect(scrollX + 10, tY, leftMarginWidth - 25, trackHeight - 5);

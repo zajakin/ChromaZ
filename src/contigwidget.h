@@ -301,6 +301,29 @@ private:
   const QString &cachedOrfLine(int which, int frame);   // which: 0 — референс, 1 — консенсус
   const std::map<int, QStringList> &cachedCutsByColumn();
 
+  // Раскладка шапки (над треками), строки сверху вниз. Все вертикальные координаты шапки —
+  // отрисовка, попадание мышью, выделение, переход к найденному — берутся только отсюда.
+  struct HeaderRow {
+    enum Kind { Sequence, OrfLetters };   // Sequence — блок референса или консенсуса (линейка и буквы)
+    Kind kind = Sequence;
+    int source = 0;         // 0 — референс, 1 — консенсус
+    int frame = -1;         // строка ORF: 0–5 (+1, +2, +3, −1, −2, −3)
+    int lane = 0;           // дорожка строки из нескольких дорожек
+    int y = 0;              // верх полосы попадания мышью
+    int height = 0;         // высота полосы попадания
+    int baseline = 0;       // базовая линия букв и подписи слева
+    int ruler = 0;          // Sequence: базовая линия координат
+    int selY = 0;           // прямоугольник выделения строки
+    int selHeight = 0;
+    int selId = SEL_NONE;   // SEL_REF, SEL_CONSENSUS, SEL_ORF1…
+  };
+  std::vector<HeaderRow> headerRows;
+  int headerHeight = 0;
+  // Пересчитать раскладку: при переключении строк шапки (и, в следующих шагах, при изменении числа
+  // дорожек строк).
+  void rebuildHeaderLayout();
+  const HeaderRow *headerRowFor(int selId) const;   // nullptr — такой строки сейчас нет
+
   void updateLayoutGeometry();
   double maxScaleX() const;
   void updateUserReferenceState();
