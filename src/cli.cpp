@@ -50,6 +50,8 @@ void setupParser(QCommandLineParser &p) {
     {"export-fasta", "Write the consensus as FASTA.", "file"},
     {"export-gbk", "Write the consensus as annotated GenBank.", "file"},
     {"export-png", "Save the alignment view as PNG.", "file"},
+    {"export-view-pdf", "Save the alignment view (or --view-columns) as a vector PDF.", "file"},
+    {"view-columns", "Columns of the alignment for --export-view-pdf (1-based, e.g. 100-250; default: all).", "start-end"},
     {"export-pdf", "Write a PDF alignment report.", "file"},
     {"pdf-bases", "Bases per line in the PDF report (default 60).", "n"},
     {"export-aligned", "Write the reference, the consensus and the contig reads as gapped FASTA in alignment columns.", "file"},

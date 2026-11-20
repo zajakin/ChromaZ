@@ -4227,6 +4227,8 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   connect(copyAct, &QAction::triggered, this, &ContigWidget::copySelectedToClipboard);
   QAction *copyImgAct = menu.addAction("🖼 Copy Selection as Image");
   connect(copyImgAct, &QAction::triggered, this, &ContigWidget::copySelectionAsImageToClipboard);
+  connect(menu.addAction("📄 Export Selection as PDF..."), &QAction::triggered, this, &ContigWidget::exportSelectionPdfDialog);
+  connect(menu.addAction("🖼 Export Selection as PNG (300 dpi)..."), &QAction::triggered, this, &ContigWidget::exportSelectionPngDialog);
   
   menu.addSeparator();
   
@@ -4994,4 +4996,139 @@ int ContigWidget::exportAllTracesScf(const QString &dir) const {
     if (exportTraceScf(i, QDir(dir).filePath(name + "_edited.scf"))) ++written;
   }
   return written;
+}
+
+// ---------- векторный PDF и PNG фрагмента (шаг 6.13) ----------
+
+QSize ContigWidget::fragmentSize(int c0, int c1, int onlyTrack) const {
+  const int numCols = std::max(1, c1 - c0 + 1);
+  const int w = static_cast<int>(numCols * scaleX) + leftMarginWidth;
+  const int h = onlyTrack >= 0 ? headerHeight + 10 + trackHeight : getTrackY(static_cast<int>(tracks.size())) + 20;
+  return QSize(w, h);
+}
+
+// Как «Copy Selection as Image»: панель имён рисуется в точке c0·scaleX (подмена прокрутки), без
+// линии наведения; подсветка выделения на рисунке не нужна.
+void ContigWidget::paintFragment(QPainter &painter, int c0, int c1, int onlyTrack) {
+  const int panelX = static_cast<int>(c0 * scaleX);
+  const QSize sz = fragmentSize(c0, c1, onlyTrack);
+  const int savedHover = hoverCol, savedSel = selTrack;
+  hoverCol = -1;
+  selTrack = SEL_NONE;
+  scrollXOverride = panelX;
+  if (onlyTrack < 0) {
+    render(&painter, QPoint(0, 0), QRegion(panelX, 0, sz.width(), sz.height()), RenderFlags(DrawChildren));
+  } else {
+    const int headerH = headerHeight + 10;
+    render(&painter, QPoint(0, 0), QRegion(panelX, 0, sz.width(), headerH), RenderFlags(DrawChildren));
+    render(&painter, QPoint(0, headerH), QRegion(panelX, getTrackY(onlyTrack), sz.width(), trackHeight), RenderFlags(DrawChildren));
+  }
+  scrollXOverride = -1;
+  selTrack = savedSel;
+  hoverCol = savedHover;
+}
+
+bool ContigWidget::exportFragmentPdf(const QString &path, int c0, int c1, int onlyTrack, QString *error) {
+  if (c1 < c0) std::swap(c0, c1);
+  c0 = std::max(0, c0);
+  c1 = std::min(c1, getMaxCols() - 1);
+  if (onlyTrack >= static_cast<int>(tracks.size())) onlyTrack = -1;
+  const QSize px = fragmentSize(c0, c1, onlyTrack);
+  // Страница по содержимому: px × 72/96 pt, поля 0; шире 14 400 pt (предел многих программ
+  // просмотра PDF) — масштаб до этой ширины.
+  double wPt = px.width() * 72.0 / 96.0, hPt = px.height() * 72.0 / 96.0;
+  const double scale = wPt > 14400.0 ? 14400.0 / wPt : 1.0;
+  wPt *= scale;
+  hPt *= scale;
+  QPdfWriter writer(path);
+  writer.setCreator("ChromaZ");
+  writer.setResolution(96);
+  writer.setPageSize(QPageSize(QSizeF(wPt, hPt), QPageSize::Point, QString(), QPageSize::ExactMatch));
+  writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Point);
+  QPainter painter;
+  if (!painter.begin(&writer)) { if (error) *error = QStringLiteral("The PDF file could not be opened for writing."); return false; }
+  painter.scale(scale, scale);
+  paintFragment(painter, c0, c1, onlyTrack);
+  painter.end();
+  return true;
+}
+
+bool ContigWidget::exportFragmentPng(const QString &path, int c0, int c1, int onlyTrack, double dpi, QString *error) {
+  if (c1 < c0) std::swap(c0, c1);
+  c0 = std::max(0, c0);
+  c1 = std::min(c1, getMaxCols() - 1);
+  if (onlyTrack >= static_cast<int>(tracks.size())) onlyTrack = -1;
+  const QSize px = fragmentSize(c0, c1, onlyTrack);
+  const double scale = dpi / 96.0;
+  const QSize out(static_cast<int>(std::ceil(px.width() * scale)), static_cast<int>(std::ceil(px.height() * scale)));
+  if (out.width() > 32767 || out.height() > 32767) {
+    if (error) *error = QString("The image would be %1 × %2 pixels; select fewer columns or zoom out.").arg(out.width()).arg(out.height());
+    return false;
+  }
+  QImage img(out, QImage::Format_ARGB32);
+  if (img.isNull()) { if (error) *error = QStringLiteral("Not enough memory for the image."); return false; }
+  img.fill(Qt::white);
+  img.setDotsPerMeterX(static_cast<int>(std::lround(dpi / 0.0254)));
+  img.setDotsPerMeterY(static_cast<int>(std::lround(dpi / 0.0254)));
+  QPainter painter(&img);
+  painter.scale(scale, scale);
+  paintFragment(painter, c0, c1, onlyTrack);
+  painter.end();
+  if (!img.save(path)) { if (error) *error = QStringLiteral("The PNG file could not be written."); return false; }
+  return true;
+}
+
+// Файл и флажок «Only the selected read» (доступен, когда выделение — в риде).
+bool ContigWidget::selectionExportDialog(bool pdf, QString &path, bool &onlyRead) {
+  QDialog dlg(this);
+  dlg.setWindowTitle(pdf ? "Export Selection as PDF" : "Export Selection as PNG (300 dpi)");
+  auto *form = new QFormLayout(&dlg);
+  auto *row = new QHBoxLayout();
+  auto *edit = new QLineEdit(QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+                                 .filePath(pdf ? "ChromaZ_selection.pdf" : "ChromaZ_selection.png"), &dlg);
+  auto *browse = new QPushButton("Browse...", &dlg);
+  row->addWidget(edit, 1);
+  row->addWidget(browse);
+  form->addRow("File:", row);
+  auto *only = new QCheckBox("Only the selected read (header rows and this read)", &dlg);
+  only->setEnabled(selTrack >= 0 && selTrack < static_cast<int>(tracks.size()));
+  form->addRow(only);
+  const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
+  auto *hint = new QLabel(hasSel ? QString("Columns %1–%2").arg(std::min(selStartCol, selEndCol) + 1).arg(std::max(selStartCol, selEndCol) + 1)
+                                 : QStringLiteral("No selection: the whole alignment"), &dlg);
+  form->addRow(hint);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+  form->addRow(box);
+  connect(browse, &QPushButton::clicked, &dlg, [&]() {
+    const QString p = QFileDialog::getSaveFileName(&dlg, dlg.windowTitle(), edit->text(), pdf ? "PDF (*.pdf)" : "PNG (*.png)");
+    if (!p.isEmpty()) edit->setText(QDir::toNativeSeparators(p));
+  });
+  connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  if (dlg.exec() != QDialog::Accepted) return false;
+  path = QDir::fromNativeSeparators(edit->text().trimmed());
+  onlyRead = only->isEnabled() && only->isChecked();
+  return !path.isEmpty();
+}
+
+void ContigWidget::exportSelectionPdfDialog() {
+  QString path;
+  bool onlyRead = false;
+  if (!selectionExportDialog(true, path, onlyRead)) return;
+  const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
+  const int c0 = hasSel ? std::min(selStartCol, selEndCol) : 0, c1 = hasSel ? std::max(selStartCol, selEndCol) : getMaxCols() - 1;
+  QString why;
+  if (!exportFragmentPdf(path, c0, c1, onlyRead ? selTrack : -1, &why)) QMessageBox::warning(this, "Export Selection as PDF", why + "\n" + path);
+  else emit statusMessage("PDF written: " + QDir::toNativeSeparators(path));
+}
+
+void ContigWidget::exportSelectionPngDialog() {
+  QString path;
+  bool onlyRead = false;
+  if (!selectionExportDialog(false, path, onlyRead)) return;
+  const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
+  const int c0 = hasSel ? std::min(selStartCol, selEndCol) : 0, c1 = hasSel ? std::max(selStartCol, selEndCol) : getMaxCols() - 1;
+  QString why;
+  if (!exportFragmentPng(path, c0, c1, onlyRead ? selTrack : -1, 300.0, &why)) QMessageBox::warning(this, "Export Selection as PNG", why + "\n" + path);
+  else emit statusMessage("PNG (300 dpi) written: " + QDir::toNativeSeparators(path));
 }

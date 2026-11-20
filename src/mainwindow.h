@@ -189,6 +189,8 @@ private:
   QAction *actExportReadsFastq = nullptr;
   QAction *actExportConsFastq = nullptr;
   QAction *actExportScf = nullptr;
+  QAction *actExportSelPdf = nullptr;       // шаг 6.13
+  QAction *actExportSelPng = nullptr;
   QAction *actPrintExport = nullptr;
   QAction *actExit = nullptr;
   

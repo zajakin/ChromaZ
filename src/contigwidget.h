@@ -258,6 +258,11 @@ public:
   int selectedTrack() const { return (selTrack >= 0 && selTrack < static_cast<int>(tracks.size())) ? selTrack : -1; }
   int trackCount() const { return static_cast<int>(tracks.size()); }
   int excludedReadCount() const;
+  // Фрагмент выравнивания (шаг 6.13): колонки c0..c1 (с 0); onlyTrack >= 0 — шапка и один трек.
+  // PDF — векторный (текст и кривые), страница по размеру содержимого; PNG — dpi точек на дюйм.
+  bool exportFragmentPdf(const QString &path, int c0, int c1, int onlyTrack = -1, QString *error = nullptr);
+  bool exportFragmentPng(const QString &path, int c0, int c1, int onlyTrack = -1, double dpi = 300.0, QString *error = nullptr);
+  int columnCount() const { return getMaxCols(); }
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -391,6 +396,8 @@ public slots:
   void resetZoom();
   void copySelectedToClipboard();
   void copySelectionAsImageToClipboard();
+  void exportSelectionPdfDialog();   // «Export Selection as PDF…»
+  void exportSelectionPngDialog();   // «Export Selection as PNG (300 dpi)…»
   
 protected:
   bool event(QEvent *event) override;   // подсказка над панелью имён
@@ -449,6 +456,10 @@ private:
   double visibleCenterX() const;
   void setScaleXAnchored(double newScale, double anchorX);
   void renderForExport(QPaintDevice *target, const QRegion &source, int panelX);
+  // Отрисовка фрагмента на painter в пикселях виджета: шапка и все треки или шапка и один трек.
+  QSize fragmentSize(int c0, int c1, int onlyTrack) const;
+  void paintFragment(QPainter &painter, int c0, int c1, int onlyTrack);
+  bool selectionExportDialog(bool pdf, QString &path, bool &onlyRead);
   bool exportPdfReportWith(const PrintExportOptions &opt);
   int getColFromX(int x) const;
   int getTrackFromY(int y) const;

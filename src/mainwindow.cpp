@@ -526,6 +526,13 @@ void MainWindow::createActions() {
   actExportScf->setToolTip("The selected read (or all reads into a folder) as SCF v3 with the edits and trimming");
   connect(actExportScf, &QAction::triggered, this, &MainWindow::exportScfDialog);
 
+  // Фрагмент выравнивания — векторный PDF и PNG 300 dpi (шаг 6.13).
+  actExportSelPdf = new QAction("📄 Export Selection as PDF...", this);
+  actExportSelPdf->setToolTip("The selected columns (or the whole alignment) as a vector PDF");
+  connect(actExportSelPdf, &QAction::triggered, contigWidget, &ContigWidget::exportSelectionPdfDialog);
+  actExportSelPng = new QAction("🖼 Export Selection as PNG (300 dpi)...", this);
+  connect(actExportSelPng, &QAction::triggered, contigWidget, &ContigWidget::exportSelectionPngDialog);
+
   actPrintExport = new QAction("🖨 Print & Export PDF Report...", this);
   actPrintExport->setShortcut(QKeySequence::Print);
   connect(actPrintExport, &QAction::triggered, contigWidget, &ContigWidget::showPrintExportDialog);
@@ -879,6 +886,8 @@ void MainWindow::createMenus() {
   menuExport->addAction(actExportFasta);
   menuExport->addAction(actExportGenBank);
   menuExport->addAction(actExportImage);
+  menuExport->addAction(actExportSelPdf);
+  menuExport->addAction(actExportSelPng);
   menuExport->addSeparator();
   menuExport->addAction(actExportAligned);
   menuExport->addAction(actExportReadsFasta);
@@ -2136,6 +2145,18 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     const QString f = p.value("export-pdf");
     int bases = p.isSet("pdf-bases") ? p.value("pdf-bases").toInt() : 60;
     cliSteps.push_back([this, f, bases, reportOutput]() { reportOutput(contigWidget->exportPdfReport(f, bases), f, "PDF"); });
+  }
+  if (p.isSet("export-view-pdf")) {
+    const QString f = p.value("export-view-pdf");
+    int a = 0, b = 0;
+    const bool range = p.isSet("view-columns");
+    if (range && !Cli::parseRegion(p.value("view-columns"), a, b)) reportError("Command line", "Invalid --view-columns value (start-end, 1-based): " + p.value("view-columns"));
+    else cliSteps.push_back([this, f, range, a, b, reportOutput]() {
+      QString why;
+      const int c0 = range ? a - 1 : 0, c1 = range ? b - 1 : contigWidget->columnCount() - 1;
+      const bool ok = contigWidget->exportFragmentPdf(f, c0, c1, -1, &why);
+      reportOutput(ok, f, "view PDF");
+    });
   }
   if (p.isSet("export-aligned")) { const QString f = p.value("export-aligned"); cliSteps.push_back([this, f, reportOutput]() { reportOutput(contigWidget->exportAlignedFasta(f, false), f, "aligned reads"); }); }
   if (p.isSet("export-reads")) {
