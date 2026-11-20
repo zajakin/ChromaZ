@@ -27,6 +27,7 @@
 #include "variants.h"
 #include "primers.h"
 #include "orfs.h"
+#include "seqsearch.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -220,6 +221,13 @@ public:
   bool isOrfArrowsEnabled(int source) const { return showOrfArrows[source == 0 ? 0 : 1]; }
   void setShowOrfArrows(int source, bool visible);
   void selectOrf(int source, int index);          // выделить ORF на строке последовательности и показать
+  // Поиск (шаг 6.9): коды IUPAC, несовпадения, белок по шести рамкам референса и консенсуса.
+  const SeqSearch::Options &searchOptions() const { return searchOpts; }
+  void setSearchOptions(const SeqSearch::Options &o);
+  // «Go to»: число — позиция в референсе без гэпов (при пользовательском референсе) или в
+  // консенсусе; «c1234» — колонка; иначе — имя признака референса. false — не найдено (error — почему).
+  bool goToPosition(const QString &text, QString *error = nullptr);
+  QStringList featureNames() const;
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -284,6 +292,7 @@ signals:
   void showPrimerSitesChanged(bool visible);
   void orfsChanged();                                 // список ORF пересчитан (последовательность, код, настройки)
   void showOrfArrowsChanged(int source, bool visible);
+  void searchProgress(int current, int total);        // после поиска: номер найденного (с 1) и всего
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
@@ -523,6 +532,7 @@ private:
   int currentPhIdx = -1;
 
   std::vector<SearchMatch> searchMatches;
+  SeqSearch::Options searchOpts;
   int currentMatchIdx = -1;
   QString lastSearchQuery;
   

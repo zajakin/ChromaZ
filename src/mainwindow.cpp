@@ -37,6 +37,7 @@
 #include "minimap2.h"
 #include "readselect.h"
 #include <QDialogButtonBox>
+#include <QCompleter>
 #include <QFormLayout>
 #include <QDoubleSpinBox>
 #include "apppaths.h"
@@ -112,6 +113,9 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::primersChanged, this, &MainWindow::writeSettings);
   connect(contigWidget, &ContigWidget::showPrimerSitesChanged, actTogglePrimerSites, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::showOrfArrowsChanged, this, &MainWindow::syncOrfArrowActions);
+  connect(contigWidget, &ContigWidget::searchProgress, this, [this](int current, int total) {
+    statusBar()->showMessage(total > 0 ? QString("Match %1 of %2").arg(current).arg(total) : QStringLiteral("No matches"), 6000);
+  });
   connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
     if (batchMode) std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData());
@@ -249,6 +253,9 @@ void MainWindow::writeSettings() {
     settings.setValue("primers/hiddenBuiltIn", hidden);
     settings.setValue("primers/custom", Primers::toSettings(custom));
     settings.setValue("showPrimerSites", contigWidget->isPrimerSitesRowEnabled());
+    settings.setValue("searchIupac", contigWidget->searchOptions().iupac);
+    settings.setValue("searchMismatches", contigWidget->searchOptions().mismatches);
+    settings.setValue("searchProtein", contigWidget->searchOptions().protein);
     settings.setValue("orfMinLength", contigWidget->orfMinLength());
     static const char *modes[] = {"atg", "alternative", "stop"};
     settings.setValue("orfStartMode", modes[static_cast<int>(contigWidget->orfStartMode())]);
@@ -414,6 +421,14 @@ void MainWindow::readSettings() {
       contigWidget->setShowOrfArrows(0, settings.value("orfArrowsRef", false).toBool());
       contigWidget->setShowOrfArrows(1, settings.value("orfArrowsCons", false).toBool());
     }
+    {
+      const QSignalBlocker b1(actSearchIupac), b2(actSearchProtein);
+      actSearchIupac->setChecked(settings.value("searchIupac", false).toBool());
+      actSearchProtein->setChecked(settings.value("searchProtein", false).toBool());
+      const int mis = std::clamp(settings.value("searchMismatches", 0).toInt(), 0, 3);
+      for (QAction *a : searchMismatchGroup->actions()) if (a->data().toInt() == mis) a->setChecked(true);
+      applySearchOptions();
+    }
     if (settings.contains("showPrimerSites")) {
       const bool v = settings.value("showPrimerSites", true).toBool();
       contigWidget->setShowPrimerSites(v);
@@ -530,6 +545,27 @@ void MainWindow::createActions() {
     }
   });
   
+  // Параметры поиска (шаг 6.9): кнопка-меню рядом с полем поиска.
+  actSearchIupac = new QAction("Match IUPAC codes", this);
+  actSearchIupac->setCheckable(true);
+  actSearchIupac->setToolTip("Codes such as R, Y or N in the query match the bases they stand for");
+  actSearchProtein = new QAction("Protein (translated)", this);
+  actSearchProtein->setCheckable(true);
+  actSearchProtein->setToolTip("Find an amino-acid sequence in the six frames of the reference and the consensus (X — any amino acid)");
+  searchMismatchGroup = new QActionGroup(this);
+  for (int k = 0; k <= 3; ++k) {
+    QAction *a = searchMismatchGroup->addAction(QString("Mismatches: %1").arg(k));
+    a->setCheckable(true);
+    a->setData(k);
+    if (k == 0) a->setChecked(true);
+  }
+  for (QAction *a : {actSearchIupac, actSearchProtein}) connect(a, &QAction::toggled, this, [this]() { applySearchOptions(); writeSettings(); });
+  connect(searchMismatchGroup, &QActionGroup::triggered, this, [this]() { applySearchOptions(); writeSettings(); });
+  actGoTo = new QAction("⤵ Go to...", this);
+  actGoTo->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
+  actGoTo->setToolTip("Go to a position of the reference (or of the consensus), a column (c1234) or a feature (Ctrl+G)");
+  connect(actGoTo, &QAction::triggered, this, &MainWindow::showGoToDialog);
+
   actFindNext = new QAction("Find ▶", this);
   actFindNext->setToolTip("Find next occurrence");
   connect(actFindNext, &QAction::triggered, this, [this]() {
@@ -827,6 +863,12 @@ void MainWindow::createMenus() {
   editMenu->addAction(actFind);
   editMenu->addAction(actFindPrev);
   editMenu->addAction(actFindNext);
+  QMenu *searchMenu = editMenu->addMenu("🔧 Search Options");
+  searchMenu->setToolTipsVisible(true);
+  searchMenu->addAction(actSearchIupac);
+  for (QAction *a : searchMismatchGroup->actions()) searchMenu->addAction(a);
+  searchMenu->addAction(actSearchProtein);
+  editMenu->addAction(actGoTo);
   editMenu->addSeparator();
   editMenu->addAction(actTrimQuality);
   editMenu->addAction(actTrimSettings);
@@ -1093,8 +1135,21 @@ void MainWindow::createToolBars() {
     }
   });
   editBar->addWidget(searchEdit);
+  auto *searchOptButton = new QToolButton(this);
+  searchOptButton->setText("🔧");
+  searchOptButton->setToolTip("Search options: IUPAC codes, mismatches, protein");
+  searchOptButton->setPopupMode(QToolButton::InstantPopup);
+  searchOptButton->setAutoRaise(true);
+  auto *searchOptMenu = new QMenu(searchOptButton);
+  searchOptMenu->setToolTipsVisible(true);
+  searchOptMenu->addAction(actSearchIupac);
+  for (QAction *a : searchMismatchGroup->actions()) searchOptMenu->addAction(a);
+  searchOptMenu->addAction(actSearchProtein);
+  searchOptButton->setMenu(searchOptMenu);
+  editBar->addWidget(searchOptButton);
   editBar->addAction(actFindPrev);
   editBar->addAction(actFindNext);
+  editBar->addAction(actGoTo);
   editBar->addSeparator();
   editBar->addAction(actPrevSnp);
   editBar->addAction(actNextSnp);
@@ -1649,6 +1704,39 @@ void MainWindow::syncOrfArrowActions() {
   actToggleOrfArrows->setChecked(ref || cons);
   actOrfArrowsRef->setChecked(ref);
   actOrfArrowsCons->setChecked(cons);
+}
+
+void MainWindow::applySearchOptions() {
+  SeqSearch::Options o;
+  o.iupac = actSearchIupac->isChecked();
+  o.protein = actSearchProtein->isChecked();
+  o.mismatches = searchMismatchGroup->checkedAction() ? searchMismatchGroup->checkedAction()->data().toInt() : 0;
+  contigWidget->setSearchOptions(o);
+  if (searchEdit) searchEdit->setPlaceholderText(o.protein ? "Find protein..." : "Find bases...");
+}
+
+// Edit → Go to position: позиция, колонка «c1234» или имя признака (с автодополнением).
+void MainWindow::showGoToDialog() {
+  QDialog dlg(this);
+  dlg.setWindowTitle("Go to");
+  auto *form = new QFormLayout(&dlg);
+  auto *edit = new QLineEdit(&dlg);
+  edit->setPlaceholderText(contigWidget->hasUserReference() ? "position in the reference, c1234 or a feature name"
+                                                            : "position in the consensus or c1234 (column)");
+  auto *completer = new QCompleter(contigWidget->featureNames(), edit);
+  completer->setCaseSensitivity(Qt::CaseInsensitive);
+  completer->setFilterMode(Qt::MatchContains);
+  edit->setCompleter(completer);
+  form->addRow("Go to:", edit);
+  auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
+  form->addRow(box);
+  connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
+  connect(box, &QDialogButtonBox::accepted, &dlg, [&]() {
+    QString why;
+    if (contigWidget->goToPosition(edit->text(), &why)) dlg.accept();
+    else QMessageBox::information(&dlg, "Go to", why);
+  });
+  dlg.exec();
 }
 
 void MainWindow::updateTrimTooltip() {

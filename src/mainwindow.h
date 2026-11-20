@@ -76,6 +76,8 @@ private slots:
   void showTmConditions();
   void showOrfsTab();
   void syncOrfArrowActions();
+  void applySearchOptions();     // меню параметров поиска → ContigWidget и подсказка поля поиска
+  void showGoToDialog();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -188,6 +190,10 @@ private:
   QAction *actFind = nullptr;
   QAction *actFindPrev = nullptr;
   QAction *actFindNext = nullptr;
+  QAction *actSearchIupac = nullptr;          // параметры поиска (шаг 6.9)
+  QAction *actSearchProtein = nullptr;
+  QActionGroup *searchMismatchGroup = nullptr;
+  QAction *actGoTo = nullptr;
   QAction *actNextSnp = nullptr;
   QAction *actPrevSnp = nullptr;
   // Точечная гетероплазмия

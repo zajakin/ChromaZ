@@ -2521,51 +2521,38 @@ bool ContigWidget::loadProject(const QString &filePath) {
 }
 
 void ContigWidget::findSequence(const QString &query, bool forward) {
-  QString qClean = query.toUpper();
-  static const QRegularExpression spacesAndGaps(QStringLiteral("[\\s\\-]"));
-  qClean.remove(spacesAndGaps);
+  const QString qClean = SeqSearch::cleanQuery(query, searchOpts.protein);
   if (qClean.isEmpty()) {
-    searchMatches.clear(); currentMatchIdx = -1; lastSearchQuery.clear(); selTrack = SEL_NONE; update(); return;
+    searchMatches.clear(); currentMatchIdx = -1; lastSearchQuery.clear(); selTrack = SEL_NONE; update();
+    emit searchProgress(0, 0);
+    return;
   }
   if (qClean != lastSearchQuery || searchMatches.empty()) {
     lastSearchQuery = qClean; searchMatches.clear(); currentMatchIdx = -1;
-    // Ищем и запрос, и его обратный комплемент (если он другой).
-    QStringList patterns{qClean};
-    const QString rc = Ab1Parser::reverseComplement(qClean);
-    if (rc != qClean) patterns << rc;
-    // Поиск по строке без гэпов с картой «индекс основания → колонка»: запрос, пересекающий
-    // колонку-гэп (вставку в другом риде), тоже находится. Совпадение — от колонки первого
-    // до колонки последнего основания.
+    // Поиск по строке без гэпов с картой «основание → колонка»: запрос, пересекающий колонку-гэп
+    // (вставку в другом риде), тоже находится. Совпадение — от колонки первого до колонки
+    // последнего основания. ДНК — запрос и его обратный комплемент; белок — шесть рамок
+    // референса и консенсуса.
     auto searchRow = [&](int trackId, const QString &row) {
-      QString ungapped;
-      std::vector<int> colOf;
-      ungapped.reserve(row.size());
-      colOf.reserve(static_cast<size_t>(row.size()));
-      for (int c = 0; c < row.size(); ++c) {
-        const QChar ch = row[c];
-        if (ch == QLatin1Char('-') || ch == QLatin1Char(' ')) continue;
-        ungapped += ch.toUpper();
-        colOf.push_back(c);
+      SeqCoords sc;
+      sc.build(row);
+      const std::vector<SeqSearch::Hit> hits = searchOpts.protein
+          ? SeqSearch::findProtein(sc.ungapped, qClean, translationTable, searchOpts.mismatches)
+          : SeqSearch::findDna(sc.ungapped, qClean, searchOpts);
+      for (const SeqSearch::Hit &h : hits) {
+        const int c0 = sc.colOf(h.start + 1), c1 = sc.colOf(h.start + h.length);
+        if (c0 >= 0 && c1 >= c0) searchMatches.push_back({trackId, c0, c1 - c0 + 1});
       }
-      std::vector<SearchMatch> found;
-      for (const QString &p : patterns) {
-        for (int pos = ungapped.indexOf(p); pos != -1; pos = ungapped.indexOf(p, pos + 1)) {
-          const int c0 = colOf[static_cast<size_t>(pos)];
-          const int c1 = colOf[static_cast<size_t>(pos + p.size() - 1)];
-          found.push_back({trackId, c0, c1 - c0 + 1});
-        }
-      }
-      std::stable_sort(found.begin(), found.end(), [](const SearchMatch &a, const SearchMatch &b) { return a.startCol < b.startCol; });
-      searchMatches.insert(searchMatches.end(), found.begin(), found.end());
     };
     searchRow(SEL_REF, referenceSeq);
     searchRow(SEL_CONSENSUS, consensusSeq);
-    for (size_t t = 0; t < tracks.size(); ++t) {
-      const QString &read = tracks[t].alignment.alignedRead.isEmpty() ? tracks[t].originalData.sequence : tracks[t].alignment.alignedRead;
-      searchRow(static_cast<int>(t), read);
-    }
+    if (!searchOpts.protein)
+      for (size_t t = 0; t < tracks.size(); ++t) {
+        const QString &read = tracks[t].alignment.alignedRead.isEmpty() ? tracks[t].originalData.sequence : tracks[t].alignment.alignedRead;
+        searchRow(static_cast<int>(t), read);
+      }
   }
-  if (searchMatches.empty()) { currentMatchIdx = -1; selTrack = SEL_NONE; update(); return; }
+  if (searchMatches.empty()) { currentMatchIdx = -1; selTrack = SEL_NONE; update(); emit searchProgress(0, 0); return; }
   
   if (forward) currentMatchIdx = (currentMatchIdx + 1) % searchMatches.size();
   else currentMatchIdx = (currentMatchIdx - 1 + searchMatches.size()) % searchMatches.size();
@@ -2589,6 +2576,7 @@ void ContigWidget::findSequence(const QString &query, bool forward) {
     w = w->parentWidget();
   }
   update();
+  emit searchProgress(currentMatchIdx + 1, static_cast<int>(searchMatches.size()));
 }
 
 void ContigWidget::calculateConsensusAndSNPs() {
@@ -4564,4 +4552,63 @@ void ContigWidget::selectOrf(int source, int index) {
   isSelecting = false;
   centerOnColumn((c0 + c1) / 2);
   update();
+}
+
+// ---------- поиск: параметры и переход к позиции (шаг 6.9) ----------
+
+void ContigWidget::setSearchOptions(const SeqSearch::Options &o) {
+  searchOpts = o;
+  searchOpts.mismatches = std::clamp(o.mismatches, 0, 3);
+  searchMatches.clear();       // найденное по прежним параметрам больше не верно
+  currentMatchIdx = -1;
+  lastSearchQuery.clear();
+}
+
+QStringList ContigWidget::featureNames() const {
+  QStringList names;
+  for (const SeqFeature &f : referenceFeatures) if (!names.contains(f.name)) names << f.name;
+  return names;
+}
+
+bool ContigWidget::goToPosition(const QString &text, QString *error) {
+  QString t = text.trimmed();
+  t.remove(QLatin1Char(',')).remove(QLatin1Char(' '));
+  auto fail = [&](const QString &why) { if (error) *error = why; return false; };
+  if (t.isEmpty()) return fail(QStringLiteral("Enter a position, a column (c1234) or a feature name."));
+  int col = -1, row = SEL_CONSENSUS;
+  bool ok = false;
+  if ((t.startsWith(QLatin1Char('c')) || t.startsWith(QLatin1Char('C'))) && t.size() > 1) {
+    const int n = t.mid(1).toInt(&ok);
+    if (ok) {
+      if (n < 1 || n > getMaxCols()) return fail(QString("Column %1 is outside the alignment (1–%2).").arg(n).arg(getMaxCols()));
+      col = n - 1;
+      row = hasUserReference() ? SEL_REF : SEL_CONSENSUS;
+    }
+  }
+  if (!ok) {
+    const int n = t.toInt(&ok);
+    if (ok) {
+      const bool onRef = hasUserReference();
+      const SeqCoords &sc = onRef ? refCoords() : consCoords();
+      if (n < 1 || n > sc.length())
+        return fail(QString("Position %1 is outside the %2 (1–%3).").arg(n).arg(onRef ? "reference" : "consensus").arg(sc.length()));
+      col = sc.colOf(n);
+      row = onRef ? SEL_REF : SEL_CONSENSUS;
+    }
+  }
+  if (!ok) {   // имя признака
+    for (size_t i = 0; i < referenceFeatures.size(); ++i)
+      if (referenceFeatures[i].name.compare(text.trimmed(), Qt::CaseInsensitive) == 0) {
+        selectFeature(static_cast<int>(i));
+        centerOnColumn(selStartCol);
+        return true;
+      }
+    return fail(QString("«%1» is neither a position nor a feature of the reference.").arg(text.trimmed()));
+  }
+  selTrack = row;
+  selStartCol = selEndCol = col;
+  isSelecting = false;
+  centerOnColumn(col);
+  update();
+  return true;
 }

@@ -28,6 +28,7 @@
 #include "../variants.h"
 #include "../primers.h"
 #include "../orfs.h"
+#include "../seqsearch.h"
 
 namespace {
 
@@ -1860,6 +1861,55 @@ class TestChromaZ : public QObject {
     // Альтернативные старты бактериальной таблицы.
     QVERIFY(orfsInFrame(Orfs::findOrfs("GTGGCTGCTTAA", 2, 1, Orfs::StartMode::Atg), 1).empty());
     QCOMPARE(orfsInFrame(Orfs::findOrfs("GTGGCTGCTTAA", 2, 1, Orfs::StartMode::AtgAndAlternative), 1).size(), size_t(1));
+  }
+
+  // ---------- поиск (шаг 6.9) ----------
+  static QStringList hitList(const std::vector<SeqSearch::Hit> &hits) {
+    QStringList l;
+    for (const auto &h : hits) l << QString("%1+%2%3%4").arg(h.start).arg(h.length).arg(h.reverse ? "r" : "").arg(h.mismatches ? QString("m%1").arg(h.mismatches) : QString());
+    return l;
+  }
+
+  void testSearchDna() {
+    SeqSearch::Options o;
+    QCOMPARE(hitList(SeqSearch::findDna("TTACGTAAGG", "acgt", o)), QStringList({"2+4"}));     // палиндром — один раз
+    QVERIFY(SeqSearch::findDna("TTACGTAAGG", "ACNT", o).empty());                              // без IUPAC N — буква
+    o.iupac = true;
+    QCOMPARE(hitList(SeqSearch::findDna("TTACGTAAGG", "ACNT", o)), QStringList({"2+4"}));
+    QCOMPARE(hitList(SeqSearch::findDna("CAGCAACC", "CAR", o)), QStringList({"0+3", "3+3"}));   // R = A/G
+    o.iupac = false;
+    QVERIFY(SeqSearch::findDna("GGACGTGG", "ACCT", o).empty());
+    o.mismatches = 1;
+    QCOMPARE(hitList(SeqSearch::findDna("GGACGTGG", "ACCT", o)), QStringList({"2+4m1"}));
+    o.mismatches = 9;                                                                              // не больше 3
+    QCOMPARE(SeqSearch::findDna("AAAAAAAA", "CCCC", o).size(), size_t(0));
+    // Обратная цепь: в тексте — обратный комплемент запроса.
+    o = SeqSearch::Options();
+    QCOMPARE(hitList(SeqSearch::findDna("GGGTTTCAGG", "CTGAAA", o)), QStringList({"3+6r"}));   // TTTCAG с позиции 3
+    QCOMPARE(SeqSearch::cleanQuery(" ac-g t\n", false), QString("ACGT"));
+    QCOMPARE(SeqSearch::cleanQuery("m*x 1", true), QString("M*X"));
+  }
+
+  void testSearchProtein() {
+    // MAWK с позиции 2 (рамка +3).
+    const QString text = "GGATGGCTTGGAAAC";
+    QCOMPARE(hitList(SeqSearch::findProtein(text, "MAWK", 0, 0)), QStringList({"2+12"}));
+    auto h = SeqSearch::findProtein(text, "mxwk", 0, 0);   // X — любая аминокислота
+    QCOMPARE(h.size(), size_t(1));
+    QCOMPARE(h[0].frame, 3);
+    QVERIFY(SeqSearch::findProtein(text, "MAWR", 0, 0).empty());
+    QCOMPARE(hitList(SeqSearch::findProtein(text, "MAWR", 0, 1)), QStringList({"2+12m1"}));
+    // Обратная рамка: координаты по прямой цепи.
+    const QString rc = Ab1Parser::reverseComplement("ATGGCTTGGAAA") + "TT";
+    h = SeqSearch::findProtein(rc, "MAWK", 0, 0);
+    QCOMPARE(h.size(), size_t(1));
+    QVERIFY(h[0].reverse);
+    QCOMPARE(h[0].start, 0);
+    QCOMPARE(h[0].length, 12);
+    QCOMPARE(h[0].frame, -3);
+    // Код: TGA — W в митохондриальной таблице.
+    QVERIFY(SeqSearch::findProtein("ATGTGA", "MW", 0, 0).empty());
+    QCOMPARE(SeqSearch::findProtein("ATGTGA", "MW", 1, 0).size(), size_t(1));
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

@@ -91,6 +91,8 @@ add_executable(ChromaZ WIN32
     primers.h
     orfs.cpp
     orfs.h
+    seqsearch.cpp
+    seqsearch.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp
@@ -199,6 +201,8 @@ add_executable(ChromaZTests
     primers.h
     orfs.cpp
     orfs.h
+    seqsearch.cpp
+    seqsearch.h
     cli.cpp
     cli.h
     alignmentengine.cpp
