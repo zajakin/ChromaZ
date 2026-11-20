@@ -351,6 +351,7 @@ signals:
   void bookmarksChanged();
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
   void designPrimersRequested();             // пункт контекстного меню «Design Primers…» (окно — в MainWindow)
+  void labCalculatorsRequested(const QString &sequence);   // «Open in Calculators» из окна «Properties»
 
 public slots:
   void undo();

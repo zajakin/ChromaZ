@@ -54,6 +54,7 @@
 #include <QSignalBlocker>
 #include <functional>
 #include <QComboBox>
+#include "labcalc.h"
 #include <QHeaderView>
 #include <QTableView>
 #include <QStandardItemModel>
@@ -1299,6 +1300,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
   const QString proteinSource = source.isEmpty() ? QStringLiteral("selected ORF") : source;
 
   QDialog dialog(this);
+  bool openCalculators = false;   // «Open in Calculators»: окно калькуляторов — после закрытия этого
   dialog.setWindowTitle("Sequence & Protein Properties");
   dialog.resize(800, 650);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
@@ -1331,6 +1333,50 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
     .arg(tmWallace, 0, 'f', 1).arg(tmGc, 0, 'f', 1));
   lblTm->setTextFormat(Qt::RichText);
   nl->addWidget(lblTm);
+
+  // Количество (шаг 6.17): масса одно- и двухцепочечной формы, ε260, нмоль и мкг в 1 OD, нг ↔ пмоль ↔ копии.
+  {
+    QGroupBox *amountBox = new QGroupBox("Amount");
+    QFormLayout *af = new QFormLayout(amountBox);
+    QComboBox *endBox = new QComboBox();
+    endBox->setObjectName("PropsFivePrime");
+    endBox->addItems({"5'-OH (synthetic oligo)", "5'-phosphate", "5'-triphosphate (transcribed RNA)"});
+    QPushButton *calcBtn = new QPushButton("🧮 Open in Calculators");
+    calcBtn->setToolTip("Open the Lab Calculators with this sequence (dilution, ligation, assembly, absorbance…)");
+    QHBoxLayout *endRow = new QHBoxLayout();
+    endRow->addWidget(endBox);
+    endRow->addStretch();
+    endRow->addWidget(calcBtn);
+    af->addRow("5' end:", endRow);
+    QLabel *amountLbl = new QLabel();
+    amountLbl->setObjectName("PropsAmount");
+    amountLbl->setTextFormat(Qt::RichText);
+    amountLbl->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    af->addRow(amountLbl);
+    const std::string seqLatin = seq.toLatin1().toStdString();
+    const bool rna = seq.contains('U', Qt::CaseInsensitive) && !seq.contains('T', Qt::CaseInsensitive);
+    auto updateAmount = [endBox, amountLbl, seqLatin, rna]() {
+      const auto end = static_cast<LabCalc::FivePrime>(endBox->currentIndex());
+      const LabCalc::Molecule mol = rna ? LabCalc::Molecule::RNA : LabCalc::Molecule::DNA;
+      const double ssMw = LabCalc::strandMass(seqLatin, mol, end), dsMw = LabCalc::duplexMass(seqLatin, mol, end);
+      if (ssMw <= 0 || dsMw <= 0) {
+        amountLbl->setText("Not available: the selection has characters other than IUPAC nucleotide codes.");
+        return;
+      }
+      const double eps = LabCalc::extinction260(seqLatin, mol), nmol = LabCalc::nmolPerOD(eps);
+      auto g4 = [](double v) { return QString::number(v, 'g', 4); };
+      amountLbl->setText(QString("<b>Molecular weight:</b> single strand %1 g/mol, double strand %2 g/mol<br>"
+                                 "<b>ε260</b> (single strand, by base composition): %3 L/(mol·cm); 1 OD260 = %4 nmol = %5 µg")
+                             .arg(ssMw, 0, 'f', 2).arg(dsMw, 0, 'f', 2).arg(eps, 0, 'f', 0).arg(g4(nmol), g4(LabCalc::ugPerOD(eps, ssMw)))
+                         + QString("<br><b>1 ng</b> = %1 pmol = %2 copies (single strand); %3 pmol = %4 copies (double strand)")
+                               .arg(g4(LabCalc::pmolFromNg(1.0, ssMw)), g4(LabCalc::copiesFromNg(1.0, ssMw)),
+                                    g4(LabCalc::pmolFromNg(1.0, dsMw)), g4(LabCalc::copiesFromNg(1.0, dsMw))));
+    };
+    connect(endBox, qOverload<int>(&QComboBox::currentIndexChanged), amountBox, [updateAmount](int) { updateAmount(); });
+    updateAmount();
+    connect(calcBtn, &QPushButton::clicked, &dialog, [&dialog, &openCalculators]() { openCalculators = true; dialog.accept(); });
+    nl->addWidget(amountBox);
+  }
               
               nl->addWidget(new QLabel("<b>Nucleotide Sequence (with 1-based coordinates):</b>"));
               QPlainTextEdit *txtNucSeq = new QPlainTextEdit();
@@ -1453,6 +1499,29 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                 .arg(totalMW / 1000.0, 0, 'f', 2));
                           lblProtSummary->setTextFormat(Qt::RichText);
                           pl->addWidget(lblProtSummary);
+                          {   // шаг 6.17: pI и заряд (pK Bjellqvist), ε280 (Pace et al. 1995), состав
+                            const std::string aaStd = aaSeq.toLatin1().toStdString();
+                            const LabCalc::Extinction280 e = LabCalc::extinction280(aaStd);
+                            const double pI = LabCalc::isoelectricPoint(aaStd);
+                            QStringList comp;
+                            for (const auto &[aa, n] : LabCalc::composition(aaStd))
+                              comp << QString("%1 %2 (%3 %)").arg(QChar(aa)).arg(n).arg(100.0 * n / std::max<qsizetype>(1, aaSeq.size()), 0, 'f', 1);
+                            QLabel *lblProtCalc = new QLabel(
+                                QString("<b>pI:</b> %1 &nbsp;|&nbsp; <b>Charge at pH 7:</b> %2 <span style='color:gray'>(Bjellqvist pK values, "
+                                        "as ExPASy Compute pI/Mw)</span><br><b>ε280:</b> %3 L/(mol·cm) with all Cys in cystines, %4 with "
+                                        "all Cys reduced &nbsp;|&nbsp; <b>Abs 0.1 % (1 g/l):</b> %5 / %6 "
+                                        "<span style='color:gray'>(Trp 5500, Tyr 1490, cystine 125; Pace et al. 1995)</span>")
+                                    .arg(std::isnan(pI) ? QStringLiteral("—") : QString::number(pI, 'f', 2))
+                                    .arg(LabCalc::chargeAtPh(aaStd, 7.0), 0, 'f', 2)
+                                    .arg(e.cystines, 0, 'f', 0).arg(e.reduced, 0, 'f', 0)
+                                    .arg(LabCalc::abs01(e.cystines, totalMW), 0, 'f', 3).arg(LabCalc::abs01(e.reduced, totalMW), 0, 'f', 3)
+                                + QStringLiteral("<br><b>Composition:</b> ") + comp.join(QStringLiteral(", ")));
+                            lblProtCalc->setObjectName("PropsProtein");
+                            lblProtCalc->setTextFormat(Qt::RichText);
+                            lblProtCalc->setWordWrap(true);
+                            lblProtCalc->setTextInteractionFlags(Qt::TextSelectableByMouse);
+                            pl->addWidget(lblProtCalc);
+                          }
                           
                           pl->addWidget(new QLabel(proteinOnly ? QString("<b>Protein Sequence (%1, N- to C-terminus, with coordinates):</b>").arg(proteinSource.toHtmlEscaped())
                                                     : "<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
@@ -1501,6 +1570,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                           
                           layout->addWidget(tabs);
                           dialog.exec();
+                          if (openCalculators) emit labCalculatorsRequested(seq);
 }
 
 bool ContigWidget::exportConsensusGenBank(const QString &filePath) {

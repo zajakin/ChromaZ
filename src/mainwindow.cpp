@@ -46,6 +46,7 @@
 #include "differencestab.h"
 #include "primerstab.h"
 #include "primerdesigndialog.h"
+#include "labcalcdialog.h"
 #include "primer3.h"
 #include "orfstab.h"
 #include "bookmarkstab.h"
@@ -773,6 +774,21 @@ void MainWindow::createActions() {
                                    "2 reads or with a mean quality below Q20");
   connect(actWeakRegionPrimers, &QAction::triggered, this, &MainWindow::designPrimersForWeakRegions);
   connect(contigWidget, &ContigWidget::designPrimersRequested, this, [this]() { showPrimerDesign(-1, true); });
+  // Лабораторные калькуляторы (шаг 6.17): без данных тоже работают; выделение подставляется.
+  actLabCalc = new QAction("🧮 Calculators", this);
+  actLabCalc->setToolTip("Lab calculators: nucleic acid amount and copies, ligation, assembly, absorbance, dilution and "
+                         "molarity, OD600 (the selected sequence is filled in)");
+  connect(actLabCalc, &QAction::triggered, this, [this]() {
+    int c0 = 0, c1 = 0;
+    QString seq;
+    if (contigWidget->selectedColumns(c0, c1)) {
+      const int src = contigWidget->hasUserReference() ? 0 : 1;
+      const auto [from, to] = contigWidget->templateRange(src, c0, c1);
+      seq = contigWidget->templateSequence(src).mid(from, to - from);
+    }
+    showLabCalculators(seq);
+  });
+  connect(contigWidget, &ContigWidget::labCalculatorsRequested, this, [this](const QString &seq) { showLabCalculators(seq); });
 
   // ORF (шаг 6.8): щелчок — строки стрелок ORF референса и консенсуса; меню — вкладка и мин. длина.
   actToggleOrfArrows = new QAction("➡ ORFs", this);
@@ -1028,6 +1044,7 @@ void MainWindow::createMenus() {
   analysisMenu->addAction(actBlast);
   analysisMenu->addAction(actProps);
   analysisMenu->addAction(actVirtualGel);
+  analysisMenu->addAction(actLabCalc);
   analysisMenu->addSeparator();
   analysisMenu->addAction(actDifferences);
   analysisMenu->addAction(actExportDiff);
@@ -1295,6 +1312,7 @@ void MainWindow::createToolBars() {
   analysisBar->addAction(actBlast);
   analysisBar->addAction(actProps);
   analysisBar->addAction(actVirtualGel);
+  analysisBar->addAction(actLabCalc);
   analysisBar->addSeparator();
   // Щелчок включает и выключает поиск гетероплазмии, стрелка — параметры и отчёт.
   auto *phButton = new QToolButton(this);
@@ -1800,6 +1818,14 @@ void MainWindow::showPrimerDesign(int mode, bool fromSelection) {
   primerDesign->show();
   primerDesign->raise();
   primerDesign->activateWindow();
+}
+
+void MainWindow::showLabCalculators(const QString &sequence) {
+  if (!labCalc) labCalc = new LabCalcDialog(this);
+  if (!sequence.isEmpty()) labCalc->setSequence(sequence);
+  labCalc->show();
+  labCalc->raise();
+  labCalc->activateWindow();
 }
 
 // Праймеры секвенирования для участков консенсуса с глубиной меньше 2 или средним Q меньше 20.

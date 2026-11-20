@@ -31,6 +31,7 @@
 #include "../seqsearch.h"
 #include "../seqexport.h"
 #include "../primer3.h"
+#include "../labcalc.h"
 
 namespace {
 
@@ -2274,6 +2275,104 @@ class TestChromaZ : public QObject {
     cancel = true;
     QVERIFY(!Primer3::run(tool, {Primer3::pcrTags(c, 250, 100, 0, 0, 5)}, cancel, &out, &err));
     QVERIFY(err.isEmpty());
+  }
+
+  // ---------- лабораторные калькуляторы (шаг 6.17) ----------
+  void testLabCalcNucleicAcids() {
+    using namespace LabCalc;
+    // Эталоны Biopython 1.85 (molecular_weight с массами IUPACData).
+    QVERIFY(qAbs(strandMass("TGTAAAACGACGGCCAGT", Molecule::DNA, FivePrime::Phosphate) - 5612.59) < 0.01);
+    QVERIFY(qAbs(strandMass("TGTAAAACGACGGCCAGT", Molecule::DNA, FivePrime::Hydroxyl) - 5532.61) < 0.01);
+    QVERIFY(qAbs(strandMass("AGCGU", Molecule::RNA, FivePrime::Phosphate) - 1648.98) < 0.01);
+    QVERIFY(qAbs(strandMass("AGCGU", Molecule::RNA, FivePrime::Triphosphate) - (1648.979 + 2 * kHPO3)) < 0.01);
+    QVERIFY(qAbs(strandMass("AGCGT", Molecule::RNA, FivePrime::Phosphate) - 1648.98) < 0.01);   // T в РНК — как U
+    // Двухцепочечная форма — цепь и комплемент; у палиндрома цепи одинаковы.
+    const double ss = strandMass("GAATTC", Molecule::DNA, FivePrime::Phosphate);
+    QVERIFY(qAbs(duplexMass("GAATTC", Molecule::DNA, FivePrime::Phosphate) - 2 * ss) < 1e-9);
+    QVERIFY(qAbs(duplexMass("AAAC", Molecule::DNA, FivePrime::Hydroxyl) - strandMass("AAAC", Molecule::DNA, FivePrime::Hydroxyl)
+                 - strandMass("GTTT", Molecule::DNA, FivePrime::Hydroxyl)) < 1e-9);
+    // Вырожденные основания — среднее; пробелы, цифры и гэпы не считаются; чужой символ — -1.
+    QVERIFY(qAbs(strandMass("N", Molecule::DNA, FivePrime::Phosphate) - (kDAMP + kDCMP + kDGMP + kDTMP) / 4) < 1e-9);
+    QVERIFY(qAbs(strandMass("r", Molecule::DNA, FivePrime::Phosphate) - (kDAMP + kDGMP) / 2) < 1e-9);
+    QCOMPARE(baseCount("ACGT acgt 10 -N\n"), 9);
+    QCOMPARE(baseCount("ACGX"), -1);
+    QVERIFY(strandMass("ACGX", Molecule::DNA, FivePrime::Phosphate) < 0);
+    QCOMPARE(strandMass("", Molecule::DNA, FivePrime::Hydroxyl), 0.0);
+    // По длине (с 5'-фосфатами).
+    QVERIFY(qAbs(massFromLength(1000, Form::dsDNA) - 617926.03) < 1e-6);
+    QVERIFY(qAbs(massFromLength(20, Form::ssDNA) - 6197.02) < 1e-6);
+    QVERIFY(qAbs(massFromLength(100, Form::ssRNA) - 32162.02) < 1e-6);
+    // ε260 по составу (пример ATDBio): AGCGT — 49 050.
+    QVERIFY(qAbs(extinction260("AGCGT", Molecule::DNA) - 49050.0) < 1e-6);
+    QVERIFY(qAbs(extinction260("AGCGU", Molecule::RNA) - (15.4 + 7.2 + 2 * 11.5 + 9.9) * 900.0) < 1e-6);
+    QVERIFY(qAbs(extinction260("N", Molecule::DNA) - (15.4 + 7.4 + 11.5 + 8.7) / 4 * 900.0) < 1e-6);
+    // Из ε и массы.
+    QVERIFY(qAbs(nmolPerOD(50000) - 20.0) < 1e-9);
+    QVERIFY(qAbs(ugPerOD(50000, 6000) - 120.0) < 1e-9);
+    QVERIFY(qAbs(ulFor100uM(20.0) - 200.0) < 1e-9);
+    // нг ↔ пмоль ↔ копии: 1 нг плазмиды 3000 п.н. ≈ 3,249·10⁸ копий.
+    const double mw = massFromLength(3000, Form::dsDNA);
+    QVERIFY(qAbs(pmolFromNg(1.0, mw) - 1000.0 / mw) < 1e-12);
+    QVERIFY(qAbs(copiesFromNg(1.0, mw) / 3.24871e8 - 1.0) < 1e-5);
+    QVERIFY(qAbs(ngFromCopies(copiesFromNg(2.5, mw), mw) - 2.5) < 1e-9);
+    QVERIFY(qAbs(ngFromPmol(pmolFromNg(7.0, mw), mw) - 7.0) < 1e-9);
+  }
+
+  void testLabCalcBench() {
+    using namespace LabCalc;
+    // Лигирование: 50 нг вектора 3000 п.н., вставка 1000 п.н., 3 : 1 → 50 нг.
+    QVERIFY(qAbs(ligationInsertNg(50, 3000, 1000, 3) - 50.0) < 1e-9);
+    QCOMPARE(ligationInsertNg(50, 0, 1000, 3), 0.0);
+    // Сборка: вектор 0,05 пмоль, вставки 2 : 1.
+    const std::vector<FragmentAmount> am = assembly({{"vector", 5000, 100, true}, {"insert", 1000, 50, false}}, 0.05, 2.0);
+    QCOMPARE(am.size(), size_t(2));
+    const double mwV = massFromLength(5000, Form::dsDNA), mwI = massFromLength(1000, Form::dsDNA);
+    QVERIFY(qAbs(am[0].pmolPerUl - 100.0 * 1000.0 / mwV) < 1e-12 && qAbs(am[0].pmol - 0.05) < 1e-12);
+    QVERIFY(qAbs(am[0].volumeUl - 0.05 / (100.0 * 1000.0 / mwV)) < 1e-9);
+    QVERIFY(qAbs(am[1].pmol - 0.1) < 1e-12 && qAbs(am[1].volumeUl - 0.1 / (50.0 * 1000.0 / mwI)) < 1e-9);
+    QCOMPARE(assembly({{"no concentration", 1000, 0, false}}, 0.05, 2.0)[0].volumeUl, 0.0);
+    // Поглощение: A260 0,5, дцДНК, разведение 10 → 250 мкг/мл.
+    QVERIFY(qAbs(concentrationFromA260(0.5, kFactorDsDna, 10) - 250.0) < 1e-9);
+    // C1·V1 = C2·V2: любое из четырёх.
+    double c1 = 10, v1 = -1, c2 = 1, v2 = 100;
+    QVERIFY(solveDilution(c1, v1, c2, v2) && qAbs(v1 - 10.0) < 1e-12);
+    c1 = -1; v1 = 5; c2 = 2; v2 = 50;
+    QVERIFY(solveDilution(c1, v1, c2, v2) && qAbs(c1 - 20.0) < 1e-12);
+    c1 = 20; v1 = 5; c2 = -1; v2 = 50;
+    QVERIFY(solveDilution(c1, v1, c2, v2) && qAbs(c2 - 2.0) < 1e-12);
+    c1 = 20; v1 = 5; c2 = 2; v2 = -1;
+    QVERIFY(solveDilution(c1, v1, c2, v2) && qAbs(v2 - 50.0) < 1e-12);
+    double a = -1, b = -1, c = 1, d = 1;
+    QVERIFY(!solveDilution(a, b, c, d));   // два неизвестных
+    a = -1; b = 0; c = 1; d = 1;
+    QVERIFY(!solveDilution(a, b, c, d) && a < 0);   // делить на 0 — значения не меняются
+    // Навеска: 0,5 М NaCl (58,44 г/моль) в 0,2 л → 5,844 г; OD600 0,5 → 4·10⁸ клеток/мл.
+    QVERIFY(qAbs(gramsFor(0.5, 0.2, 58.44) - 5.844) < 1e-9);
+    QVERIFY(qAbs(cellsPerMl(0.5) - 4e8) < 1e-3);
+  }
+
+  void testLabCalcProtein() {
+    using namespace LabCalc;
+    // Эталоны Biopython 1.85 (IsoelectricPoint, ProteinAnalysis).
+    const std::string p20 = "ACDEFGHIKLMNPQRSTVWY";
+    QVERIFY(qAbs(isoelectricPoint(p20) - 6.785) < 0.002);
+    QVERIFY(qAbs(chargeAtPh(p20, 7.0) + 0.125) < 0.001);
+    QVERIFY(qAbs(isoelectricPoint("KKKK") - 10.478) < 0.002);
+    QVERIFY(qAbs(chargeAtPh("KKKK", 7.0) - 3.756) < 0.001);
+    QVERIFY(qAbs(chargeAtPh("kkkk", 7.0) - 3.756) < 0.001);
+    const Extinction280 e20 = extinction280(p20);
+    QCOMPARE(e20.cystines, 6990.0);
+    QCOMPARE(e20.reduced, 6990.0);
+    const Extinction280 e4 = extinction280("CCWY");
+    QCOMPARE(e4.cystines, 7115.0);
+    QCOMPARE(e4.reduced, 6990.0);
+    QVERIFY(qAbs(abs01(6990.0, 2000.0) - 3.495) < 1e-12);
+    QVERIFY(std::isnan(isoelectricPoint("")));
+    const std::map<char, int> comp = composition("AAKk*w");
+    QCOMPARE(comp.size(), size_t(3));
+    QCOMPARE(comp.at('A'), 2);
+    QCOMPARE(comp.at('K'), 2);
+    QCOMPARE(comp.at('W'), 1);
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

@@ -121,6 +121,8 @@ add_executable(ChromaZ WIN32
     geneticcode.h
     proteinprops.cpp
     proteinprops.h
+    labcalc.cpp
+    labcalc.h
     restriction.cpp
     restriction.h
     seqcoords.h
@@ -142,6 +144,8 @@ add_executable(ChromaZ WIN32
     primerstab.h
     primerdesigndialog.cpp
     primerdesigndialog.h
+    labcalcdialog.cpp
+    labcalcdialog.h
     orfstab.cpp
     orfstab.h
     bookmarkstab.cpp
@@ -237,6 +241,8 @@ add_executable(ChromaZTests
     geneticcode.h
     proteinprops.cpp
     proteinprops.h
+    labcalc.cpp
+    labcalc.h
     restriction.cpp
     restriction.h
     seqcoords.h
