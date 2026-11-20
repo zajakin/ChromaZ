@@ -92,3 +92,42 @@ separate third-party software under their own licences, which ChromaZ only start
   GitHub release tools-primer3-<version>, together with the source archive and
   the GPL-2.0 and GPL-3.0 texts; the mingw-w64 runtime start-up code is linked
   into it, and its licence text is in the same archive.
+
+
+6. Built-in primer list
+-----------------------
+The names and sequences of the 23 built-in sequencing primers (Analysis >
+Primers) were checked against the Addgene list "Sequencing Primers"
+(https://www.addgene.org/mol-bio-reference/sequencing-primers/, page revision of
+22 October 2025). No other Addgene material is included.
+
+
+7. Sources of the calculator formulas and constants
+---------------------------------------------------
+The Lab Calculators and the Properties window use published formulas and
+constants; no third-party code or data files are included.
+
+- Nucleic acid masses: average nucleoside monophosphate masses as in Biopython
+  (Bio.Data.IUPACData) and in the Thermo Fisher table "DNA and RNA Molecular
+  Weights and Conversions".
+- Extinction coefficient at 260 nm by base composition: ATDBio, "Ultraviolet
+  absorbance of oligonucleotides".
+- 38 ug per A260 unit for single-stranded DNA: Cavaluzzi M.J., Borer P.N. (2004)
+  Revised UV extinction coefficients for nucleoside-5'-monophosphates and
+  unpaired DNA and RNA. Nucleic Acids Res. 32: e13.
+  https://doi.org/10.1093/nar/gnh015
+- Absorbance factors 50 / 40 / 33 ug/ml (dsDNA / RNA / ssDNA): as in the NanoDrop
+  software (Thermo Fisher).
+- Extinction coefficient of proteins at 280 nm (as in ExPASy ProtParam):
+  Pace C.N., Vajdos F., Fee L., Grimsley G., Gray T. (1995) How to measure and
+  predict the molar absorption coefficient of a protein. Protein Sci. 4:
+  2411-2423. https://doi.org/10.1002/pro.5560041120
+- pK values for the charge and the isoelectric point (as in ExPASy Compute
+  pI/Mw): Bjellqvist B. et al. (1993) Electrophoresis 14: 1023-1031,
+  https://doi.org/10.1002/elps.11501401163; Bjellqvist B. et al. (1994)
+  Electrophoresis 15: 529-539, https://doi.org/10.1002/elps.1150150171
+- Nearest-neighbour melting temperature: SantaLucia J. (1998) A unified view of
+  polymer, dumbbell, and oligonucleotide DNA nearest-neighbor thermodynamics.
+  Proc. Natl. Acad. Sci. USA 95: 1460-1465. https://doi.org/10.1073/pnas.95.4.1460
+- OD600: about 8 x 10^8 E. coli cells per ml at OD600 = 1, a common approximation
+  that depends on the instrument and the strain.
