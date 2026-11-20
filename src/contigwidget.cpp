@@ -32,6 +32,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QMessageBox>
+#include <QInputDialog>
 #include <QPrintDialog>
 #include <QPrinter>
 #include <QVBoxLayout>
@@ -696,6 +697,7 @@ WidgetState ContigWidget::captureState() const {
   state.minimap2Preset = minimap2Preset;
   state.minIdentityThreshold = minIdentityThreshold;
   state.consensusOverrides = consensusOverrides;
+  state.bookmarks = bookmarks;
   state.bytes = estimateStateBytes(state);
   return state;
 }
@@ -721,6 +723,10 @@ void ContigWidget::restoreFromState(WidgetState state) {
   if (Minimap2::isValidPreset(state.minimap2Preset)) minimap2Preset = state.minimap2Preset;
   minIdentityThreshold = state.minIdentityThreshold;
   consensusOverrides = std::move(state.consensusOverrides);
+  const bool bookmarksDiffer = state.bookmarks.size() != bookmarks.size() || !state.bookmarks.empty();
+  bookmarks = std::move(state.bookmarks);
+  currentBookmark = -1;
+  if (bookmarksDiffer) emit bookmarksChanged();
   dragSourceTrackIdx = -2;      // перетаскивание трека прерывается: индексы треков изменились
   isSelecting = false;
   searchMatches.clear();        // найденные позиции относятся к прежнему состоянию
@@ -2108,6 +2114,19 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   root["scaleY"] = scaleY;
   root["trackHeight"] = trackHeight;
   root["leftMarginWidth"] = leftMarginWidth;
+  if (!bookmarks.empty()) {   // необязательное поле: закладки
+    QJsonArray bm;
+    for (const Bookmark &b : bookmarks) {
+      QJsonObject o;
+      o["refPos"] = b.refPos;
+      o["refEnd"] = b.refEnd;
+      o["col"] = b.col;
+      o["length"] = b.length;
+      o["note"] = b.note;
+      bm.append(o);
+    }
+    root["bookmarks"] = bm;
+  }
   if (!consensusOverrides.empty()) {   // необязательное поле: ручные правки консенсуса
     QJsonObject ov;
     for (const auto &[col, ch] : consensusOverrides) ov[QString::number(col)] = QString(ch);
@@ -2368,6 +2387,26 @@ bool ContigWidget::loadProject(const QString &filePath) {
     }
   }
 
+  // Необязательное поле: закладки (не больше 10 000; неверные записи — ошибка проекта).
+  std::vector<Bookmark> newBookmarks;
+  if (root.contains("bookmarks")) {
+    const QJsonValue bv = root.value("bookmarks");
+    if (!bv.isArray() || bv.toArray().size() > 10000) return false;
+    for (const QJsonValue &v : bv.toArray()) {
+      if (!v.isObject()) return false;
+      const QJsonObject o = v.toObject();
+      Bookmark b;
+      b.refPos = o.value("refPos").toInt(-1);
+      b.refEnd = o.value("refEnd").toInt(-1);
+      b.col = o.value("col").toInt(-1);
+      b.length = o.value("length").toInt(1);
+      b.note = o.value("note").toString().left(10000);
+      if (b.col < 0 || b.col >= MaxAlignmentLength || b.length < 1 || b.length > MaxAlignmentLength ||
+          (b.refPos >= 0 && b.refEnd < b.refPos)) return false;
+      newBookmarks.push_back(std::move(b));
+    }
+  }
+
   std::vector<AlignedTrack> newTracks;
   newTracks.reserve(static_cast<size_t>(tracksArray.size()));
   
@@ -2484,6 +2523,9 @@ bool ContigWidget::loadProject(const QString &filePath) {
   tracks = std::move(newTracks);
   for (auto &tr : tracks) tr.uid = nextTrackUid++;
   consensusOverrides = std::move(newOverrides);
+  bookmarks = std::move(newBookmarks);
+  currentBookmark = -1;
+  emit bookmarksChanged();
   
   snpColumns.clear();
   currentSnpIdx = -1;
@@ -2605,6 +2647,7 @@ void ContigWidget::calculateConsensusAndSNPs() {
   computeHeteroplasmy();
   refreshPrimerSites();
   refreshOrfs();
+  resolveBookmarks();
   emit consensusUpdated();
 }
 
@@ -2937,6 +2980,7 @@ void ContigWidget::clearAll() {
   }
   referenceCircular = false;
   consensusOverrides.clear();
+  if (!bookmarks.empty()) { bookmarks.clear(); currentBookmark = -1; emit bookmarksChanged(); }
   tracks.clear();
   isAutoReference = false;
   snpColumns.clear();
@@ -3693,6 +3737,30 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     painter.setPen(Qt::lightGray); painter.drawLine(0, currentY + trackHeight - 5, width(), currentY + trackHeight - 5); currentY += trackHeight;
   }
   
+  // Закладки: пунктирная вертикаль через треки и флажок над линейкой референса (коричневые).
+  if (!bookmarks.empty()) {
+    const QColor brown(0x79, 0x55, 0x48);
+    const HeaderRow *refRow = headerRowFor(SEL_REF);
+    for (const Bookmark &b : bookmarks) {
+      if (b.col + b.length < c0 || b.col >= c1) continue;
+      const double x = leftMarginWidth + b.col * scaleX, xEnd = leftMarginWidth + (b.col + b.length) * scaleX;
+      painter.setPen(QPen(brown, 1, Qt::DashLine));
+      painter.drawLine(QPointF(x + scaleX / 2.0, headerHeight), QPointF(x + scaleX / 2.0, height()));
+      if (refRow) {
+        const double top = refRow->y + 1;
+        painter.fillRect(QRectF(x, top, std::max(2.0, xEnd - x), 2.0), brown);   // длина закладки
+        QPainterPath flag;
+        flag.moveTo(x, top);
+        flag.lineTo(x + 8, top + 3.5);
+        flag.lineTo(x, top + 7);
+        flag.closeSubpath();
+        painter.fillPath(flag, brown);
+        painter.setPen(QPen(brown, 1));
+        painter.drawLine(QPointF(x, top), QPointF(x, top + 10));
+      }
+    }
+  }
+
   // Вертикальная направляющая линия (crosshair) при наведении курсора
   if (hoverCol >= 0 && hoverCol < maxCols) {
     int hx = leftMarginWidth + hoverCol * scaleX;
@@ -4611,4 +4679,126 @@ bool ContigWidget::goToPosition(const QString &text, QString *error) {
   centerOnColumn(col);
   update();
   return true;
+}
+
+// ---------- закладки (шаг 6.10) ----------
+
+void ContigWidget::resolveBookmarks() {
+  if (bookmarks.empty() || !hasUserReference()) return;
+  const SeqCoords &rc = refCoords();
+  bool changed = false;
+  for (Bookmark &b : bookmarks) {
+    if (b.refPos < 0) continue;
+    const int c0 = rc.colOf(std::min(b.refPos, rc.length())), c1 = rc.colOf(std::min(b.refEnd, rc.length()));
+    if (c0 < 0 || c1 < c0) continue;
+    if (c0 != b.col || c1 - c0 + 1 != b.length) { b.col = c0; b.length = c1 - c0 + 1; changed = true; }
+  }
+  if (changed) {
+    std::stable_sort(bookmarks.begin(), bookmarks.end(), [](const Bookmark &a, const Bookmark &b) { return a.col < b.col; });
+    emit bookmarksChanged();
+  }
+}
+
+int ContigWidget::bookmarkAt(int column) const {
+  for (size_t i = 0; i < bookmarks.size(); ++i)
+    if (column >= bookmarks[i].col && column < bookmarks[i].col + bookmarks[i].length) return static_cast<int>(i);
+  return -1;
+}
+
+QString ContigWidget::bookmarkPosition(const Bookmark &b) const {
+  if (b.refPos >= 0) return b.refEnd > b.refPos ? QString("Ref %1..%2").arg(b.refPos).arg(b.refEnd) : QString("Ref %1").arg(b.refPos);
+  return b.length > 1 ? QString("col %1..%2").arg(b.col + 1).arg(b.col + b.length) : QString("col %1").arg(b.col + 1);
+}
+
+bool ContigWidget::addBookmark(int c0, int c1, const QString &note) {
+  if (c1 < c0) std::swap(c0, c1);
+  if (c0 < 0) return false;
+  Bookmark b;
+  b.col = c0;
+  b.length = c1 - c0 + 1;
+  b.note = note;
+  if (hasUserReference()) {   // привязка к позициям референса: первая и последняя его основание в диапазоне
+    const SeqCoords &rc = refCoords();
+    const int from = rc.posAt(c0 - 1) + 1, to = rc.posAt(c1);
+    if (to >= from && from >= 1) { b.refPos = from; b.refEnd = to; }
+  }
+  pushUndoState();
+  auto it = std::upper_bound(bookmarks.begin(), bookmarks.end(), b, [](const Bookmark &x, const Bookmark &y) { return x.col < y.col; });
+  currentBookmark = static_cast<int>(it - bookmarks.begin());
+  bookmarks.insert(it, b);
+  update();
+  emit bookmarksChanged();
+  emit statusMessage(QString("Bookmark added: %1").arg(bookmarkPosition(b)));
+  return true;
+}
+
+void ContigWidget::removeBookmark(int index) {
+  if (index < 0 || index >= static_cast<int>(bookmarks.size())) return;
+  pushUndoState();
+  const QString pos = bookmarkPosition(bookmarks[static_cast<size_t>(index)]);
+  bookmarks.erase(bookmarks.begin() + index);
+  currentBookmark = -1;
+  update();
+  emit bookmarksChanged();
+  emit statusMessage(QString("Bookmark removed: %1").arg(pos));
+}
+
+void ContigWidget::setBookmarkNote(int index, const QString &note) {
+  if (index < 0 || index >= static_cast<int>(bookmarks.size()) || bookmarks[static_cast<size_t>(index)].note == note) return;
+  pushUndoState();
+  bookmarks[static_cast<size_t>(index)].note = note;
+  emit bookmarksChanged();
+}
+
+void ContigWidget::toggleBookmark() {
+  int c0 = -1, c1 = -1;
+  if (selTrack != SEL_NONE && selStartCol >= 0 && selEndCol >= 0) { c0 = std::min(selStartCol, selEndCol); c1 = std::max(selStartCol, selEndCol); }
+  else if (hoverCol >= 0) c0 = c1 = hoverCol;
+  if (c0 < 0) { emit statusMessage(QStringLiteral("Select a range (or point at a column) to set a bookmark")); return; }
+  const int existing = bookmarkAt(c0);
+  if (existing >= 0) removeBookmark(existing);
+  else addBookmark(c0, c1);
+}
+
+void ContigWidget::editBookmarkNote() {
+  int index = -1;
+  if (selStartCol >= 0) index = bookmarkAt(std::min(selStartCol, std::max(0, selEndCol)));
+  if (index < 0) index = currentBookmark;
+  if (index < 0 || index >= static_cast<int>(bookmarks.size())) { emit statusMessage(QStringLiteral("No bookmark here")); return; }
+  bool ok = false;
+  const QString note = QInputDialog::getText(this, "Bookmark Note", bookmarkPosition(bookmarks[static_cast<size_t>(index)]) + ":",
+                                             QLineEdit::Normal, bookmarks[static_cast<size_t>(index)].note, &ok);
+  if (ok) setBookmarkNote(index, note);
+}
+
+void ContigWidget::gotoBookmark(int index) {
+  if (index < 0 || index >= static_cast<int>(bookmarks.size())) return;
+  const Bookmark &b = bookmarks[static_cast<size_t>(index)];
+  currentBookmark = index;
+  selTrack = hasUserReference() ? SEL_REF : SEL_CONSENSUS;
+  selStartCol = b.col;
+  selEndCol = b.col + b.length - 1;
+  isSelecting = false;
+  centerOnColumn(b.col);
+  update();
+  emit statusMessage(QString("Bookmark %1 of %2: %3%4").arg(index + 1).arg(bookmarks.size()).arg(bookmarkPosition(b))
+                         .arg(b.note.isEmpty() ? QString() : " — " + b.note));
+}
+
+void ContigWidget::nextBookmark() {
+  if (bookmarks.empty()) { emit statusMessage(QStringLiteral("No bookmarks")); return; }
+  const int from = selStartCol >= 0 ? selStartCol : -1;
+  int next = 0;
+  for (int i = 0; i < static_cast<int>(bookmarks.size()); ++i) if (bookmarks[static_cast<size_t>(i)].col > from) { next = i; break; }
+  if (from >= bookmarks.back().col) next = 0;   // после последней — снова первая
+  gotoBookmark(next);
+}
+
+void ContigWidget::prevBookmark() {
+  if (bookmarks.empty()) { emit statusMessage(QStringLiteral("No bookmarks")); return; }
+  const int from = selStartCol >= 0 ? selStartCol : std::numeric_limits<int>::max();
+  int prev = static_cast<int>(bookmarks.size()) - 1;
+  for (int i = static_cast<int>(bookmarks.size()) - 1; i >= 0; --i) if (bookmarks[static_cast<size_t>(i)].col < from) { prev = i; break; }
+  if (from <= bookmarks.front().col) prev = static_cast<int>(bookmarks.size()) - 1;
+  gotoBookmark(prev);
 }

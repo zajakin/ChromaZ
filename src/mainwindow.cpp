@@ -45,6 +45,7 @@
 #include "differencestab.h"
 #include "primerstab.h"
 #include "orfstab.h"
+#include "bookmarkstab.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -566,6 +567,23 @@ void MainWindow::createActions() {
   actGoTo->setToolTip("Go to a position of the reference (or of the consensus), a column (c1234) or a feature (Ctrl+G)");
   connect(actGoTo, &QAction::triggered, this, &MainWindow::showGoToDialog);
 
+  // Закладки (шаг 6.10).
+  actToggleBookmark = new QAction("🔖 Bookmark", this);
+  actToggleBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_B));
+  actToggleBookmark->setToolTip("Set or remove a bookmark on the selection or on the column under the cursor (Ctrl+B)");
+  connect(actToggleBookmark, &QAction::triggered, contigWidget, &ContigWidget::toggleBookmark);
+  actBookmarkNote = new QAction("📝 Edit Bookmark Note...", this);
+  actBookmarkNote->setShortcut(QKeySequence(Qt::Key_F2));
+  connect(actBookmarkNote, &QAction::triggered, contigWidget, &ContigWidget::editBookmarkNote);
+  actNextBookmark = new QAction("Next Bookmark", this);
+  actNextBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right));
+  connect(actNextBookmark, &QAction::triggered, contigWidget, &ContigWidget::nextBookmark);
+  actPrevBookmark = new QAction("Previous Bookmark", this);
+  actPrevBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left));
+  connect(actPrevBookmark, &QAction::triggered, contigWidget, &ContigWidget::prevBookmark);
+  actBookmarksTab = new QAction("🔖 Bookmarks Tab", this);
+  connect(actBookmarksTab, &QAction::triggered, this, &MainWindow::showBookmarksTab);
+
   actFindNext = new QAction("Find ▶", this);
   actFindNext->setToolTip("Find next occurrence");
   connect(actFindNext, &QAction::triggered, this, [this]() {
@@ -869,6 +887,12 @@ void MainWindow::createMenus() {
   for (QAction *a : searchMismatchGroup->actions()) searchMenu->addAction(a);
   searchMenu->addAction(actSearchProtein);
   editMenu->addAction(actGoTo);
+  editMenu->addSeparator();
+  editMenu->addAction(actToggleBookmark);
+  editMenu->addAction(actBookmarkNote);
+  editMenu->addAction(actPrevBookmark);
+  editMenu->addAction(actNextBookmark);
+  editMenu->addAction(actBookmarksTab);
   editMenu->addSeparator();
   editMenu->addAction(actTrimQuality);
   editMenu->addAction(actTrimSettings);
@@ -1226,6 +1250,18 @@ void MainWindow::createToolBars() {
   orfMenu->addAction(actOrfMinLength);
   orfButton->setMenu(orfMenu);
   resultsBar->addWidget(orfButton);
+  auto *bookmarkButton = new QToolButton(this);
+  bookmarkButton->setDefaultAction(actToggleBookmark);
+  bookmarkButton->setPopupMode(QToolButton::MenuButtonPopup);
+  bookmarkButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  bookmarkButton->setAutoRaise(true);
+  auto *bookmarkMenu = new QMenu(bookmarkButton);
+  bookmarkMenu->addAction(actPrevBookmark);
+  bookmarkMenu->addAction(actNextBookmark);
+  bookmarkMenu->addAction(actBookmarkNote);
+  bookmarkMenu->addAction(actBookmarksTab);
+  bookmarkButton->setMenu(bookmarkMenu);
+  resultsBar->addWidget(bookmarkButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
 
@@ -1739,6 +1775,13 @@ void MainWindow::showGoToDialog() {
   dlg.exec();
 }
 
+void MainWindow::showBookmarksTab() {
+  if (!analysisDock || !bookmarksTab) return;
+  analysisDock->show();
+  analysisDock->raise();
+  analysisTabs->setCurrentWidget(bookmarksTab);
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -1799,6 +1842,10 @@ void MainWindow::createAnalysisDock() {
   analysisTabs->addTab(orfsTab, "➡ ORFs");
   connect(contigWidget, &ContigWidget::orfsChanged, orfsTab, &OrfsTab::markStale);
   connect(orfsTab, &OrfsTab::settingsChanged, this, &MainWindow::writeSettings);
+  bookmarksTab = new BookmarksTab(contigWidget, analysisTabs);
+  bookmarksTab->setObjectName("BookmarksTab");
+  analysisTabs->addTab(bookmarksTab, "🔖 Bookmarks");
+  connect(contigWidget, &ContigWidget::bookmarksChanged, bookmarksTab, &BookmarksTab::markStale);
   connect(diffTab, &DifferencesTab::rangeActivated, contigWidget, &ContigWidget::showConsensusRange);
   // Отличия пересчитываются после изменения консенсуса, референса, аннотаций или кода (с задержкой:
   // правки идут сериями); таблица заполняется, только когда вкладка видна.

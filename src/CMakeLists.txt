@@ -137,6 +137,8 @@ add_executable(ChromaZ WIN32
     primerstab.h
     orfstab.cpp
     orfstab.h
+    bookmarkstab.cpp
+    bookmarkstab.h
     gelmath.h
     projectio.h
     samalign.cpp

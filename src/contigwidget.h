@@ -105,6 +105,16 @@ struct SearchMatch {
   int length;
 };
 
+// Закладка с заметкой (шаг 6.10). С пользовательским референсом закладка привязана к его позициям и
+// после перевыравнивания переводится в колонки; с автоматическим контигом — к колонке (может сместиться).
+struct Bookmark {
+  int refPos = -1;   // первая позиция референса без гэпов (с 1); -1 — закладка в колонке
+  int refEnd = -1;   // последняя позиция референса (с 1)
+  int col = 0;       // первая колонка
+  int length = 1;    // колонок, не меньше 1
+  QString note;
+};
+
 struct WidgetState {
   QString referenceSeq;
   QString consensusSeq;
@@ -122,6 +132,7 @@ struct WidgetState {
   QString minimap2Preset;
   double minIdentityThreshold = 45.0;
   std::map<int, QChar> consensusOverrides;
+  std::vector<Bookmark> bookmarks;
   qint64 bytes = 0;             // оценка занимаемой памяти (для лимита стека отмены)
 };
 
@@ -228,6 +239,14 @@ public:
   // консенсусе; «c1234» — колонка; иначе — имя признака референса. false — не найдено (error — почему).
   bool goToPosition(const QString &text, QString *error = nullptr);
   QStringList featureNames() const;
+  // Закладки (шаг 6.10); порядок — по колонке.
+  const std::vector<Bookmark> &getBookmarks() const { return bookmarks; }
+  bool addBookmark(int c0, int c1, const QString &note = QString());   // шаг отмены
+  void removeBookmark(int index);
+  void setBookmarkNote(int index, const QString &note);
+  void gotoBookmark(int index);
+  int bookmarkAt(int column) const;   // закладка, в которую попадает колонка; -1 — нет
+  QString bookmarkPosition(const Bookmark &b) const;   // «Ref 123..130» или «col 456»
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -293,6 +312,7 @@ signals:
   void orfsChanged();                                 // список ORF пересчитан (последовательность, код, настройки)
   void showOrfArrowsChanged(int source, bool visible);
   void searchProgress(int current, int total);        // после поиска: номер найденного (с 1) и всего
+  void bookmarksChanged();
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
@@ -304,6 +324,10 @@ public slots:
   void setShowOrfB(bool enable);
   void setShowFeatures(bool visible);
   void setShowPrimerSites(bool visible);
+  void toggleBookmark();       // на выделении или на колонке под курсором (Ctrl+B)
+  void editBookmarkNote();     // заметка закладки на выделении или текущей (F2)
+  void nextBookmark();
+  void prevBookmark();
   // false — алгоритм недоступен: Bowtie 2 / minimap2 без пользовательского референса или без программы.
   bool setAlignmentAlgorithm(int algoIdx);
   // Вернуться к автоматическому референсу (один шаг отмены) и перевыровнять риды.
@@ -533,6 +557,9 @@ private:
 
   std::vector<SearchMatch> searchMatches;
   SeqSearch::Options searchOpts;
+  std::vector<Bookmark> bookmarks;
+  int currentBookmark = -1;
+  void resolveBookmarks();     // закладки на позициях референса — в колонки текущего выравнивания
   int currentMatchIdx = -1;
   QString lastSearchQuery;
   

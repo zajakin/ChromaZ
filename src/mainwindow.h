@@ -78,6 +78,7 @@ private slots:
   void syncOrfArrowActions();
   void applySearchOptions();     // меню параметров поиска → ContigWidget и подсказка поля поиска
   void showGoToDialog();
+  void showBookmarksTab();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -194,6 +195,12 @@ private:
   QAction *actSearchProtein = nullptr;
   QActionGroup *searchMismatchGroup = nullptr;
   QAction *actGoTo = nullptr;
+  class BookmarksTab *bookmarksTab = nullptr;   // вкладка «Bookmarks» (шаг 6.10)
+  QAction *actToggleBookmark = nullptr;
+  QAction *actBookmarkNote = nullptr;
+  QAction *actNextBookmark = nullptr;
+  QAction *actPrevBookmark = nullptr;
+  QAction *actBookmarksTab = nullptr;
   QAction *actNextSnp = nullptr;
   QAction *actPrevSnp = nullptr;
   // Точечная гетероплазмия
