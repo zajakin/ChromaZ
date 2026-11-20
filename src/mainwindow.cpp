@@ -53,8 +53,8 @@
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
-// (панели в одну строку) иначе перекрыло бы новую раскладку из 4 строк.
-static const int kWindowStateVersion = 4;
+// иначе перекрыло бы новую раскладку (5 — шесть строк панелей, шаг 6.18).
+static const int kWindowStateVersion = 5;
 
 namespace {
 // Алгоритмы выравнивания: код (он же индекс в меню и в списке на панели), имя в меню, имя в списке.
@@ -1143,6 +1143,11 @@ void MainWindow::createToolBars() {
   exportButton->setMenu(menuExport);
   fileBar->addWidget(exportButton);
 
+  // Раскладка (шаг 6.18): при окне 1280×800 все кнопки видны, ничего не уходит в скрытое продолжение
+  // панели. Строки: 1) файлы; 2) выравнивание; 3) вид; 4) правка и навигация + голос; 5) анализ;
+  // 6) результаты и аннотации (своей строкой — правило 6.0).
+  addToolBarBreak(Qt::TopToolBarArea);
+
   // 2. Панель выравнивания и параметров сборки
   QToolBar *alignBar = addToolBar("Alignment & Assembly");
   alignBar->setObjectName("AlignToolBar");
@@ -1380,11 +1385,11 @@ void MainWindow::createToolBars() {
   bookmarkButton->setMenu(bookmarkMenu);
   resultsBar->addWidget(bookmarkButton);
 
-  addToolBarBreak(Qt::TopToolBarArea);
-
-  // 7. Панель голосовой диктовки
+  // 7. Панель голосовой диктовки — в строке правки и навигации (после неё), анализ — своей строкой.
   QToolBar *speechBar = addToolBar("Text-to-Speech Controls");
   speechBar->setObjectName("SpeechToolBar");
+  insertToolBar(analysisBar, speechBar);
+  insertToolBarBreak(analysisBar);
   speechBar->addAction(actReadAloud);
   speechBar->addAction(actStopRead);
   
