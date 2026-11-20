@@ -71,6 +71,7 @@
 #include "virtualgel.h"
 #include "geneticcode.h"
 #include "proteinprops.h"
+#include "trimming.h"
 #include <map>
 #include <cmath>
 #include <limits>
@@ -844,6 +845,7 @@ int ContigWidget::addTracks(const std::vector<SequenceRecord> &records, bool rea
 
   abortAlignment();
   pushUndoState();              // один шаг отмены на всю загрузку
+  const size_t firstNew = tracks.size();
   for (const SequenceRecord *r : fresh) {
     AlignedTrack track;
     track.filePath = r->name;
@@ -860,6 +862,10 @@ int ContigWidget::addTracks(const std::vector<SequenceRecord> &records, bool rea
     if (track.originalData.qualityScores.empty() && track.originalData.basePositions.empty())
       track.originalData.sequence.remove('-');
     tracks.push_back(std::move(track));
+  }
+  if (trimSettings.onLoad) {   // «Trim reads when loading»: только новые риды, в том же шаге отмены
+    const TrimReport rep = trimTracks(trimSettings, firstNew);
+    emit trimReport(trimReportText(rep, trimSettings));
   }
   fitToWindowHeight();
   updateLayoutGeometry();
@@ -1839,31 +1845,54 @@ void ContigWidget::applyTrimToTrack(AlignedTrack &tr, int trimLeftCount, int tri
   } else { ploc.clear(); }
 }
 
-void ContigWidget::trimLowQualityEnds(int minPhred) {
+// Обрезка треков с номера first (без шага отмены и перевыравнивания).
+ContigWidget::TrimReport ContigWidget::trimTracks(const Trimming::Settings &st, size_t first) {
+  TrimReport rep;
+  for (size_t t = first; t < tracks.size(); ++t) {
+    AlignedTrack &tr = tracks[t];
+    const auto &q = tr.originalData.qualityScores;
+    const int n = tr.originalData.sequence.length();
+    if (n == 0 || q.empty()) continue;   // без качества не обрезаем
+    ++rep.withQuality;
+    const Trimming::Kept kept = Trimming::keptRange(q, n, st);
+    if (kept.begin <= 0 && kept.end >= n) continue;
+    if (st.minLength > 0 && kept.length() < st.minLength) { rep.tooShort << tr.fileName; continue; }
+    applyTrimToTrack(tr, kept.begin, n - kept.end);
+    clearTrackAlignment(tr);
+    ++rep.trimmed;
+  }
+  return rep;
+}
+
+QString ContigWidget::trimReportText(const TrimReport &rep, const Trimming::Settings &st) {
+  QString how = st.mode == Trimming::Settings::Mott ? QString("Mott, error limit %1").arg(st.errorLimit)
+                                                     : QString("Phred < %1").arg(st.minPhred);
+  QString msg = QString("Quality trimming (%1): %2 of %3 reads trimmed").arg(how).arg(rep.trimmed).arg(rep.withQuality);
+  if (!rep.tooShort.isEmpty())
+    msg += QString("; kept whole (would be shorter than %1 bases): %2").arg(st.minLength).arg(rep.tooShort.join(", "));
+  return msg;
+}
+
+void ContigWidget::trimReadsWith(const Trimming::Settings &st) {
   abortAlignment();
   pushUndoState();
-  for (auto &tr : tracks) {
-    auto &q = tr.originalData.qualityScores;
-    int n = tr.originalData.sequence.length();
-    if (n == 0 || q.empty()) continue;
-
-    int start = 0;
-    while (start < n && start < (int)q.size() && q[start] < minPhred) start++;
-
-    int end = n - 1;
-    while (end >= start && end < (int)q.size() && q[end] < minPhred) end--;
-
-    int trimLeft = start;
-    int trimRight = n - 1 - end;
-    if (trimLeft > 0 || trimRight > 0) {
-      applyTrimToTrack(tr, trimLeft, trimRight);
-      clearTrackAlignment(tr);
-    }
-  }
+  const TrimReport rep = trimTracks(st, 0);
   calculateConsensusAndSNPs();
   updateLayoutGeometry();
   update();
+  emit trimReport(trimReportText(rep, st));
   suppressUndo = true; runAlignment(); suppressUndo = false;
+}
+
+void ContigWidget::trimReads() { trimReadsWith(trimSettings); }
+
+// Прежний вызов (--trim-quality): правило порога без ограничения длины.
+void ContigWidget::trimLowQualityEnds(int minPhred) {
+  Trimming::Settings st;
+  st.mode = Trimming::Settings::Threshold;
+  st.minPhred = minPhred;
+  st.minLength = 0;
+  trimReadsWith(st);
 }
 
 // Строка выравнивания относится к прежним данным рида. Очищаем её сразу: если пользователь отменит

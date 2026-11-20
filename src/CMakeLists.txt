@@ -117,6 +117,10 @@ add_executable(ChromaZ WIN32
     readselect.h
     tmcalc.cpp
     tmcalc.h
+    trimming.cpp
+    trimming.h
+    trimsettingsdialog.cpp
+    trimsettingsdialog.h
     gelmath.h
     projectio.h
     samalign.cpp
@@ -206,6 +210,8 @@ add_executable(ChromaZTests
     samalign.h
     tmcalc.cpp
     tmcalc.h
+    trimming.cpp
+    trimming.h
     gelmath.h
     projectio.h
 )

@@ -66,7 +66,9 @@ private slots:
   void syncPresetUi(const QString &preset);
   void updatePresetUi();
   void updateAlgorithmAvailability();
-  void syncConsensusUi(int mode);   // режим консенсуса → пункты меню и кнопка на панели
+  void syncConsensusUi(int mode);
+  void showTrimSettings();
+  void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
   
@@ -97,6 +99,7 @@ private:
   int maxReadsPerFile = 2000;   // ReadSelection::kDefaultMaxReadsPerFile; настройка и --max-reads
   QString minimap2VersionPath;  // для какой программы запомнена версия
   QString minimap2Version;
+  QString pendingTrimMessage;   // итог обрезки до окончания следующего перевыравнивания
   
   bool loadingSettings = false; // true во время readSettings(): игнорируем writeSettings()
   bool settingsLocked = false;  // параметры командной строки не переписывают сохранённые настройки
@@ -175,6 +178,7 @@ private:
   // Тримминг и анализ
   QAction *actTrimQuality = nullptr;
   QAction *actTrimVectors = nullptr;
+  QAction *actTrimSettings = nullptr;
   QAction *actBlast = nullptr;
   QAction *actProps = nullptr;
   

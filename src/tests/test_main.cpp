@@ -21,6 +21,7 @@
 #include "../proteinprops.h"
 #include "../restriction.h"
 #include "../seqcoords.h"
+#include "../trimming.h"
 
 namespace {
 
@@ -1408,6 +1409,66 @@ class TestChromaZ : public QObject {
     QCOMPARE(rq, std::vector<int>({40, 5}));
     ConsensusResult r = buildConsensus({"GT", "CA"}, {rq, {20, 20}}, 2, false, ConsensusMode::QualityWeighted);
     QCOMPARE(r.consensus, QString("GA"));                // G40 > C20; T5 < A20
+  }
+
+  // ---------- обрезка по качеству (шаг 6.4) ----------
+  static std::vector<int> qRuns(std::initializer_list<std::pair<int, int>> runs) {
+    std::vector<int> q;
+    for (const auto &[value, count] : runs) q.insert(q.end(), static_cast<size_t>(count), value);
+    return q;
+  }
+
+  void testMottTrim() {
+    using Trimming::mottTrim;
+    // «Плохо — хорошо — плохо» → середина.
+    std::vector<int> q = qRuns({{5, 10}, {40, 20}, {5, 10}});
+    Trimming::Kept k = mottTrim(q, 40, 0.05);
+    QCOMPARE(k.begin, 10); QCOMPARE(k.end, 30);
+    // Всё хорошее → всё; всё плохое → пусто.
+    k = mottTrim(qRuns({{40, 30}}), 30, 0.05);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 30);
+    QCOMPARE(mottTrim(qRuns({{2, 20}}), 20, 0.05).length(), 0);
+    QCOMPARE(mottTrim({}, 0, 0.05).length(), 0);
+    // Предел ошибки: Q15 (ошибка 0,032) сохраняется при пределе 0,05 и отрезается при 0,01.
+    q = qRuns({{15, 10}, {40, 20}, {15, 10}});
+    k = mottTrim(q, 40, 0.05);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 40);
+    k = mottTrim(q, 40, 0.01);
+    QCOMPARE(k.begin, 10); QCOMPARE(k.end, 30);
+    // Одиночное плохое основание внутри хорошего отрезка не разрывает его.
+    q = qRuns({{40, 20}, {8, 1}, {40, 20}});
+    k = mottTrim(q, 41, 0.05);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 41);
+    // Равные суммы: более длинный отрезок (s = 0 у Q10 при пределе 0,1), затем левый.
+    q = qRuns({{10, 3}, {40, 5}, {10, 3}});
+    k = mottTrim(q, 11, 0.1);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 11);
+    q = qRuns({{40, 5}, {2, 10}, {40, 5}});
+    k = mottTrim(q, 20, 0.05);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 5);
+    // Основания без качества — как Q0.
+    k = mottTrim(qRuns({{40, 10}}), 15, 0.05);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 10);
+  }
+
+  void testThresholdTrim() {
+    using Trimming::thresholdTrim;
+    Trimming::Kept k = thresholdTrim({10, 10, 30, 30, 10}, 5, 20);
+    QCOMPARE(k.begin, 2); QCOMPARE(k.end, 4);
+    k = thresholdTrim({10, 30}, 4, 20);              // справа — только основания с качеством
+    QCOMPARE(k.begin, 1); QCOMPARE(k.end, 4);
+    QCOMPARE(thresholdTrim({5, 5, 5}, 3, 20).length(), 0);
+    k = thresholdTrim({30, 30}, 2, 20);
+    QCOMPARE(k.begin, 0); QCOMPARE(k.end, 2);
+    Trimming::Settings s;
+    QCOMPARE(s.mode, Trimming::Settings::Mott);   // по умолчанию — Мотт, 0,05; порог 20; 50 оснований
+    QCOMPARE(s.errorLimit, 0.05);
+    QCOMPARE(s.minPhred, 20);
+    QCOMPARE(s.minLength, 50);
+    QVERIFY(!s.onLoad);
+    s.mode = Trimming::Settings::Threshold;
+    k = Trimming::keptRange({10, 10, 30, 30, 10}, 5, s);
+    QCOMPARE(k.begin, 2); QCOMPARE(k.end, 4);
   }
 
   void testCliConsensusMode() {

@@ -23,6 +23,7 @@
 #include "heteroplasmy.h"
 #include "restriction.h"
 #include "seqcoords.h"
+#include "trimming.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -161,6 +162,9 @@ public:
   // Сводка последнего выполненного задания выравнивания для строки состояния (может быть пустой).
   QString lastAlignmentInfo() const { return lastJobInfo; }
   int getThreadCount() const { return threadCount; }
+  // Настройки обрезки по качеству (кнопка «✂ Trim Low Quality» и обрезка при загрузке).
+  const Trimming::Settings &getTrimSettings() const { return trimSettings; }
+  void setTrimSettings(const Trimming::Settings &s) { trimSettings = s; }
   void centerOnColumn(int col);
   bool exportPdfReport(const QString &path, int basesPerLine = 60);
   
@@ -225,6 +229,7 @@ signals:
   void heteroplasmyChanged();   // результаты поиска гетероплазмии пересчитаны
   void userReferenceChanged(bool hasReference);
   void minimap2PresetChanged(const QString &preset);
+  void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
   void undo();
@@ -245,6 +250,8 @@ public slots:
   void setMinIdentityThreshold(double val);
   
   void trimLowQualityEnds(int minPhred = 20);
+  void trimReads();                                   // по сохранённым настройкам, без диалога
+  void trimReadsWith(const Trimming::Settings &s);    // один шаг отмены, затем перевыравнивание
   void trimVectors();
   void toggleRestrictionSites(bool enable);
   void showEnzymeSelectionDialog();
@@ -353,6 +360,14 @@ private:
   WidgetState captureState() const;
   void restoreFromState(WidgetState state);
   void applyTrimToTrack(AlignedTrack &tr, int trimLeftCount, int trimRightCount);
+  struct TrimReport {
+    int withQuality = 0;    // треков с данными о качестве
+    int trimmed = 0;
+    QStringList tooShort;   // не обрезаны: стали бы короче minLength
+  };
+  TrimReport trimTracks(const Trimming::Settings &s, size_t firstTrack);
+  static QString trimReportText(const TrimReport &rep, const Trimming::Settings &s);
+  Trimming::Settings trimSettings;
   static void clearTrackAlignment(AlignedTrack &tr);
   int findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches);
   void loadRestrictionEnzymes();

@@ -43,6 +43,7 @@ void setupParser(QCommandLineParser &p) {
         "of the candidate's secondary peak (SR, default 0.4; 100 = off).", "ratio"},
     {"ph-min-quality", "Heteroplasmy: skip reads whose mean Phred quality in the region is lower (AQ, default 40).", "phred"},
     {"ph-region", "Heteroplasmy: analyse only these reference positions (1-based, e.g. 16024-16569).", "start-end"},
+    {"trim-mott", "Trim low-quality read ends after alignment with the modified Mott algorithm at this error limit (0.001-0.5, e.g. 0.05).", "limit"},
     {"trim-quality", "Trim low-quality read ends below this Phred score after alignment.", "phred"},
     {"trim-vectors", "Trim cloning-vector / primer sequences from read ends after alignment."},
     {"export-fasta", "Write the consensus as FASTA.", "file"},

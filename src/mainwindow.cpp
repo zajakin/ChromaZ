@@ -26,6 +26,7 @@
 #include <cmath>
 #include <cstdio>
 #include <iterator>
+#include <utility>
 #include <QStandardItemModel>
 #include <QAbstractItemView>
 #include "minimapwidget.h"
@@ -37,6 +38,7 @@
 #include "readselect.h"
 #include <QDialogButtonBox>
 #include "apppaths.h"
+#include "trimsettingsdialog.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -144,7 +146,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::alignmentFinished, this, [this](bool applied) {
     progressLabel->hide(); progressBar->hide(); btnCancelAlign->hide();
     const QString info = contigWidget->lastAlignmentInfo();
-    if (!applied) statusBar()->showMessage("Alignment cancelled", 4000);
+    // Итог обрезки по качеству (перед этим перевыравниванием) не затирается сообщением о выравнивании.
+    const QString trim = std::exchange(pendingTrimMessage, QString());
+    if (!applied) statusBar()->showMessage(trim.isEmpty() ? QString("Alignment cancelled") : trim + " · alignment cancelled", trim.isEmpty() ? 4000 : 15000);
+    else if (!trim.isEmpty()) statusBar()->showMessage(trim + " · alignment complete", 15000);
     else statusBar()->showMessage(info.isEmpty() ? QString("Alignment complete") : "Alignment complete: " + info, 6000);
     updateWindowTitle();
     QTimer::singleShot(0, this, [this]() { runNextCliStep(); });
@@ -154,6 +159,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     reportError("Alignment", message);   // в пакетном режиме — stderr и код возврата 1
   });
   connect(contigWidget, &ContigWidget::modifiedChanged, this, [this](bool) { updateWindowTitle(); });
+  connect(contigWidget, &ContigWidget::trimReport, this, [this](const QString &message) {
+    if (batchMode) { std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData()); return; }
+    statusBar()->showMessage(message, 15000);
+    pendingTrimMessage = message;   // показать и после перевыравнивания, которое начнётся следом
+  });
   // Очередь: диалоги (несохранённый проект, ошибки) не должны открываться внутри обработчика
   // перетаскивания — на Windows это блокирует Проводник до закрытия диалога.
   connect(contigWidget, &ContigWidget::filesDropped, this, &MainWindow::openDroppedFiles, Qt::QueuedConnection);
@@ -215,6 +225,12 @@ void MainWindow::writeSettings() {
   settings.setValue("restrictionSites", contigWidget->isRestrictionSitesVisible());
   settings.setValue("iupacConsensus", contigWidget->isIupacConsensusEnabled());
   settings.setValue("consensusMode", contigWidget->getConsensusMode() == ConsensusMode::Majority ? "majority" : "quality");
+  const Trimming::Settings &trim = contigWidget->getTrimSettings();
+  settings.setValue("trimMode", trim.mode == Trimming::Settings::Mott ? "mott" : "threshold");
+  settings.setValue("trimErrorLimit", trim.errorLimit);
+  settings.setValue("trimMinPhred", trim.minPhred);
+  settings.setValue("trimMinLength", trim.minLength);
+  settings.setValue("trimOnLoad", trim.onLoad);
   settings.setValue("refineIterations", contigWidget->getRefineIterations());
   settings.setValue("alignThreads", contigWidget->getThreadCount());
   settings.setValue("heteroplasmy", contigWidget->isHeteroplasmyEnabled());
@@ -330,6 +346,16 @@ void MainWindow::readSettings() {
     bool v = settings.value("iupacConsensus", false).toBool();
     contigWidget->setConsensusIupac(v);
     if (actToggleIupac) actToggleIupac->setChecked(v);
+  }
+  {
+    Trimming::Settings trim = contigWidget->getTrimSettings();
+    if (settings.contains("trimMode")) trim.mode = settings.value("trimMode").toString() == "threshold" ? Trimming::Settings::Threshold : Trimming::Settings::Mott;
+    trim.errorLimit = std::clamp(settings.value("trimErrorLimit", trim.errorLimit).toDouble(), 0.001, 0.5);
+    trim.minPhred = std::clamp(settings.value("trimMinPhred", trim.minPhred).toInt(), 1, 60);
+    trim.minLength = std::clamp(settings.value("trimMinLength", trim.minLength).toInt(), 0, 100000);
+    trim.onLoad = settings.value("trimOnLoad", trim.onLoad).toBool();
+    contigWidget->setTrimSettings(trim);
+    updateTrimTooltip();
   }
   if (settings.contains("consensusMode")) {
     const int m = Cli::parseConsensusMode(settings.value("consensusMode").toString());
@@ -477,13 +503,13 @@ void MainWindow::createActions() {
   actPrevPh = new QAction("◀ PH", this);
   connect(actPrevPh, &QAction::triggered, contigWidget, &ContigWidget::jumpPrevPH);
 
-  actTrimQuality = new QAction("✂ Trim Low Quality...", this);
-  actTrimQuality->setToolTip("Trim read ends based on Phred Quality score");
-  connect(actTrimQuality, &QAction::triggered, this, [this]() {
-    bool ok;
-    int q = QInputDialog::getInt(this, "Quality Trimming", "Minimum Phred Quality score:", 20, 5, 50, 1, &ok);
-    if (ok) contigWidget->trimLowQualityEnds(q);
-  });
+  // Обрезка по качеству одним щелчком (шаг 6.4): настройки — в «Trim Settings…» (стрелка у кнопки).
+  actTrimQuality = new QAction("✂ Trim Low Quality", this);
+  connect(actTrimQuality, &QAction::triggered, contigWidget, &ContigWidget::trimReads);
+  actTrimSettings = new QAction("⚙ Trim Settings...", this);
+  actTrimSettings->setToolTip("How «Trim Low Quality» trims read ends; trimming of reads when loading");
+  connect(actTrimSettings, &QAction::triggered, this, &MainWindow::showTrimSettings);
+  updateTrimTooltip();
   
   actTrimVectors = new QAction("✂ Trim Vectors", this);
   actTrimVectors->setToolTip("Trim vector backbones and adapters (UniVec)");
@@ -671,6 +697,7 @@ void MainWindow::createMenus() {
   editMenu->addAction(actFindNext);
   editMenu->addSeparator();
   editMenu->addAction(actTrimQuality);
+  editMenu->addAction(actTrimSettings);
   editMenu->addAction(actTrimVectors);
   
   QMenu *viewMenu = menuBar()->addMenu("&View");
@@ -932,7 +959,16 @@ void MainWindow::createToolBars() {
   analysisBar->setObjectName("AnalysisToolBar");
   analysisBar->addAction(actSelectEnzymes);
   analysisBar->addAction(actTrimVectors);
-  analysisBar->addAction(actTrimQuality);
+  // Щелчок — обрезка с сохранёнными настройками, стрелка — «Trim Settings…».
+  auto *trimButton = new QToolButton(this);
+  trimButton->setDefaultAction(actTrimQuality);
+  trimButton->setPopupMode(QToolButton::MenuButtonPopup);
+  trimButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  trimButton->setAutoRaise(true);
+  auto *trimMenu = new QMenu(trimButton);
+  trimMenu->addAction(actTrimSettings);
+  trimButton->setMenu(trimMenu);
+  analysisBar->addWidget(trimButton);
   analysisBar->addSeparator();
   analysisBar->addAction(actBlast);
   analysisBar->addAction(actProps);
@@ -1330,6 +1366,25 @@ void MainWindow::maybeRestoreAutosave() {
   }
 }
 
+void MainWindow::updateTrimTooltip() {
+  if (!actTrimQuality) return;
+  const Trimming::Settings &s = contigWidget->getTrimSettings();
+  QString how = s.mode == Trimming::Settings::Mott ? QString("Mott, error limit %1").arg(s.errorLimit)
+                                                    : QString("bases below Phred %1").arg(s.minPhred);
+  QString tip = QString("Trim the low-quality ends of all reads now (%1").arg(how);
+  if (s.minLength > 0) tip += QString("; reads that would become shorter than %1 bases stay whole").arg(s.minLength);
+  tip += ").\nThe arrow opens Trim Settings.";
+  actTrimQuality->setToolTip(tip);
+}
+
+void MainWindow::showTrimSettings() {
+  TrimSettingsDialog dlg(contigWidget->getTrimSettings(), this);
+  if (dlg.exec() != QDialog::Accepted) return;
+  contigWidget->setTrimSettings(dlg.settings());
+  updateTrimTooltip();
+  writeSettings();
+}
+
 void MainWindow::syncConsensusUi(int mode) {
   const bool majority = mode == static_cast<int>(ConsensusMode::Majority);
   if (actConsensusMajority) (majority ? actConsensusMajority : actConsensusQuality)->setChecked(true);
@@ -1518,6 +1573,16 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
   }
   if (!seqFiles.isEmpty()) cliSteps.push_back([this, seqFiles]() { loadFiles(seqFiles); });
 
+  if (p.isSet("trim-mott")) {
+    bool ok = false; const double limit = p.value("trim-mott").toDouble(&ok);
+    if (!ok || limit < 0.001 || limit > 0.5) reportError("Command line", "Invalid --trim-mott value (an error limit from 0.001 to 0.5)");
+    else cliSteps.push_back([this, limit]() {
+      Trimming::Settings st = contigWidget->getTrimSettings();
+      st.mode = Trimming::Settings::Mott;
+      st.errorLimit = limit;
+      contigWidget->trimReadsWith(st);
+    });
+  }
   if (p.isSet("trim-quality")) {
     bool ok = false; int q = p.value("trim-quality").toInt(&ok);
     if (!ok || q < 1 || q > 60) reportError("Command line", "Invalid --trim-quality value");
