@@ -20,6 +20,8 @@
 #include "ab1parser.h"
 #include "alignmentengine.h"
 #include "heteroplasmy.h"
+#include "restriction.h"
+#include "seqcoords.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -103,13 +105,6 @@ struct WidgetState {
   double minIdentityThreshold = 45.0;
   std::map<int, QChar> consensusOverrides;
   qint64 bytes = 0;             // оценка занимаемой памяти (для лимита стека отмены)
-};
-
-struct RestEnzyme {
-  QString name;
-  QString motif;
-  int cutIdx;
-  bool enabled = true;
 };
 
 struct PrintExportOptions {
@@ -344,8 +339,10 @@ private:
   int getNumInContig() const;
   int getTrackY(int trackIdx) const;
   int calculateHeaderHeight() const;
-  QChar translateCodon(const QString& codon, int tableIndex) const;
-  QString getOrfLine(int frame, const QString &targetSeq) const;
+  // «Колонка ↔ позиция без гэпов» для референса и консенсуса; пересчёт при изменении строки.
+  const SeqCoords &refCoords() const;
+  const SeqCoords &consCoords() const;
+  mutable SeqCoords refCoordsCache, consCoordsCache;
   void pushUndoState();
   WidgetState captureState() const;
   void restoreFromState(WidgetState state);
@@ -353,11 +350,9 @@ private:
   static void clearTrackAlignment(AlignedTrack &tr);
   int findFuzzyMatch(const QString& text, const QString& pattern, int maxMismatches);
   void loadRestrictionEnzymes();
-  bool matchIupac(QChar seqChar, QChar motifChar) const;
   QString getSelectedSequence() const;   // без гэпов; для строки ORF — белок от N- к C-концу
   bool isOrfSelection() const;
   bool isReverseOrfSelection() const;
-  std::vector<int> cutPositions(const RestEnzyme &enz, const QString &ungappedSeq) const;
   void computeColumnStats();
   void markModified();
   bool handleKey(QKeyEvent *event);

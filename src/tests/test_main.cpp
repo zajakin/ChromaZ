@@ -16,6 +16,10 @@
 #include "../projectio.h"
 #include "../readselect.h"
 #include "../samalign.h"
+#include "../geneticcode.h"
+#include "../proteinprops.h"
+#include "../restriction.h"
+#include "../seqcoords.h"
 
 namespace {
 
@@ -1177,6 +1181,147 @@ class TestChromaZ : public QObject {
       QVERIFY2(!Cli::parseRegion(bad, s, e), bad);
       QCOMPARE(s, -7);                       // при ошибке значения не меняются
     }
+  }
+
+  // ---------- общие модули этапа 5 (шаг 6.2) ----------
+  void testGeneticCodeCodons() {
+    using GeneticCode::translateCodon;
+    QCOMPARE(translateCodon("ATG", 0), QChar('M'));
+    QCOMPARE(translateCodon("atg", 0), QChar('M'));        // регистр не важен
+    QCOMPARE(translateCodon("TTT", 0), QChar('F'));
+    QCOMPARE(translateCodon("GGG", 0), QChar('G'));
+    for (const char *stop : {"TAA", "TAG", "TGA"}) QCOMPARE(translateCodon(stop, 0), QChar('*'));
+    // Митохондриальная таблица позвоночных: TGA — Trp, AGA/AGG — стоп, ATA — Met.
+    QCOMPARE(translateCodon("TGA", 1), QChar('W'));
+    QCOMPARE(translateCodon("AGA", 1), QChar('*'));
+    QCOMPARE(translateCodon("AGG", 1), QChar('*'));
+    QCOMPARE(translateCodon("ATA", 1), QChar('M'));
+    QCOMPARE(translateCodon("AGA", 0), QChar('R'));
+    QCOMPARE(translateCodon("ATA", 0), QChar('I'));
+    // Бактериальная таблица переводит так же, как стандартная.
+    const QString bases = "TCAG";
+    int same = 0, mitoDiff = 0;
+    for (QChar a : bases) for (QChar b : bases) for (QChar c : bases) {
+      const QString codon = QString(a) + b + c;
+      if (translateCodon(codon, 2) == translateCodon(codon, 0)) ++same;
+      if (translateCodon(codon, 1) != translateCodon(codon, 0)) ++mitoDiff;
+    }
+    QCOMPARE(same, 64);
+    QCOMPARE(mitoDiff, 4);
+    for (const char *bad : {"ANG", "A-G", "A G", "AT", "ATGA", "RTG", ""}) QCOMPARE(translateCodon(bad, 0), QChar(' '));
+    QCOMPARE(translateCodon("ATG", 7), QChar('M'));        // неизвестная таблица — стандартная
+  }
+
+  void testGeneticCodeTranslate() {
+    QCOMPARE(GeneticCode::translate("ATGAAATAG", 0, 0), QString("MK*"));
+    QCOMPARE(GeneticCode::translate("ATGAAATAGC", 1, 0), QString("*NS"));   // рамка +2: TGA AAT AGC
+    QCOMPARE(GeneticCode::translate("ATGNNNAA", 0, 0), QString("MX"));      // N — X, неполный кодон отброшен
+    QCOMPARE(GeneticCode::translate("AT", 0, 0), QString());
+    // Строка рамок: буква — в колонке среднего основания кодона, гэпы пропускаются.
+    QCOMPARE(GeneticCode::alignedFrameLine("AT-GAAA", 0, 0), QString(" M   K "));
+    QCOMPARE(GeneticCode::alignedFrameLine("CAT", 3, 0), QString(" M "));    // рамка −1: обратный комплемент ATG
+    QCOMPARE(GeneticCode::alignedFrameLine("ATG", 1, 0), QString("   "));    // рамка +2: кодона нет
+    QCOMPARE(GeneticCode::alignedFrameLine("", 0, 0), QString());
+    // Стартовые кодоны.
+    QCOMPARE(GeneticCode::startCodons(0), QStringList({"ATG"}));
+    QCOMPARE(GeneticCode::startCodons(1), QStringList({"ATG"}));
+    QCOMPARE(GeneticCode::startCodons(2).size(), 7);
+    QVERIFY(GeneticCode::isStartCodon("gtg", 2));
+    QVERIFY(!GeneticCode::isStartCodon("GTG", 0));
+    QVERIFY(GeneticCode::isStartCodon("ATG", 1));
+  }
+
+  void testProteinProps() {
+    QCOMPARE(ProteinProps::residueMass('A'), 71.08);       // M17
+    QCOMPARE(ProteinProps::residueMass('w'), 186.21);
+    QCOMPARE(ProteinProps::residueMass('X'), 0.0);
+    QCOMPARE(ProteinProps::molecularWeight(QString()), 0.0);
+    QVERIFY(qAbs(ProteinProps::molecularWeight("G") - (57.05 + 18.015)) < 1e-9);
+    QVERIFY(qAbs(ProteinProps::molecularWeight("GA") - (57.05 + 71.08 + 18.015)) < 1e-9);
+    QCOMPARE(ProteinProps::kyteDoolittle('I'), 4.5);
+    QCOMPARE(ProteinProps::kyteDoolittle('r'), -4.5);
+    QCOMPARE(ProteinProps::kyteDoolittle('*'), 0.0);
+  }
+
+  void testRestrictionParse() {
+    RestEnzyme e;
+    QVERIFY(Restriction::parseRebaseLine("EcoRI    G^AATTC", e));
+    QCOMPARE(e.name, QString("EcoRI"));
+    QCOMPARE(e.motif, QString("GAATTC"));
+    QCOMPARE(e.cutIdx, 1);
+    QVERIFY(e.enabled);
+    QVERIFY(Restriction::parseRebaseLine("  BsaI GGTCTC(1/5) ", e));   // тип IIS: разрез через 1 после сайта
+    QCOMPARE(e.motif, QString("GGTCTC"));
+    QCOMPARE(e.cutIdx, 7);
+    QVERIFY(Restriction::parseRebaseLine("Two Words gatc", e));       // имя из нескольких слов, без знака разреза
+    QCOMPARE(e.name, QString("Two Words"));
+    QCOMPARE(e.motif, QString("GATC"));
+    QCOMPARE(e.cutIdx, 2);                                             // середина сайта
+    QVERIFY(Restriction::parseRebaseLine("HinfI G^ANTC", e));
+    QCOMPARE(e.motif, QString("GANTC"));
+    e.name = "unchanged";
+    for (const char *bad : {"", "# comment G^AATTC", "REBASE version 507", "Copyright (c) Dr. Richard Roberts",
+                            "Short GA", "Bad GAXTC", "OnlyName", "..", "=-=-="}) {
+      QVERIFY2(!Restriction::parseRebaseLine(bad, e), bad);
+    }
+    QCOMPARE(e.name, QString("unchanged"));                           // при отказе запись не меняется
+  }
+
+  void testRestrictionSites() {
+    QVERIFY(Restriction::matchIupac('a', 'R'));
+    QVERIFY(!Restriction::matchIupac('C', 'R'));
+    QVERIFY(Restriction::matchIupac('T', 'N'));
+    QVERIFY(Restriction::matchIupac('g', 'g'));
+    QVERIFY(Restriction::matchIupac('-', 'N'));                       // N подходит под любой символ (как прежде)
+    RestEnzyme ecoRI{"EcoRI", "GAATTC", 1, true};
+    const QString seq = "GAATTCAAGAATTCTT";
+    QCOMPARE(Restriction::siteStarts(ecoRI, seq), std::vector<int>({0, 8}));
+    QCOMPARE(Restriction::cutPositions(ecoRI, seq), std::vector<int>({1, 9}));
+    RestEnzyme atStart{"Edge", "GAATTC", 0, true};                    // разрез на краю — не разрез
+    QCOMPARE(Restriction::cutPositions(atStart, seq), std::vector<int>({8}));
+    QVERIFY(Restriction::siteStarts(ecoRI, "GAAT").empty());
+    // Записи с одним именем объединяются, повторы позиций убираются, нережущие ферменты пропускаются.
+    std::vector<RestEnzyme> list = {
+        {"Zeta", "AAGCTT", 1, false}, {"Dual", "GGATCC", 1, false}, {"Dual", "AAGCTT", 1, true},
+        {"Dual", "GGATCC", 1, false}, {"None", "CCCGGG", 3, true}};
+    const QString s2 = "AAGCTTGGGGATCCAA";
+    const auto byName = Restriction::cutsByName(list, s2);
+    QCOMPARE(byName.size(), size_t(2));
+    QCOMPARE(byName[0].name, QString("Dual"));
+    QCOMPARE(byName[0].motif, QString("GGATCC"));                     // мотив первой записи
+    QCOMPARE(byName[0].cuts, std::vector<int>({1, 9}));
+    QVERIFY(byName[0].enabled);                                       // хотя бы одна запись включена
+    QCOMPARE(byName[1].name, QString("Zeta"));
+    QVERIFY(!byName[1].enabled);
+  }
+
+  void testSeqCoords() {
+    SeqCoords sc;
+    QVERIFY(!sc.isFor(""));
+    sc.build("A-C G");                       // ' ' (удалённое основание) — тоже гэп
+    QVERIFY(sc.isFor("A-C G"));
+    QVERIFY(!sc.isFor("A-CGG"));
+    QCOMPARE(sc.ungapped, QString("ACG"));
+    QCOMPARE(sc.length(), 3);
+    QCOMPARE(sc.posAtCol, std::vector<int>({1, 1, 2, 2, 3}));
+    QCOMPARE(sc.posAt(-1), 0);
+    QCOMPARE(sc.posAt(1), 1);                // гэп — позиция основания левее
+    QCOMPARE(sc.posAt(99), 3);               // правее строки — последняя позиция
+    QCOMPARE(sc.colOf(1), 0);
+    QCOMPARE(sc.colOf(3), 4);
+    QCOMPARE(sc.colOf(0), -1);
+    QCOMPARE(sc.colOf(4), -1);
+    QCOMPARE(sc.ungappedRange(1, 3), std::make_pair(1, 2));   // колонки 1–3: только C
+    QCOMPARE(sc.ungappedRange(3, 1), std::make_pair(1, 2));
+    QCOMPARE(sc.ungappedRange(1, 1), std::make_pair(1, 1));   // только гэп — пусто
+    SeqCoords lead;
+    lead.build("--AC");
+    QCOMPARE(lead.posAt(0), 0);              // левее первого основания
+    QCOMPARE(lead.posAt(2), 1);
+    SeqCoords empty;
+    empty.build("");
+    QCOMPARE(empty.posAt(0), 0);
+    QCOMPARE(empty.colOf(1), -1);
   }
 };
 

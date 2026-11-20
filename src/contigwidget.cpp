@@ -69,6 +69,8 @@
 #include "uifont.h"
 #include "tmcalc.h"
 #include "virtualgel.h"
+#include "geneticcode.h"
+#include "proteinprops.h"
 #include <map>
 #include <cmath>
 #include <limits>
@@ -87,31 +89,7 @@ const QColor kPhMain(0, 188, 212);
 const QColor kPhHeaderFill(128, 222, 234, 200);
 const QColor kPhTrackFill(0, 188, 212, 70);
 const QColor kPhActive(0, 188, 212, 45);
-  
-  double getAAMolecularWeight(QChar aa) {
-    switch (aa.toUpper().toLatin1()) {
-    case 'A': return 71.08; case 'R': return 156.19; case 'N': return 114.10;
-    case 'D': return 115.09; case 'C': return 103.14; case 'E': return 129.12;
-    case 'Q': return 128.13; case 'G': return 57.05;  case 'H': return 137.14;
-    case 'I': return 113.16; case 'L': return 113.16; case 'K': return 128.17;
-    case 'M': return 131.19; case 'F': return 147.18; case 'P': return 97.12;
-    case 'S': return 87.08;  case 'T': return 101.11; case 'W': return 186.21;
-    case 'Y': return 163.18; case 'V': return 99.13;  default: return 0.0;
-    }
-  }
-  
-  double getKyteDoolittle(QChar aa) {
-    switch (aa.toUpper().toLatin1()) {
-    case 'A': return 1.8;  case 'R': return -4.5; case 'N': return -3.5;
-    case 'D': return -3.5; case 'C': return 2.5;  case 'Q': return -3.5;
-    case 'E': return -3.5; case 'G': return -0.4; case 'H': return -3.2;
-    case 'I': return 4.5;  case 'L': return 3.8;  case 'K': return -3.9;
-    case 'M': return 1.9;  case 'F': return 2.8;  case 'P': return -1.6;
-    case 'S': return -0.8; case 'T': return -0.7; case 'W': return -0.9;
-    case 'Y': return -1.3; case 'V': return 4.2;  default: return 0.0;
-    }
-  }
-  
+
   QString formatSequenceWithCoordinates(const QString &seq, int lineLength = 60, int blockSize = 10) {
     QString out;
     int n = seq.length();
@@ -378,7 +356,7 @@ const QString &ContigWidget::cachedOrfLine(int which, int frame) {
   if (pc.orfTable[which] != translationTable || pc.orfSrc[which] != src) {
     pc.orfSrc[which] = src;
     pc.orfTable[which] = translationTable;
-    for (int f = 0; f < 6; ++f) pc.orfLines[which][f] = getOrfLine(f, src);
+    for (int f = 0; f < 6; ++f) pc.orfLines[which][f] = GeneticCode::alignedFrameLine(src, f, translationTable);
   }
   return pc.orfLines[which][frame];
 }
@@ -399,19 +377,11 @@ const std::map<int, QStringList> &ContigWidget::cachedCutsByColumn() {
   }
   for (const auto& enz : restrictionEnzymes) {
     if (!enz.enabled) continue;
-    int mLen = enz.motif.length();
-    if (ungapped.length() < mLen) continue;
-    for (int pos = 0; pos <= ungapped.length() - mLen; ++pos) {
-      bool match = true;
-      for (int j = 0; j < mLen; ++j) {
-        if (!matchIupac(ungapped[pos + j], enz.motif[j])) { match = false; break; }
-      }
-      if (match) {
-        int cutPoint = pos + enz.cutIdx;
-        if (cutPoint >= 0 && cutPoint < (int)colMap.size()) {
-          QStringList &names = pc.cutsByCol[colMap[cutPoint]];
-          if (!names.contains(enz.name)) names.append(enz.name);
-        }
+    for (int pos : Restriction::siteStarts(enz, ungapped)) {
+      int cutPoint = pos + enz.cutIdx;
+      if (cutPoint >= 0 && cutPoint < (int)colMap.size()) {
+        QStringList &names = pc.cutsByCol[colMap[cutPoint]];
+        if (!names.contains(enz.name)) names.append(enz.name);
       }
     }
   }
@@ -469,63 +439,15 @@ void ContigWidget::loadRestrictionEnzymes() {
   if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) return;
   
   QTextStream in(&file);
-  static const QRegularExpression iisRegex(R"(^([A-Za-z]+)\((-?\d+)/(-?\d+)\)$)");
-  static const QRegularExpression validIupacRegex(R"(^[ACGTURYMKWSBDHVN]+$)", QRegularExpression::CaseInsensitiveOption);
-  
   std::unique_ptr<QSettings> settingsHolder = AppPaths::settings();   // portable-режим — INI в Data/
   QSettings &settings = *settingsHolder;
   QStringList disabledList = settings.value("disabledEnzymes").toStringList();
-  
+
   while (!in.atEnd()) {
-    QString line = in.readLine().trimmed();
-    if (line.isEmpty()) continue;
-    
-    if (line.startsWith('#') || line.startsWith("..") || line.startsWith("=-=") ||
-        line.startsWith("REBASE", Qt::CaseInsensitive) ||
-        line.contains("Copyright", Qt::CaseInsensitive) ||
-        line.contains("Rich Roberts", Qt::CaseInsensitive) ||
-        line.contains("http://", Qt::CaseInsensitive)) {
-      continue;
-    }
-    
-    QStringList parts = line.split(QRegularExpression(R"(\s+)"), Qt::SkipEmptyParts);
-    if (parts.size() < 2) continue;
-    
-    QString rawSite = parts.last();
-    parts.removeLast();
-    QString name = parts.join(" ");
-    
-    QString cleanMotif = rawSite;
-    cleanMotif.remove(QRegularExpression(R"([^A-Za-z])"));
-    
-    if (cleanMotif.length() < 3) continue;
-    if (!validIupacRegex.match(cleanMotif).hasMatch()) continue;
-    
     RestEnzyme enz;
-    enz.name = name;
-    enz.enabled = !disabledList.contains(name);
-    
-    auto match = iisRegex.match(rawSite);
-    if (match.hasMatch()) {
-      enz.motif = match.captured(1).toUpper();
-      int offset = match.captured(2).toInt();
-      enz.cutIdx = enz.motif.length() + offset;
-    } else {
-      int cut = rawSite.indexOf('^');
-      if (cut == -1) cut = rawSite.indexOf('\'');
-      if (cut == -1) cut = rawSite.indexOf('_');
-      
-      if (cut != -1) {
-        enz.cutIdx = cut;
-      } else {
-        enz.cutIdx = cleanMotif.length() / 2;
-      }
-      enz.motif = cleanMotif.toUpper();
-    }
-    
-    if (!enz.motif.isEmpty()) {
-      restrictionEnzymes.push_back(enz);
-    }
+    if (!Restriction::parseRebaseLine(in.readLine(), enz)) continue;
+    enz.enabled = !disabledList.contains(enz.name);
+    restrictionEnzymes.push_back(enz);
   }
 }
 
@@ -638,23 +560,6 @@ void ContigWidget::showEnzymeSelectionDialog() {
   }
 }
 
-bool ContigWidget::matchIupac(QChar seqChar, QChar motifChar) const {
-  seqChar = seqChar.toUpper();
-  motifChar = motifChar.toUpper();
-  if (motifChar == seqChar || motifChar == 'N') return true;
-  if (motifChar == 'R') return (seqChar == 'A' || seqChar == 'G');
-  if (motifChar == 'Y') return (seqChar == 'C' || seqChar == 'T');
-  if (motifChar == 'S') return (seqChar == 'G' || seqChar == 'C');
-  if (motifChar == 'W') return (seqChar == 'A' || seqChar == 'T');
-  if (motifChar == 'K') return (seqChar == 'G' || seqChar == 'T');
-  if (motifChar == 'M') return (seqChar == 'A' || seqChar == 'C');
-  if (motifChar == 'B') return (seqChar == 'C' || seqChar == 'G' || seqChar == 'T');
-  if (motifChar == 'D') return (seqChar == 'A' || seqChar == 'G' || seqChar == 'T');
-  if (motifChar == 'H') return (seqChar == 'A' || seqChar == 'C' || seqChar == 'T');
-  if (motifChar == 'V') return (seqChar == 'A' || seqChar == 'C' || seqChar == 'G');
-  return false;
-}
-
 QString ContigWidget::getSelectedSequence() const {
   if (selTrack == SEL_NONE || selStartCol < 0 || selEndCol < 0) return {};
 
@@ -668,10 +573,10 @@ QString ContigWidget::getSelectedSequence() const {
     seq = consensusSeq.mid(minC, len);
   } else if (selTrack <= SEL_ORF1 && selTrack >= SEL_ORF_REV3) {
     const int frame = SEL_ORF1 - selTrack;
-    seq = getOrfLine(frame, referenceSeq).mid(minC, len);
+    seq = GeneticCode::alignedFrameLine(referenceSeq, frame, translationTable).mid(minC, len);
   } else if (selTrack <= SEL_ORF_B1 && selTrack >= SEL_ORF_BREV3) {
     const int frame = SEL_ORF_B1 - selTrack;
-    seq = getOrfLine(frame, consensusSeq).mid(minC, len);
+    seq = GeneticCode::alignedFrameLine(consensusSeq, frame, translationTable).mid(minC, len);
   } else if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size())) {
     const auto &track = tracks[selTrack];
     const QString &full = track.alignment.alignedRead.isEmpty()
@@ -805,62 +710,17 @@ void ContigWidget::redo() {
   restoreFromState(std::move(next));
 }
 
-QChar ContigWidget::translateCodon(const QString& codon, int tableIndex) const {
-  if (codon.length() != 3 || codon.contains('-') || codon.contains('N') || codon.contains(' ')) return ' ';
-  QString c = codon.toUpper();
-  if (c=="TTT" || c=="TTC") return 'F';
-  if (c=="TTA" || c=="TTG" || c=="CTT" || c=="CTC" || c=="CTA" || c=="CTG") return 'L';
-  if (c=="ATT" || c=="ATC") return 'I';
-  if (c=="ATA") return (tableIndex == 1) ? 'M' : 'I';
-  if (c=="ATG") return 'M';
-  if (c=="GTT" || c=="GTC" || c=="GTA" || c=="GTG") return 'V';
-  if (c=="TCT" || c=="TCC" || c=="TCA" || c=="TCG" || c=="AGT" || c=="AGC") return 'S';
-  if (c=="CCT" || c=="CCC" || c=="CCA" || c=="CCG") return 'P';
-  if (c=="ACT" || c=="ACC" || c=="ACA" || c=="ACG") return 'T';
-  if (c=="GCT" || c=="GCC" || c=="GCA" || c=="GCG") return 'A';
-  if (c=="TAT" || c=="TAC") return 'Y';
-  if (c=="TAA" || c=="TAG") return '*';
-  if (c=="CAT" || c=="CAC") return 'H';
-  if (c=="CAA" || c=="CAG") return 'Q';
-  if (c=="AAT" || c=="AAC") return 'N';
-  if (c=="AAA" || c=="AAG") return 'K';
-  if (c=="GAT" || c=="GAC") return 'D';
-  if (c=="GAA" || c=="GAG") return 'E';
-  if (c=="TGT" || c=="TGC") return 'C';
-  if (c=="TGA") return (tableIndex == 1) ? 'W' : '*';
-  if (c=="TGG") return 'W';
-  if (c=="CGT" || c=="CGC" || c=="CGA" || c=="CGG") return 'R';
-  if (c=="AGA" || c=="AGG") return (tableIndex == 1) ? '*' : 'R';
-  if (c=="GGT" || c=="GGC" || c=="GGA" || c=="GGG") return 'G';
-  return ' ';
-}
-
-QString ContigWidget::getOrfLine(int frame, const QString &targetSeq) const {
-  bool isReverse = (frame >= 3);
-  int shift = frame % 3;
-  QString workingSeq = isReverse ? Ab1Parser::reverseComplement(targetSeq) : targetSeq;
-  QString result(targetSeq.length(), ' ');
-  std::vector<int> seqMap;
-  QString ungapped = "";
-  for (int col = 0; col < workingSeq.length(); ++col) {
-    if (workingSeq[col] != '-' && workingSeq[col] != ' ') {
-      ungapped += workingSeq[col];
-      seqMap.push_back(col);
-    }
-  }
-  for (int i = shift; i + 2 < ungapped.length(); i += 3) {
-    QString codon = ungapped.mid(i, 3);
-    QChar aa = translateCodon(codon, translationTable);
-    if (aa != ' ') {
-      int centerCol = seqMap[i + 1];
-      if (isReverse) centerCol = targetSeq.length() - 1 - centerCol;
-      if (centerCol >= 0 && centerCol < result.length()) result[centerCol] = aa;
-    }
-  }
-  return result;
-}
-
 int ContigWidget::calculateHeaderHeight() const { return headerHeight; }
+
+const SeqCoords &ContigWidget::refCoords() const {
+  if (!refCoordsCache.isFor(referenceSeq)) refCoordsCache.build(referenceSeq);
+  return refCoordsCache;
+}
+
+const SeqCoords &ContigWidget::consCoords() const {
+  if (!consCoordsCache.isFor(consensusSeq)) consCoordsCache.build(consensusSeq);
+  return consCoordsCache;
+}
 
 // Порядок строк (следующие шаги вставят свои): референс → буквы ORF A → консенсус → буквы ORF B.
 void ContigWidget::rebuildHeaderLayout() {
@@ -1341,13 +1201,12 @@ void ContigWidget::showSequenceProperties() {
                 aaSeq.remove('*');
               } else {
                 for (int i = 0; i + 2 < seq.length(); i += 3) {
-                  QChar aa = translateCodon(seq.mid(i, 3), translationTable);
+                  QChar aa = GeneticCode::translateCodon(seq.mid(i, 3), translationTable);
                   if (aa != ' ' && aa != '*') aaSeq += aa;
                 }
               }
-              
-              double totalMW = aaSeq.isEmpty() ? 0.0 : 18.015;
-              for (QChar aa : aaSeq) totalMW += getAAMolecularWeight(aa);
+
+              const double totalMW = ProteinProps::molecularWeight(aaSeq);
               
               QLabel *lblProtSummary = new QLabel(
                 QString("<b>Translated Length:</b> %1 aa &nbsp;&nbsp;|&nbsp;&nbsp; "
@@ -1376,7 +1235,7 @@ void ContigWidget::showSequenceProperties() {
                             int end = std::min((int)aaSeq.length() - 1, i + halfKD);
                             double sum = 0.0;
                             for (int j = start; j <= end; ++j) {
-                              sum += getKyteDoolittle(aaSeq[j]);
+                              sum += ProteinProps::kyteDoolittle(aaSeq[j]);
                             }
                             kdValues.push_back(sum / (end - start + 1));
                           }
@@ -1427,17 +1286,10 @@ bool ContigWidget::exportConsensusGenBank(const QString &filePath) {
   if (!restrictionEnzymes.empty()) {
     for (const auto& enz : restrictionEnzymes) {
       if (!enz.enabled) continue; // экспортируем только включенные
-      int mLen = enz.motif.length();
-      if (ungapped.length() < mLen) continue;
-      for (int pos = 0; pos <= ungapped.length() - mLen; ++pos) {
-        bool match = true;
-        for (int j = 0; j < mLen; ++j) {
-          if (!matchIupac(ungapped[pos + j], enz.motif[j])) { match = false; break; }
-        }
-        if (match) {
-          out << QString("     misc_feature    %1..%2\n").arg(pos + 1).arg(pos + mLen);
-          out << QString("                     /note=\"%1 restriction site\"\n").arg(enz.name);
-        }
+      const int mLen = enz.motif.length();
+      for (int pos : Restriction::siteStarts(enz, ungapped)) {
+        out << QString("     misc_feature    %1..%2\n").arg(pos + 1).arg(pos + mLen);
+        out << QString("                     /note=\"%1 restriction site\"\n").arg(enz.name);
       }
     }
   }
@@ -1726,7 +1578,7 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
       if (opt.includeOrfA) {
         painter.setFont(orfFont);
         for (int frame = 0; frame < 6; ++frame) {
-          QString orfStr = getOrfLine(frame, referenceSeq);
+          QString orfStr = GeneticCode::alignedFrameLine(referenceSeq, frame, translationTable);
           for (int col = startCol; col < endCol && col < orfStr.length(); ++col) {
             QChar aa = orfStr[col];
             if (aa != ' ') {
@@ -1780,7 +1632,7 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
       if (opt.includeOrfB) {
         painter.setFont(orfFont);
         for (int frame = 0; frame < 6; ++frame) {
-          QString orfStr = getOrfLine(frame, consensusSeq);
+          QString orfStr = GeneticCode::alignedFrameLine(consensusSeq, frame, translationTable);
           for (int col = startCol; col < endCol && col < orfStr.length(); ++col) {
             QChar aa = orfStr[col];
             if (aa != ' ') {
@@ -2585,12 +2437,7 @@ std::vector<TrackHeteroplasmy> ContigWidget::detectHeteroplasmyAll() const {
   std::vector<TrackHeteroplasmy> out(tracks.size());
   // Позиция референса без гэпов (с 1) для каждой колонки: колонка-вставка наследует позицию
   // предыдущего основания референса, колонки левее референса — 0.
-  const int maxCols = getMaxCols();
-  std::vector<int> refPosAt(static_cast<size_t>(maxCols), 0);
-  for (int c = 0, pos = 0; c < maxCols; ++c) {
-    if (c < referenceSeq.length() && referenceSeq[c] != '-' && referenceSeq[c] != ' ') ++pos;
-    refPosAt[static_cast<size_t>(c)] = pos;
-  }
+  const SeqCoords &rc = refCoords();
   const bool limited = phRegionStart > 0 || phRegionEnd > 0;
   const int regionFrom = phRegionStart > 0 ? phRegionStart : 1;
   const int regionTo = phRegionEnd > 0 ? phRegionEnd : std::numeric_limits<int>::max();
@@ -2618,7 +2465,7 @@ std::vector<TrackHeteroplasmy> ContigWidget::detectHeteroplasmyAll() const {
     if (limited) {
       first = nBases; last = -1;
       for (int b = 0; b < nBases; ++b) {
-        const int rp = refPosAt[static_cast<size_t>(colOfBase[static_cast<size_t>(b)])];
+        const int rp = rc.posAt(colOfBase[static_cast<size_t>(b)]);
         if (rp >= regionFrom && rp <= regionTo) { first = std::min(first, b); last = b; }
       }
     }
@@ -2634,7 +2481,7 @@ std::vector<TrackHeteroplasmy> ContigWidget::detectHeteroplasmyAll() const {
       if (call.baseIndex < 0 || call.baseIndex >= nBases) continue;
       const int col = colOfBase[static_cast<size_t>(call.baseIndex)];
       if (read[col] == ' ') continue;   // удалённое основание кандидатом не является
-      res.hits.push_back({col, refPosAt[static_cast<size_t>(col)], call});
+      res.hits.push_back({col, rc.posAt(col), call});
     }
   }
   return out;
@@ -3162,20 +3009,6 @@ bool ContigWidget::exportPdfReport(const QString &path, int basesPerLine) {
   return exportPdfReportWith(opt);
 }
 
-std::vector<int> ContigWidget::cutPositions(const RestEnzyme &enz, const QString &seq) const {
-  std::vector<int> cuts;
-  const int m = enz.motif.length(), n = seq.length();
-  if (m == 0 || n < m) return cuts;
-  for (int i = 0; i + m <= n; ++i) {
-    bool ok = true;
-    for (int j = 0; j < m && ok; ++j) if (!matchIupac(seq[i + j], enz.motif[j])) ok = false;
-    if (!ok) continue;
-    const int cut = i + enz.cutIdx;
-    if (cut > 0 && cut < n) cuts.push_back(cut);
-  }
-  return cuts;
-}
-
 void ContigWidget::showVirtualGelDialog() {
   QString seq = consensusSeq.toUpper();
   seq.remove('-').remove(' ');
@@ -3191,19 +3024,13 @@ void ContigWidget::showVirtualGelDialog() {
   std::vector<GelEnzyme> list;
   {
     CursorGuard guard;
-    std::map<QString, GelEnzyme> byName;
-    for (const auto &enz : restrictionEnzymes) {
-      std::vector<int> cuts = cutPositions(enz, seq);
-      if (cuts.empty()) continue;
-      GelEnzyme &ge = byName[enz.name];
-      if (ge.name.isEmpty()) { ge.name = enz.name; ge.motif = enz.motif; }
-      ge.cuts.insert(ge.cuts.end(), cuts.begin(), cuts.end());
-      if (enz.enabled) ge.preselect = true;   // ферменты, отмеченные в "Select Enzymes to Display"
-    }
-    for (auto &kv : byName) {
-      std::sort(kv.second.cuts.begin(), kv.second.cuts.end());
-      kv.second.cuts.erase(std::unique(kv.second.cuts.begin(), kv.second.cuts.end()), kv.second.cuts.end());
-      list.push_back(std::move(kv.second));
+    for (Restriction::EnzymeCuts &ec : Restriction::cutsByName(restrictionEnzymes, seq)) {
+      GelEnzyme ge;
+      ge.name = ec.name;
+      ge.motif = ec.motif;
+      ge.cuts = std::move(ec.cuts);
+      ge.preselect = ec.enabled;   // ферменты, отмеченные в "Select Enzymes to Display"
+      list.push_back(std::move(ge));
     }
   }
   if (list.empty()) {

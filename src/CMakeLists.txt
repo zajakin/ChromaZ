@@ -102,6 +102,13 @@ add_executable(ChromaZ WIN32
     heteroplasmy.h
     heteroplasmydialogs.cpp
     heteroplasmydialogs.h
+    geneticcode.cpp
+    geneticcode.h
+    proteinprops.cpp
+    proteinprops.h
+    restriction.cpp
+    restriction.h
+    seqcoords.h
     minimap2.cpp
     minimap2.h
     msa.cpp
@@ -182,6 +189,13 @@ add_executable(ChromaZTests
     externaltools.h
     heteroplasmy.cpp
     heteroplasmy.h
+    geneticcode.cpp
+    geneticcode.h
+    proteinprops.cpp
+    proteinprops.h
+    restriction.cpp
+    restriction.h
+    seqcoords.h
     minimap2.cpp
     minimap2.h
     msa.cpp
