@@ -81,11 +81,11 @@ bool parallelFor(int n, int threads, const std::atomic<bool> &cancel, const std:
 
 QString algorithmName(AlignmentAlgorithm a) {
   switch (a) {
-  case AlignmentAlgorithm::OverlapCAP3:     return "CAP3 (OLC)";
+  case AlignmentAlgorithm::OverlapCAP3:     return "Overlap (CAP3-style)";
   case AlignmentAlgorithm::AffineGapBlock:  return "Gotoh (Affine)";
   case AlignmentAlgorithm::NeedlemanWunsch: return "Needleman-Wunsch";
   case AlignmentAlgorithm::SmithWaterman:   return "Smith-Waterman";
-  case AlignmentAlgorithm::BlastSeedExtend: return "BLAST (Seed)";
+  case AlignmentAlgorithm::BlastSeedExtend: return "Seed & Extend (BLAST-like)";
   case AlignmentAlgorithm::BandedGlobal:    return "Banded DP";
   case AlignmentAlgorithm::Wavefront:       return "Wavefront (WFA)";
   case AlignmentAlgorithm::InternalClustal: return "Clustal-style";

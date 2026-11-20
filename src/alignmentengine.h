@@ -4,11 +4,11 @@
 #include <QString>
 
 enum class AlignmentAlgorithm {
-  OverlapCAP3     = 0, // OLC / CAP3 Sanger Overlap (Vector NTI style)
+  OverlapCAP3     = 0, // перекрытие в духе CAP3 (OLC) — по умолчанию для ридов Сэнгера
     AffineGapBlock  = 1, // Gotoh Semi-Global (с аффинным штрафом)
     NeedlemanWunsch = 2, // Needleman-Wunsch Global (строгое глобальное)
     SmithWaterman   = 3, // Smith-Waterman Local (честное локальное)
-    BlastSeedExtend = 4, // BLAST (k-mer Seed & Extend)
+    BlastSeedExtend = 4, // затравка k-мерами и расширение (в духе BLAST)
     BandedGlobal    = 5, // Banded DP (полосовое)
     Wavefront       = 6, // Wavefront (WFA)
     InternalClustal = 7, // Встроенный многосторонний Clustal-Style Progressive MSA

@@ -20,8 +20,9 @@ void setupParser(QCommandLineParser &p) {
     {{"p", "project"}, "Open a .ChromaZ project.", "file"},
     {{"r", "reference"}, "Use the first record of a FASTA/GenBank file, or a SnapGene .dna file, as the reference (default: longest read).", "file"},
     {{"a", "algorithm"},
-        "Alignment algorithm: cap3 (default), gotoh, nw, sw, blast, banded, wfa, clustal (progressive MSA), "
-        "bowtie2 or minimap2 (external programs; need --reference or a project with a reference), or 0-9.", "name"},
+        "Alignment algorithm: overlap (CAP3-style, default; also cap3), gotoh, nw, sw, seed (seed & extend, "
+        "BLAST-like; also blast), banded, wfa, clustal (progressive MSA), bowtie2 or minimap2 (external programs; "
+        "need --reference or a project with a reference), or 0-9.", "name"},
     {"bowtie2-dir", "Folder with bowtie2-align-s and bowtie2-build-s (default: the usual places and PATH).", "dir"},
     {"minimap2-dir", "Folder with minimap2 (default: the usual places and PATH).", "dir"},
     {"minimap2-preset", "minimap2 preset: map-ont (default; Sanger and Nanopore reads), lr:hq, map-hifi, sr.", "name"},
@@ -46,7 +47,7 @@ void setupParser(QCommandLineParser &p) {
     {"ph-region", "Heteroplasmy: analyse only these reference positions (1-based, e.g. 16024-16569).", "start-end"},
     {"trim-mott", "Trim low-quality read ends after alignment with the modified Mott algorithm at this error limit (0.001-0.5, e.g. 0.05).", "limit"},
     {"trim-quality", "Trim low-quality read ends below this Phred score after alignment.", "phred"},
-    {"trim-vectors", "Trim cloning-vector / primer sequences from read ends after alignment."},
+    {"trim-vectors", "Trim the vector primers shown in the primer library (M13, T7, SP6…) from read ends after alignment."},
     {"export-fasta", "Write the consensus as FASTA.", "file"},
     {"export-gbk", "Write the consensus as annotated GenBank.", "file"},
     {"export-png", "Save the alignment view as PNG.", "file"},
@@ -83,6 +84,8 @@ int parseAlgorithm(const QString &text) {
   const QString t = text.trimmed().toLower();
   static const char *names[] = {"cap3", "gotoh", "nw", "sw", "blast", "banded", "wfa", "clustal", "bowtie2", "minimap2"};
   for (int i = 0; i < 10; ++i) if (t == names[i]) return i;
+  if (t == "overlap") return 0;   // новые имена (L11); cap3 и blast остаются синонимами
+  if (t == "seed") return 4;
   if (t == "bt2") return 8;
   if (t == "mm2") return 9;
   bool ok = false;

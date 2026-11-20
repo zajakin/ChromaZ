@@ -60,11 +60,11 @@ namespace {
 // Алгоритмы выравнивания: код (он же индекс в меню и в списке на панели), имя в меню, имя в списке.
 struct AlgorithmName { AlignmentAlgorithm algo; const char *menu; const char *combo; };
 constexpr AlgorithmName kAlgorithmNames[] = {
-  {AlignmentAlgorithm::OverlapCAP3,     "OLC / CAP3 (Sanger Default)", "CAP3 (OLC)"},
+  {AlignmentAlgorithm::OverlapCAP3,     "Overlap (CAP3-style, Sanger default)", "Overlap (CAP3-style)"},
   {AlignmentAlgorithm::AffineGapBlock,  "Affine-Gap Block (Gotoh)",    "Gotoh (Affine)"},
   {AlignmentAlgorithm::NeedlemanWunsch, "Needleman-Wunsch (Global)",   "Needleman-Wunsch"},
   {AlignmentAlgorithm::SmithWaterman,   "Smith-Waterman (Local)",      "Smith-Waterman"},
-  {AlignmentAlgorithm::BlastSeedExtend, "BLAST (Seed & Extend)",       "BLAST (Seed)"},
+  {AlignmentAlgorithm::BlastSeedExtend, "Seed & Extend (BLAST-like)",  "Seed & Extend (BLAST-like)"},
   {AlignmentAlgorithm::BandedGlobal,    "Banded DP (Global)",          "Banded DP"},
   {AlignmentAlgorithm::Wavefront,       "Wavefront (WFA)",             "Wavefront (WFA)"},
   {AlignmentAlgorithm::InternalClustal, "Internal Clustal-style",      "Clustal-style"},
@@ -699,8 +699,8 @@ void MainWindow::createActions() {
   connect(actTrimSettings, &QAction::triggered, this, &MainWindow::showTrimSettings);
   updateTrimTooltip();
   
-  actTrimVectors = new QAction("✂ Trim Vectors", this);
-  actTrimVectors->setToolTip("Trim vector backbones and adapters (UniVec)");
+  actTrimVectors = new QAction("✂ Trim Vector Primers", this);
+  actTrimVectors->setToolTip("Trim the primers shown in the primer library (M13, T7, SP6, pGEX…) from the read ends");
   connect(actTrimVectors, &QAction::triggered, contigWidget, &ContigWidget::trimVectors);
   
   actZoomInX = new QAction("🔍+ Bases", this);

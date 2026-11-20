@@ -4405,7 +4405,7 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   QAction *gelAct = menu.addAction("🧫 Virtual Gel...");
   connect(gelAct, &QAction::triggered, this, &ContigWidget::showVirtualGelDialog);
   
-  QAction *trimVecAct = menu.addAction("✂️ Trim Vectors (UniVec)");
+  QAction *trimVecAct = menu.addAction("✂️ Trim Vector Primers (M13/T7/SP6)");
   connect(trimVecAct, &QAction::triggered, this, &ContigWidget::trimVectors);
   
   int t = getTrackFromY(event->pos().y());

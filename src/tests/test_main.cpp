@@ -1165,6 +1165,9 @@ class TestChromaZ : public QObject {
 
   void testCliAlgorithmNames() {
     QCOMPARE(Cli::parseAlgorithm("cap3"), 0);
+    QCOMPARE(Cli::parseAlgorithm("overlap"), 0);
+    QCOMPARE(Cli::parseAlgorithm("Seed"), 4);
+    QCOMPARE(Cli::parseAlgorithm("blast"), 4);
     QCOMPARE(Cli::parseAlgorithm(" Clustal "), 7);
     QCOMPARE(Cli::parseAlgorithm("bowtie2"), 8);
     QCOMPARE(Cli::parseAlgorithm("BT2"), 8);
