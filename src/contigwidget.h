@@ -26,6 +26,7 @@
 #include "trimming.h"
 #include "variants.h"
 #include "primers.h"
+#include "orfs.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -60,6 +61,7 @@ static const int SEL_ORF_BREV2 = -13;
 static const int SEL_ORF_BREV3 = -14;
 static const int SEL_FEATURES = -15;   // строка аннотаций референса (попадание мышью; не выделяется)
 static const int SEL_PRIMERS = -16;    // строка сайтов праймеров (попадание мышью; не выделяется)
+static const int SEL_ORF_ARROWS = -17; // строки стрелок ORF (попадание мышью; не выделяется)
 
 // Условия расчёта Tm (шаг 6.7): одна группа настроек для библиотеки праймеров и окна «Properties».
 struct TmConditions {
@@ -209,6 +211,15 @@ public:
   int primerSitesSource() const;                 // 0 — референс, 1 — консенсус
   const std::vector<PrimerSite> &primerSites() const { return primerSiteCache.sites; }
   int countPrimerSites(int primerIndex, int source) const;   // -1 — нет шаблона
+  // ORF (шаг 6.8) референса (source 0) и консенсуса (1): последовательности без гэпов, общий код.
+  const std::vector<Orfs::Orf> &orfs(int source) const;
+  QString orfSequence(int source) const;          // последовательность без гэпов, в которой искались ORF
+  int orfMinLength() const { return orfMinAa; }
+  Orfs::StartMode orfStartMode() const { return orfMode; }
+  void setOrfSettings(int minAa, Orfs::StartMode mode);
+  bool isOrfArrowsEnabled(int source) const { return showOrfArrows[source == 0 ? 0 : 1]; }
+  void setShowOrfArrows(int source, bool visible);
+  void selectOrf(int source, int index);          // выделить ORF на строке последовательности и показать
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -271,6 +282,8 @@ signals:
   void consensusUpdated();                            // консенсус пересчитан (выравнивание, правка, режим)
   void primersChanged();                              // библиотека праймеров или условия Tm изменились
   void showPrimerSitesChanged(bool visible);
+  void orfsChanged();                                 // список ORF пересчитан (последовательность, код, настройки)
+  void showOrfArrowsChanged(int source, bool visible);
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:
@@ -359,7 +372,7 @@ private:
   // отрисовка, попадание мышью, выделение, переход к найденному — берутся только отсюда.
   struct HeaderRow {
     // Sequence — блок референса или консенсуса (линейка и буквы); Features — дорожка аннотаций.
-    enum Kind { Sequence, OrfLetters, Features, PrimerSites };
+    enum Kind { Sequence, OrfLetters, Features, PrimerSites, OrfArrows };
     Kind kind = Sequence;
     int source = 0;         // 0 — референс, 1 — консенсус
     int frame = -1;         // строка ORF: 0–5 (+1, +2, +3, −1, −2, −3)
@@ -472,6 +485,28 @@ private:
   QString primerSiteTooltip(const PrimerSite &s) const;
   bool primerSiteColumns(const PrimerSite &s, int &c0, int &c1) const;
   void selectPrimerSite(int index);
+  // ORF (шаг 6.8).
+  int orfMinAa = 75;
+  Orfs::StartMode orfMode = Orfs::StartMode::Atg;
+  bool showOrfArrows[2] = {false, false};
+  static constexpr int kMaxOrfLanes = 3;
+  struct OrfCache {
+    QString seq;
+    int table = -1, minAa = -1;
+    Orfs::StartMode mode = Orfs::StartMode::Atg;
+    bool valid = false;
+    std::vector<Orfs::Orf> orfs;
+    std::vector<int> lane;
+    std::vector<char> overflow;
+    int laneCount = 0;
+  };
+  mutable OrfCache orfCache[2];
+  int orfRowsLanes[2] = {0, 0};        // раскладка шапки, по которой построены строки стрелок
+  bool updateOrfCache(int source) const;   // true — список пересчитан
+  void refreshOrfs();
+  bool orfColumns(int source, const Orfs::Orf &o, int &c0, int &c1) const;
+  bool orfAt(int x, int y, int &source, int &index) const;
+  QString orfTooltip(int source, const Orfs::Orf &o) const;
   std::vector<int> consensusQual;   // качество колонок консенсуса (ConsensusResult::quality)
   // Ручные правки консенсуса (колонка → символ): накладываются после каждого пересчёта;
   // сбрасываются новым выравниванием, так как колонки меняются.

@@ -27,6 +27,7 @@
 #include "../seqfeature.h"
 #include "../variants.h"
 #include "../primers.h"
+#include "../orfs.h"
 
 namespace {
 
@@ -1794,6 +1795,71 @@ class TestChromaZ : public QObject {
     Primer session = list[0];
     session.sessionOnly = true;
     QVERIFY(Primers::toSettings({session, Primers::builtIn()[0]}).isEmpty());   // сеансовые и встроенные не пишутся
+  }
+
+  // ---------- ORF (шаг 6.8) ----------
+  static std::vector<Orfs::Orf> orfsInFrame(const std::vector<Orfs::Orf> &all, int frame) {
+    std::vector<Orfs::Orf> v;
+    for (const auto &o : all) if (o.frame == frame) v.push_back(o);
+    return v;
+  }
+
+  void testOrfsForwardReverse() {
+    const QString seq = "CCATGGCTGCTGCTTAAGG";   // ATG GCT GCT GCT TAA с позиции 2 (рамка +3)
+    auto orfs = Orfs::findOrfs(seq, 0, 3, Orfs::StartMode::Atg);
+    auto f3 = orfsInFrame(orfs, 3);
+    QCOMPARE(f3.size(), size_t(1));
+    QCOMPARE(f3[0].start, 2);
+    QCOMPARE(f3[0].end, 17);
+    QCOMPARE(f3[0].aaLength, 4);
+    QVERIFY(f3[0].hasStop && !f3[0].reverse);
+    QCOMPARE(Orfs::orfProtein(seq, f3[0], 0), QString("MAAA"));
+    QCOMPARE(Orfs::orfDna(seq, f3[0]), QString("ATGGCTGCTGCTTAA"));
+    // Та же ORF на обратной цепи: координаты — по прямой цепи, рамка −3 (сдвиг 2 на обратной цепи).
+    const QString rc = Ab1Parser::reverseComplement(seq);
+    orfs = Orfs::findOrfs(rc, 0, 3, Orfs::StartMode::Atg);
+    auto r = orfsInFrame(orfs, -3);
+    QCOMPARE(r.size(), size_t(1));
+    QVERIFY(r[0].reverse);
+    QCOMPARE(r[0].start, 2);
+    QCOMPARE(r[0].end, 17);
+    QCOMPARE(Orfs::orfProtein(rc, r[0], 0), QString("MAAA"));
+    QCOMPARE(Orfs::frameName(-3), QString("−3"));
+    QCOMPARE(Orfs::frameName(2), QString("+2"));
+  }
+
+  void testOrfsPartialLengthTables() {
+    // Без стоп-кодона у конца — partial.
+    auto p = orfsInFrame(Orfs::findOrfs("ATGGCTGCTGCT", 0, 3, Orfs::StartMode::Atg), 1);
+    QCOMPARE(p.size(), size_t(1));
+    QVERIFY(!p[0].hasStop);
+    QCOMPARE(p[0].aaLength, 4);
+    QCOMPARE(p[0].end, 12);
+    // Минимальная длина.
+    QVERIFY(orfsInFrame(Orfs::findOrfs("ATGGCTGCTGCTTAA", 0, 5, Orfs::StartMode::Atg), 1).empty());
+    QCOMPARE(orfsInFrame(Orfs::findOrfs("ATGGCTGCTGCTTAA", 0, 4, Orfs::StartMode::Atg), 1).size(), size_t(1));
+    // TGA: в стандартной таблице — стоп, в митохондриальной — W.
+    auto st = orfsInFrame(Orfs::findOrfs("ATGTGAGCTTAA", 0, 1, Orfs::StartMode::Atg), 1);
+    QCOMPARE(st.size(), size_t(1));
+    QCOMPARE(st[0].aaLength, 1);
+    auto mt = orfsInFrame(Orfs::findOrfs("ATGTGAGCTTAA", 1, 1, Orfs::StartMode::Atg), 1);
+    QCOMPARE(mt.size(), size_t(1));
+    QCOMPARE(mt[0].aaLength, 3);
+    QCOMPARE(Orfs::orfProtein("ATGTGAGCTTAA", mt[0], 1), QString("MWA"));
+    // Несколько стартов перед одним стоп-кодоном — одна ORF от самого раннего.
+    auto many = orfsInFrame(Orfs::findOrfs("ATGATGGCTATGTAA", 0, 1, Orfs::StartMode::Atg), 1);
+    QCOMPARE(many.size(), size_t(1));
+    QCOMPARE(many[0].start, 0);
+    QCOMPARE(many[0].aaLength, 4);
+    // От стопа до стопа.
+    auto sts = orfsInFrame(Orfs::findOrfs("GCTTAAGCTGCTTAA", 0, 1, Orfs::StartMode::StopToStop), 1);
+    QCOMPARE(sts.size(), size_t(2));
+    QCOMPARE(sts[0].end, 6);
+    QCOMPARE(sts[1].start, 6);
+    QCOMPARE(sts[1].aaLength, 2);
+    // Альтернативные старты бактериальной таблицы.
+    QVERIFY(orfsInFrame(Orfs::findOrfs("GTGGCTGCTTAA", 2, 1, Orfs::StartMode::Atg), 1).empty());
+    QCOMPARE(orfsInFrame(Orfs::findOrfs("GTGGCTGCTTAA", 2, 1, Orfs::StartMode::AtgAndAlternative), 1).size(), size_t(1));
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

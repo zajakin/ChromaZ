@@ -89,6 +89,8 @@ add_executable(ChromaZ WIN32
     variants.h
     primers.cpp
     primers.h
+    orfs.cpp
+    orfs.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp
@@ -131,6 +133,8 @@ add_executable(ChromaZ WIN32
     differencestab.h
     primerstab.cpp
     primerstab.h
+    orfstab.cpp
+    orfstab.h
     gelmath.h
     projectio.h
     samalign.cpp
@@ -193,6 +197,8 @@ add_executable(ChromaZTests
     variants.h
     primers.cpp
     primers.h
+    orfs.cpp
+    orfs.h
     cli.cpp
     cli.h
     alignmentengine.cpp

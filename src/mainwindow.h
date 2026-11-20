@@ -74,6 +74,8 @@ private slots:
   void showDifferencesTab();
   void showPrimersTab();
   void showTmConditions();
+  void showOrfsTab();
+  void syncOrfArrowActions();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -132,6 +134,12 @@ private:
   QAction *actPrimersTab = nullptr;
   QAction *actImportPrimers = nullptr;
   QAction *actTmConditions = nullptr;
+  class OrfsTab *orfsTab = nullptr;          // вкладка «ORFs» (шаг 6.8)
+  QAction *actToggleOrfArrows = nullptr;
+  QAction *actOrfArrowsRef = nullptr;
+  QAction *actOrfArrowsCons = nullptr;
+  QAction *actOrfsTab = nullptr;
+  QAction *actOrfMinLength = nullptr;
   QAction *actExportDiff = nullptr;
   MiniMapWidget *miniMap = nullptr;
   QLabel *statsLabel = nullptr;

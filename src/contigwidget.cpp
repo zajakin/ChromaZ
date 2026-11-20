@@ -73,6 +73,7 @@
 #include "proteinprops.h"
 #include "trimming.h"
 #include "primers.h"
+#include "orfs.h"
 #include <map>
 #include <cmath>
 #include <limits>
@@ -772,8 +773,8 @@ const SeqCoords &ContigWidget::consCoords() const {
   return consCoordsCache;
 }
 
-// Порядок строк (следующие шаги вставят свои): референс → аннотации → сайты праймеров на референсе →
-// буквы ORF A → консенсус → сайты праймеров на консенсусе → буквы ORF B.
+// Порядок строк: референс → аннотации → сайты праймеров на референсе → стрелки ORF референса →
+// буквы ORF A → консенсус → сайты праймеров на консенсусе → стрелки ORF консенсуса → буквы ORF B.
 void ContigWidget::rebuildHeaderLayout() {
   headerRows.clear();
   int y = 0;
@@ -836,10 +837,26 @@ void ContigWidget::rebuildHeaderLayout() {
       y += 16;
     }
   };
+  // Стрелки ORF (шаг 6.8) — до 3 дорожек по 16 px, перед буквенными строками ORF.
+  auto addOrfArrowRows = [&](int source) {
+    for (int lane = 0; lane < orfRowsLanes[source]; ++lane) {
+      HeaderRow r;
+      r.kind = HeaderRow::OrfArrows;
+      r.source = source;
+      r.lane = lane;
+      r.y = y; r.height = 16;
+      r.baseline = y + 12;
+      r.selId = SEL_ORF_ARROWS;
+      headerRows.push_back(r);
+      y += 16;
+    }
+  };
   addPrimerRows(0);
+  addOrfArrowRows(0);
   if (showOrfA) addOrfLetters(0);
   addSequence(1);
   addPrimerRows(1);
+  addOrfArrowRows(1);
   if (showOrfB) addOrfLetters(1);
   headerHeight = y;
 }
@@ -1073,6 +1090,7 @@ void ContigWidget::setTranslationTable(int tableIdx) {
   if (translationTable == boundedIndex) return;
   translationTable = boundedIndex;
   emit translationTableChanged(translationTable);
+  refreshOrfs();   // ORF зависят от кода
   update();
 }
 
@@ -2598,6 +2616,7 @@ void ContigWidget::calculateConsensusAndSNPs() {
   computeColumnStats();
   computeHeteroplasmy();
   refreshPrimerSites();
+  refreshOrfs();
   emit consensusUpdated();
 }
 
@@ -2909,6 +2928,7 @@ bool ContigWidget::setReference(const QString &seq, bool realign, const std::vec
   isAutoReference = false;
   updateUserReferenceState();
   refreshPrimerSites();
+  refreshOrfs();
   updateLayoutGeometry();
   update();
   if (realign && !tracks.empty()) { suppressUndo = true; runAlignment(); suppressUndo = false; }
@@ -2944,6 +2964,7 @@ void ContigWidget::clearAll() {
   computeHeteroplasmy();
   updateUserReferenceState();
   refreshPrimerSites();
+  refreshOrfs();
   updateLayoutGeometry();
   update();
 }
@@ -3524,6 +3545,37 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       }
       break;
     }
+    case HeaderRow::OrfArrows: {
+      const QFont arrowFont("SansSerif", 7, QFont::Bold);
+      painter.setFont(arrowFont);
+      const QFontMetrics fm(arrowFont);
+      const double top = row.y + 2, h = row.height - 4, mid = top + h / 2.0;
+      const OrfCache &oc = orfCache[row.source];
+      for (size_t i = 0; i < oc.orfs.size(); ++i) {
+        if (oc.lane[i] != row.lane) continue;
+        const Orfs::Orf &o = oc.orfs[i];
+        int a, b;
+        if (!orfColumns(row.source, o, a, b) || b < c0 || a >= c1) continue;
+        QColor col = o.reverse ? QColor(230, 81, 0) : QColor(Qt::darkBlue);   // как буквы ORF
+        if (oc.overflow[i]) col.setAlpha(110);
+        const double x0 = leftMarginWidth + a * scaleX, x1 = leftMarginWidth + (b + 1) * scaleX;
+        const double head = o.hasStop ? std::min(6.0, (x1 - x0) / 2.0) : 0.0;   // без стоп-кодона — без острия
+        QPainterPath path;
+        if (o.reverse) {
+          path.moveTo(x0, mid); path.lineTo(x0 + head, top); path.lineTo(x1, top); path.lineTo(x1, top + h); path.lineTo(x0 + head, top + h);
+        } else {
+          path.moveTo(x0, top); path.lineTo(x1 - head, top); path.lineTo(x1, mid); path.lineTo(x1 - head, top + h); path.lineTo(x0, top + h);
+        }
+        path.closeSubpath();
+        painter.fillPath(path, col);
+        const QString label = QString("%1 %2 aa%3").arg(Orfs::frameName(o.frame)).arg(o.aaLength).arg(o.hasStop ? "" : ", partial");
+        if (!oc.overflow[i] && fm.horizontalAdvance(label) + 10 < x1 - x0) {
+          painter.setPen(QColor(Qt::white));
+          painter.drawText(QRectF(x0, top, x1 - x0, h), Qt::AlignCenter, label);
+        }
+      }
+      break;
+    }
     case HeaderRow::OrfLetters: {
       painter.setFont(orfFont);
       const QString &orfSeq = cachedOrfLine(row.source, row.frame);
@@ -3686,6 +3738,13 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
         painter.drawText(scrollX + 10, row.baseline, "PRIMERS:");
       }
       break;
+    case HeaderRow::OrfArrows:
+      if (row.lane == 0) {
+        painter.setFont(QFont("SansSerif", 7));
+        painter.setPen(QColor(Qt::darkGray));
+        painter.drawText(scrollX + 10, row.baseline, row.source == 0 ? "ORFs (ref):" : "ORFs (cons):");
+      }
+      break;
     case HeaderRow::OrfLetters:
       painter.setFont(QFont("SansSerif", 7));
       painter.setPen(row.frame < 3 ? QColor(Qt::darkGray) : QColor(230, 81, 0));
@@ -3713,6 +3772,13 @@ bool ContigWidget::event(QEvent *e) {
   if (e->type() != QEvent::ToolTip) return QWidget::event(e);
   auto *he = static_cast<QHelpEvent *>(e);
   const bool inPanel = he->pos().x() < getScrollX() + leftMarginWidth;
+  if (!inPanel) {   // стрелка ORF: рамка, координаты, длина, масса
+    int src = 0, oi = -1;
+    if (orfAt(he->pos().x(), he->pos().y(), src, oi)) {
+      QToolTip::showText(he->globalPos(), orfTooltip(src, orfCache[src].orfs[static_cast<size_t>(oi)]), this);
+      return true;
+    }
+  }
   if (!inPanel) {   // сайт праймера: имя, последовательность, позиция, цепь, несовпадения, Tm
     const int si = primerSiteAt(he->pos().x(), he->pos().y());
     if (si >= 0) {
@@ -3765,6 +3831,11 @@ void ContigWidget::mousePressEvent(QMouseEvent *event) {
     int x = event->position().x(), scrollX = getScrollX();
     if (std::abs(x - (scrollX + leftMarginWidth - 5)) <= 8) { isResizingMargin = true; return; }
     int c = getColFromX(x), t = getTrackFromY(event->position().y());
+    if (t == SEL_ORF_ARROWS) { // щелчок по стрелке ORF — выделение ORF на строке последовательности
+      int src = 0, oi = -1;
+      if (x >= scrollX + leftMarginWidth && orfAt(x, event->position().y(), src, oi)) selectOrf(src, oi);
+      return;
+    }
     if (t == SEL_PRIMERS) {    // щелчок по сайту праймера — выделение сайта на строке шаблона
       const int si = x >= scrollX + leftMarginWidth ? primerSiteAt(x, event->position().y()) : -1;
       if (si >= 0) selectPrimerSite(si);
@@ -4375,5 +4446,122 @@ void ContigWidget::selectPrimerSite(int index) {
   selStartCol = c0;
   selEndCol = c1;
   isSelecting = false;
+  update();
+}
+
+// ---------- ORF (шаг 6.8) ----------
+
+QString ContigWidget::orfSequence(int source) const {
+  return source == 0 ? refCoords().ungapped : consCoords().ungapped;
+}
+
+bool ContigWidget::updateOrfCache(int source) const {
+  OrfCache &c = orfCache[source == 0 ? 0 : 1];
+  const QString &seq = source == 0 ? refCoords().ungapped : consCoords().ungapped;
+  if (c.valid && c.seq == seq && c.table == translationTable && c.minAa == orfMinAa && c.mode == orfMode) return false;
+  c.valid = true;
+  c.seq = seq;
+  c.table = translationTable;
+  c.minAa = orfMinAa;
+  c.mode = orfMode;
+  c.orfs = seq.isEmpty() ? std::vector<Orfs::Orf>() : Orfs::findOrfs(seq, translationTable, orfMinAa, orfMode);
+  // Дорожки: жадная упаковка по началу (ORF отсортированы); не поместившиеся — в последнюю, полупрозрачно.
+  c.lane.assign(c.orfs.size(), 0);
+  c.overflow.assign(c.orfs.size(), 0);
+  std::vector<int> laneEnd;
+  for (size_t i = 0; i < c.orfs.size(); ++i) {
+    int lane = -1;
+    for (int l = 0; l < static_cast<int>(laneEnd.size()); ++l) if (laneEnd[static_cast<size_t>(l)] <= c.orfs[i].start) { lane = l; break; }
+    if (lane < 0 && static_cast<int>(laneEnd.size()) < kMaxOrfLanes) { lane = static_cast<int>(laneEnd.size()); laneEnd.push_back(0); }
+    if (lane < 0) { c.lane[i] = kMaxOrfLanes - 1; c.overflow[i] = 1; continue; }
+    c.lane[i] = lane;
+    laneEnd[static_cast<size_t>(lane)] = c.orfs[i].end;
+  }
+  c.laneCount = static_cast<int>(laneEnd.size());
+  return true;
+}
+
+const std::vector<Orfs::Orf> &ContigWidget::orfs(int source) const {
+  updateOrfCache(source);
+  return orfCache[source == 0 ? 0 : 1].orfs;
+}
+
+// Стрелки показаны — ORF нужны для раскладки шапки сейчас; иначе их посчитает вкладка «ORFs», когда
+// станет видна (orfs() по запросу).
+void ContigWidget::refreshOrfs() {
+  bool layout = false;
+  for (int s = 0; s < 2; ++s) {
+    if (showOrfArrows[s]) updateOrfCache(s);
+    const int lanes = showOrfArrows[s] ? orfCache[s].laneCount : 0;
+    if (lanes != orfRowsLanes[s]) { orfRowsLanes[s] = lanes; layout = true; }
+  }
+  if (layout) { rebuildHeaderLayout(); updateLayoutGeometry(); }
+  emit orfsChanged();
+}
+
+void ContigWidget::setOrfSettings(int minAa, Orfs::StartMode mode) {
+  minAa = std::clamp(minAa, 1, 100000);
+  if (minAa == orfMinAa && mode == orfMode) return;
+  orfMinAa = minAa;
+  orfMode = mode;
+  refreshOrfs();
+  update();
+}
+
+void ContigWidget::setShowOrfArrows(int source, bool visible) {
+  const int s = source == 0 ? 0 : 1;
+  if (showOrfArrows[s] == visible) return;
+  showOrfArrows[s] = visible;
+  refreshOrfs();
+  fitToWindowHeight();
+  update();
+  emit showOrfArrowsChanged(s, visible);
+}
+
+bool ContigWidget::orfColumns(int source, const Orfs::Orf &o, int &c0, int &c1) const {
+  const SeqCoords &sc = source == 0 ? refCoords() : consCoords();
+  c0 = sc.colOf(o.start + 1);
+  c1 = sc.colOf(o.end);
+  return c0 >= 0 && c1 >= c0;
+}
+
+bool ContigWidget::orfAt(int x, int y, int &source, int &index) const {
+  const HeaderRow *row = nullptr;
+  for (const HeaderRow &r : headerRows)
+    if (r.kind == HeaderRow::OrfArrows && y >= r.y && y < r.y + r.height) row = &r;
+  const int col = getColFromX(x);
+  if (!row || col < 0) return false;
+  const OrfCache &c = orfCache[row->source];
+  int found = -1;
+  for (size_t i = 0; i < c.orfs.size(); ++i) {
+    if (c.lane[i] != row->lane) continue;
+    int a, b;
+    if (orfColumns(row->source, c.orfs[i], a, b) && col >= a && col <= b && (found < 0 || !c.overflow[i])) found = static_cast<int>(i);
+  }
+  if (found < 0) return false;
+  source = row->source;
+  index = found;
+  return true;
+}
+
+QString ContigWidget::orfTooltip(int source, const Orfs::Orf &o) const {
+  const QString protein = Orfs::orfProtein(orfCache[source].seq, o, translationTable);
+  return QString("ORF %1 on the %2\n%3..%4 (%5 strand)\n%6 aa%7, %8 kDa")
+      .arg(Orfs::frameName(o.frame), source == 0 ? QStringLiteral("reference") : QStringLiteral("consensus"))
+      .arg(o.start + 1).arg(o.end).arg(o.reverse ? "−" : "+").arg(o.aaLength)
+      .arg(o.hasStop ? QString() : QStringLiteral(", partial (no stop codon before the end)"))
+      .arg(ProteinProps::molecularWeight(protein) / 1000.0, 0, 'f', 1);
+}
+
+void ContigWidget::selectOrf(int source, int index) {
+  const std::vector<Orfs::Orf> &list = orfs(source);
+  if (index < 0 || index >= static_cast<int>(list.size())) return;
+  int c0, c1;
+  if (!orfColumns(source, list[static_cast<size_t>(index)], c0, c1)) return;
+  selTrack = source == 0 ? SEL_REF : SEL_CONSENSUS;
+  selStartCol = c0;
+  selEndCol = c1;
+  isSelecting = false;
+  centerOnColumn((c0 + c1) / 2);
   update();
 }

@@ -43,6 +43,7 @@
 #include "trimsettingsdialog.h"
 #include "differencestab.h"
 #include "primerstab.h"
+#include "orfstab.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -110,6 +111,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateDifferencesActions);
   connect(contigWidget, &ContigWidget::primersChanged, this, &MainWindow::writeSettings);
   connect(contigWidget, &ContigWidget::showPrimerSitesChanged, actTogglePrimerSites, &QAction::setChecked);
+  connect(contigWidget, &ContigWidget::showOrfArrowsChanged, this, &MainWindow::syncOrfArrowActions);
   connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
     if (batchMode) std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData());
@@ -247,6 +249,11 @@ void MainWindow::writeSettings() {
     settings.setValue("primers/hiddenBuiltIn", hidden);
     settings.setValue("primers/custom", Primers::toSettings(custom));
     settings.setValue("showPrimerSites", contigWidget->isPrimerSitesRowEnabled());
+    settings.setValue("orfMinLength", contigWidget->orfMinLength());
+    static const char *modes[] = {"atg", "alternative", "stop"};
+    settings.setValue("orfStartMode", modes[static_cast<int>(contigWidget->orfStartMode())]);
+    settings.setValue("orfArrowsRef", contigWidget->isOrfArrowsEnabled(0));
+    settings.setValue("orfArrowsCons", contigWidget->isOrfArrowsEnabled(1));
     const TmConditions &tm = contigWidget->tmConditions();
     settings.setValue("tmNa", tm.naMM);
     settings.setValue("tmMg", tm.mgMM);
@@ -398,6 +405,15 @@ void MainWindow::readSettings() {
     tm.mgMM = std::clamp(settings.value("tmMg", tm.mgMM).toDouble(), 0.0, 100.0);
     tm.primerNM = std::clamp(settings.value("tmPrimer", tm.primerNM).toDouble(), 1.0, 100000.0);
     contigWidget->setTmConditions(tm);
+    {
+      const QString m = settings.value("orfStartMode", "atg").toString();
+      const Orfs::StartMode mode = m == "alternative" ? Orfs::StartMode::AtgAndAlternative
+                                   : m == "stop" ? Orfs::StartMode::StopToStop : Orfs::StartMode::Atg;
+      contigWidget->setOrfSettings(std::clamp(settings.value("orfMinLength", 75).toInt(), 1, 100000), mode);
+      if (orfsTab) orfsTab->syncSettings();
+      contigWidget->setShowOrfArrows(0, settings.value("orfArrowsRef", false).toBool());
+      contigWidget->setShowOrfArrows(1, settings.value("orfArrowsCons", false).toBool());
+    }
     if (settings.contains("showPrimerSites")) {
       const bool v = settings.value("showPrimerSites", true).toBool();
       contigWidget->setShowPrimerSites(v);
@@ -629,6 +645,35 @@ void MainWindow::createActions() {
   actTmConditions->setToolTip("Salt and primer concentrations for the nearest-neighbor Tm");
   connect(actTmConditions, &QAction::triggered, this, &MainWindow::showTmConditions);
 
+  // ORF (шаг 6.8): щелчок — строки стрелок ORF референса и консенсуса; меню — вкладка и мин. длина.
+  actToggleOrfArrows = new QAction("➡ ORFs", this);
+  actToggleOrfArrows->setCheckable(true);
+  actToggleOrfArrows->setToolTip("Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)");
+  connect(actToggleOrfArrows, &QAction::toggled, this, [this](bool on) {
+    contigWidget->setShowOrfArrows(0, on);
+    contigWidget->setShowOrfArrows(1, on);
+    writeSettings();
+  });
+  actOrfArrowsRef = new QAction("➡ ORF Arrows (Ref)", this);
+  actOrfArrowsCons = new QAction("➡ ORF Arrows (Cons)", this);
+  for (int s = 0; s < 2; ++s) {
+    QAction *a = s == 0 ? actOrfArrowsRef : actOrfArrowsCons;
+    a->setCheckable(true);
+    connect(a, &QAction::toggled, this, [this, s](bool on) { contigWidget->setShowOrfArrows(s, on); writeSettings(); });
+  }
+  actOrfsTab = new QAction("➡ ORFs Tab", this);
+  connect(actOrfsTab, &QAction::triggered, this, &MainWindow::showOrfsTab);
+  actOrfMinLength = new QAction("Min ORF Length...", this);
+  connect(actOrfMinLength, &QAction::triggered, this, [this]() {
+    bool ok = false;
+    const int v = QInputDialog::getInt(this, "Minimum ORF Length", "Shortest ORF to list and draw (amino acids):",
+                                       contigWidget->orfMinLength(), 1, 100000, 1, &ok);
+    if (!ok) return;
+    contigWidget->setOrfSettings(v, contigWidget->orfStartMode());
+    if (orfsTab) orfsTab->syncSettings();
+    writeSettings();
+  });
+
   actToggleOrfA = new QAction("ORF A (Ref)", this);
   actToggleOrfA->setCheckable(true);
   actToggleOrfA->setChecked(true);
@@ -801,6 +846,8 @@ void MainWindow::createMenus() {
   menuHeaderRows->setToolTipsVisible(true);
   menuHeaderRows->addAction(actToggleFeatures);
   menuHeaderRows->addAction(actTogglePrimerSites);
+  menuHeaderRows->addAction(actOrfArrowsRef);
+  menuHeaderRows->addAction(actOrfArrowsCons);
   menuHeaderRows->addAction(actToggleOrfA);
   menuHeaderRows->addAction(actToggleOrfB);
   viewMenu->addAction(actToggleRestr);
@@ -838,6 +885,9 @@ void MainWindow::createMenus() {
   primersMenu->addAction(actPrimersTab);
   primersMenu->addAction(actImportPrimers);
   primersMenu->addAction(actTmConditions);
+  QMenu *orfsMenu = analysisMenu->addMenu("➡ ORFs");
+  orfsMenu->addAction(actOrfsTab);
+  orfsMenu->addAction(actOrfMinLength);
   analysisMenu->addSeparator();
   analysisMenu->addAction(actPrevSnp);
   analysisMenu->addAction(actNextSnp);
@@ -1111,6 +1161,16 @@ void MainWindow::createToolBars() {
   primerMenu->addAction(actTmConditions);
   primerButton->setMenu(primerMenu);
   resultsBar->addWidget(primerButton);
+  auto *orfButton = new QToolButton(this);
+  orfButton->setDefaultAction(actToggleOrfArrows);
+  orfButton->setPopupMode(QToolButton::MenuButtonPopup);
+  orfButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  orfButton->setAutoRaise(true);
+  auto *orfMenu = new QMenu(orfButton);
+  orfMenu->addAction(actOrfsTab);
+  orfMenu->addAction(actOrfMinLength);
+  orfButton->setMenu(orfMenu);
+  resultsBar->addWidget(orfButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
 
@@ -1575,6 +1635,22 @@ void MainWindow::showTmConditions() {
   writeSettings();
 }
 
+void MainWindow::showOrfsTab() {
+  if (!analysisDock || !orfsTab) return;
+  analysisDock->show();
+  analysisDock->raise();
+  analysisTabs->setCurrentWidget(orfsTab);
+}
+
+// Кнопка «➡ ORFs» включена, если показана хотя бы одна строка стрелок; пункты меню — по строкам.
+void MainWindow::syncOrfArrowActions() {
+  const bool ref = contigWidget->isOrfArrowsEnabled(0), cons = contigWidget->isOrfArrowsEnabled(1);
+  const QSignalBlocker b1(actToggleOrfArrows), b2(actOrfArrowsRef), b3(actOrfArrowsCons);
+  actToggleOrfArrows->setChecked(ref || cons);
+  actOrfArrowsRef->setChecked(ref);
+  actOrfArrowsCons->setChecked(cons);
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -1630,6 +1706,11 @@ void MainWindow::createAnalysisDock() {
   connect(contigWidget, &ContigWidget::primersChanged, primersTab, &PrimersTab::markStale);
   connect(contigWidget, &ContigWidget::consensusUpdated, primersTab, &PrimersTab::markStale);
   connect(contigWidget, &ContigWidget::userReferenceChanged, primersTab, &PrimersTab::markStale);
+  orfsTab = new OrfsTab(contigWidget, analysisTabs);
+  orfsTab->setObjectName("OrfsTab");
+  analysisTabs->addTab(orfsTab, "➡ ORFs");
+  connect(contigWidget, &ContigWidget::orfsChanged, orfsTab, &OrfsTab::markStale);
+  connect(orfsTab, &OrfsTab::settingsChanged, this, &MainWindow::writeSettings);
   connect(diffTab, &DifferencesTab::rangeActivated, contigWidget, &ContigWidget::showConsensusRange);
   // Отличия пересчитываются после изменения консенсуса, референса, аннотаций или кода (с задержкой:
   // правки идут сериями); таблица заполняется, только когда вкладка видна.
