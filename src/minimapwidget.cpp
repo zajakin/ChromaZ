@@ -33,8 +33,9 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
   const ColumnStats &st = contig->columnStats();
   const int cols = (int)st.depth.size();
   const int W = width(), H = height();
-  const int qualH = 10, snpH = 8, phH = 6;
-  const int chartTop = 4, chartBottom = H - qualH - snpH - phH - 4;
+  const int qualH = 10, snpH = 8, phH = 6, gcH = 6;
+  const int gcTop = 3;                         // полоса GC-состава — над графиком покрытия
+  const int chartTop = gcTop + gcH + 4, chartBottom = H - qualH - snpH - phH - 4;
   if (cols <= 0 || st.maxDepth <= 0) {
     p.setPen(Qt::gray);
     p.drawText(rect(), Qt::AlignCenter, "No alignment");
@@ -43,6 +44,25 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
 
   // глубина покрытия
   const double colW = (double)W / cols;
+
+  // GC в окне 50 оснований: синий (0 %) — белый (50 %) — красный (100 %); серый — нет данных.
+  if (st.gc.size() == static_cast<size_t>(cols)) {
+    for (int x = 0; x < W; ++x) {
+      int c0 = std::min(cols - 1, (int)(x / colW)), c1 = std::min(cols, std::max(c0 + 1, (int)((x + 1) / colW)));
+      double sum = 0; int n = 0;
+      for (int c = c0; c < c1; ++c) if (st.gc[c] >= 0) { sum += st.gc[c]; ++n; }
+      QColor col(225, 225, 225);
+      if (n > 0) {
+        const double g = sum / n;
+        const QColor blue(40, 90, 200), red(210, 50, 40), white(255, 255, 255);
+        const QColor &from = g < 50 ? blue : white, &to = g < 50 ? white : red;
+        const double t = g < 50 ? g / 50.0 : (g - 50.0) / 50.0;
+        col = QColor(int(from.red() + (to.red() - from.red()) * t), int(from.green() + (to.green() - from.green()) * t),
+                     int(from.blue() + (to.blue() - from.blue()) * t));
+      }
+      p.fillRect(x, gcTop, 1, gcH, col);
+    }
+  }
   p.setPen(Qt::NoPen);
   for (int x = 0; x < W; ++x) {
     int c0 = std::min(cols - 1, (int)(x / colW)), c1 = std::min(cols, std::max(c0 + 1, (int)((x + 1) / colW)));
@@ -92,7 +112,7 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
 
   p.setPen(Qt::black);
   QFont f = font(); f.setPixelSize(9); p.setFont(f);
-  p.drawText(4, 12, QString("max depth %1").arg(st.maxDepth));
+  p.drawText(4, chartTop + 9, QString("max depth %1").arg(st.maxDepth));
 }
 
 void MiniMapWidget::mousePressEvent(QMouseEvent *e) {
@@ -106,7 +126,9 @@ void MiniMapWidget::mouseMoveEvent(QMouseEvent *e) {
   const ColumnStats &st = contig->columnStats();
   if (c >= 0 && c < (int)st.depth.size()) {
     QString q = st.meanQ[c] >= 0 ? QString::number(st.meanQ[c], 'f', 1) : QString("n/a");
-    QToolTip::showText(e->globalPosition().toPoint(), QString("Column %1\nDepth: %2\nMean Phred: %3").arg(c + 1).arg(st.depth[c]).arg(q), this);
+    QString text = QString("Column %1\nDepth: %2\nMean Phred: %3").arg(c + 1).arg(st.depth[c]).arg(q);
+    if (c < (int)st.gc.size() && st.gc[c] >= 0) text += QString("\nGC (50-bp window): %1 %").arg(st.gc[c], 0, 'f', 0);
+    QToolTip::showText(e->globalPosition().toPoint(), text, this);
   }
   if (e->buttons() & Qt::LeftButton) { if (c >= 0) contig->centerOnColumn(c); }
 }

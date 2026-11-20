@@ -44,6 +44,8 @@ struct ColumnStats {
   int coveredCols = 0;
   int multiCols = 0;           // колонки с глубиной >= 2
   int lowQualCols = 0;         // колонки со средним Phred < 20
+  std::vector<float> gc;       // GC % в окне 50 оснований (по консенсусу, без него — по референсу); -1 — нет данных
+  double totalGc = -1.0;       // GC % всей последовательности
 };
 
 static const int SEL_NONE = -100;

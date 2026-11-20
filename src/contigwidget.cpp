@@ -3343,6 +3343,23 @@ void ContigWidget::computeColumnStats() {
     st.maxDepth = std::max(st.maxDepth, st.depth[c]);
   }
   st.meanDepth = st.coveredCols > 0 ? static_cast<double>(depthSum) / st.coveredCols : 0.0;
+  // GC-состав (шаг 6.14): окно 50 оснований по консенсусу без гэпов, без консенсуса — по референсу;
+  // колонка-гэп берёт значение предыдущего основания.
+  {
+    const SeqCoords &sc = consCoords().length() > 0 ? consCoords() : refCoords();
+    const std::vector<float> win = gcWindow(sc.ungapped, 50);
+    st.gc.assign(static_cast<size_t>(cols), -1.0f);
+    for (int c = 0; c < cols; ++c) {
+      const int pos = sc.posAt(c);
+      if (pos >= 1 && pos <= static_cast<int>(win.size())) st.gc[static_cast<size_t>(c)] = win[static_cast<size_t>(pos - 1)];
+    }
+    int g = 0, t = 0;
+    for (QChar ch : sc.ungapped) {
+      const char u = ch.toUpper().toLatin1();
+      if (u == 'G' || u == 'C' || u == 'S') ++g; else if (u == 'A' || u == 'T' || u == 'W') ++t;
+    }
+    st.totalGc = g + t > 0 ? 100.0 * g / (g + t) : -1.0;
+  }
   stats = std::move(st);
   emit statsChanged();
 }

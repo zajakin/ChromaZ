@@ -163,6 +163,27 @@ ConsensusResult buildConsensus(const std::vector<QString> &rows, const std::vect
   return res;
 }
 
+std::vector<float> gcWindow(const QString &seq, int window) {
+  const int n = static_cast<int>(seq.size());
+  std::vector<int> gcPrefix(static_cast<size_t>(n) + 1, 0), atPrefix(static_cast<size_t>(n) + 1, 0);
+  for (int i = 0; i < n; ++i) {
+    const char c = seq[i].toUpper().toLatin1();
+    const bool gc = c == 'G' || c == 'C' || c == 'S', at = c == 'A' || c == 'T' || c == 'W';
+    gcPrefix[static_cast<size_t>(i) + 1] = gcPrefix[static_cast<size_t>(i)] + (gc ? 1 : 0);
+    atPrefix[static_cast<size_t>(i) + 1] = atPrefix[static_cast<size_t>(i)] + (at ? 1 : 0);
+  }
+  std::vector<float> out(static_cast<size_t>(n), -1.0f);
+  const int half = std::max(1, window) / 2;
+  for (int i = 0; i < n; ++i) {
+    const int a = std::max(0, i - half), b = std::min(n, a + std::max(1, window));
+    const int a2 = std::max(0, b - std::max(1, window));   // у правого края окно сдвигается влево
+    const int g = gcPrefix[static_cast<size_t>(b)] - gcPrefix[static_cast<size_t>(a2)];
+    const int t = atPrefix[static_cast<size_t>(b)] - atPrefix[static_cast<size_t>(a2)];
+    if (g + t > 0) out[static_cast<size_t>(i)] = 100.0f * g / (g + t);
+  }
+  return out;
+}
+
 ConsensusResult buildConsensus(const std::vector<QString> &rows, int maxCols, bool iupac) {
   return buildConsensus(rows, {}, maxCols, iupac, ConsensusMode::Majority);
 }

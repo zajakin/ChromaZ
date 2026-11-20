@@ -1713,6 +1713,7 @@ void MainWindow::updateStatsLabel() {
   QString text = QString("Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q<20): %7")
       .arg(s.totalCols).arg(s.coveredCols).arg(100.0 * s.coveredCols / s.totalCols, 0, 'f', 1)
       .arg(s.meanDepth, 0, 'f', 1).arg(s.maxDepth).arg(100.0 * s.multiCols / s.totalCols, 0, 'f', 1).arg(s.lowQualCols);
+  if (s.totalGc >= 0) text += QString("   |   GC: %1%").arg(s.totalGc, 0, 'f', 1);
   const QString diff = diffTab ? diffTab->summaryText() : QString();
   if (!diff.isEmpty() && contigWidget->hasUserReference()) text += "   |   " + diff;
   statsLabel->setText(text);

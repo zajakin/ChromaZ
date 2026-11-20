@@ -1353,6 +1353,21 @@ class TestChromaZ : public QObject {
   }
 
   // ---------- консенсус с учётом качества (шаг 6.3) ----------
+  void testGcWindow() {
+    // GC в окне: 50 % на чередовании, 100 % и 0 % на однородных участках, края — окно сдвигается.
+    QString s = QString(100, 'A') + QString(100, 'G');
+    const std::vector<float> g = gcWindow(s, 50);
+    QCOMPARE(g.size(), size_t(200));
+    QCOMPARE(g[10], 0.0f);
+    QCOMPARE(g[190], 100.0f);
+    QCOMPARE(g[100], 50.0f);   // окно [75, 125): 25 A и 25 G
+    QCOMPARE(g[0], 0.0f);
+    const std::vector<float> n = gcWindow("NNNNACGT", 4);
+    QCOMPARE(n[0], -1.0f);     // только N в окне
+    QCOMPARE(gcWindow("ACGT", 50)[0], 50.0f);   // окно длиннее последовательности
+    QVERIFY(gcWindow("", 50).empty());
+  }
+
   void testColumnQualities() {
     const std::vector<int> q = {30, 20, 10, 5};
     // Удалённое основание (' ') занимает позицию в исходном риде, гэп — нет.

@@ -10,8 +10,8 @@ class QScrollArea;
 class MiniMapWidget : public QWidget {
 public:
   MiniMapWidget(ContigWidget *contig, QScrollArea *area, QWidget *parent = nullptr);
-  QSize sizeHint() const override { return QSize(700, 98); }
-  QSize minimumSizeHint() const override { return QSize(200, 76); }
+  QSize sizeHint() const override { return QSize(700, 106); }       // +8 px — полоса GC (шаг 6.14)
+  QSize minimumSizeHint() const override { return QSize(200, 84); }
 
 protected:
   void paintEvent(QPaintEvent *event) override;

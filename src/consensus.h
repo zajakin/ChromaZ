@@ -38,6 +38,11 @@ std::vector<int> columnQualities(const QString &alignedRead, const std::vector<i
 ConsensusResult buildConsensus(const std::vector<QString> &rows, const std::vector<std::vector<int>> &quals,
                                int maxCols, bool iupac, ConsensusMode mode);
 
+// GC % в окне window оснований вокруг каждой позиции последовательности без гэпов (у краёв окно
+// сдвигается внутрь; последовательность короче окна — вся). Считаются только A, C, G, T (и S как G/C,
+// W как A/T); нет таких оснований — -1.
+std::vector<float> gcWindow(const QString &ungapped, int window = 50);
+
 // Режим большинства без данных о качестве.
 ConsensusResult buildConsensus(const std::vector<QString> &rows, int maxCols, bool iupac);
 
