@@ -24,6 +24,7 @@
 #include "restriction.h"
 #include "seqcoords.h"
 #include "trimming.h"
+#include "variants.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -183,6 +184,11 @@ public:
   bool isReferenceCircular() const { return referenceCircular; }
   bool hasReferenceFeatures() const { return !referenceFeatures.empty(); }
   bool isFeaturesRowEnabled() const { return showFeatures; }
+  // Отличия консенсуса от пользовательского референса (шаг 6.6); без него — пусто.
+  std::vector<Variants::Event> differences() const;
+  bool exportDifferencesTsv(const QString &filePath) const;
+  // Выделить колонки [c0, c1] на строке консенсуса и показать их.
+  void showConsensusRange(int c0, int c1);
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
@@ -242,6 +248,7 @@ signals:
   void referenceFeaturesChanged(bool hasFeatures);   // аннотации референса заданы или сброшены
   void showFeaturesChanged(bool visible);
   void statusMessage(const QString &message);         // для строки состояния (в пакетном режиме — в stdout)
+  void consensusUpdated();                            // консенсус пересчитан (выравнивание, правка, режим)
   void trimReport(const QString &message);   // итог обрезки по качеству (для строки состояния)
 
 public slots:

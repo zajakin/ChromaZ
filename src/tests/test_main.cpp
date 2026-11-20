@@ -25,6 +25,7 @@
 #include "../seqcoords.h"
 #include "../trimming.h"
 #include "../seqfeature.h"
+#include "../variants.h"
 
 namespace {
 
@@ -1229,11 +1230,13 @@ class TestChromaZ : public QObject {
     QCOMPARE(GeneticCode::alignedFrameLine("", 0, 0), QString());
     // Стартовые кодоны.
     QCOMPARE(GeneticCode::startCodons(0), QStringList({"ATG"}));
-    QCOMPARE(GeneticCode::startCodons(1), QStringList({"ATG"}));
+    QCOMPARE(GeneticCode::startCodons(1), QStringList({"ATT", "ATC", "ATA", "ATG", "GTG"}));   // NCBI 2
     QCOMPARE(GeneticCode::startCodons(2).size(), 7);
     QVERIFY(GeneticCode::isStartCodon("gtg", 2));
     QVERIFY(!GeneticCode::isStartCodon("GTG", 0));
     QVERIFY(GeneticCode::isStartCodon("ATG", 1));
+    QVERIFY(GeneticCode::isStartCodon("ata", 1));
+    QVERIFY(!GeneticCode::isStartCodon("TTG", 1));
   }
 
   void testProteinProps() {
@@ -1545,6 +1548,130 @@ class TestChromaZ : public QObject {
     bad = SeqFeatures::toJson(g);
     bad.remove("type");
     QVERIFY(!SeqFeatures::fromJson(bad, back));
+  }
+
+  // ---------- отличия от референса (шаг 6.6) ----------
+  void testVariantsTypes() {
+    //            0123456789012345678901
+    const QString ref  = "ATGGCC-AAATTTGGGCCCAAA";
+    const QString cons = "-TGACCTAA-TTCCGGNCCA--";
+    std::vector<Variants::Read> reads(2);
+    reads[0].row = "-TGACCTAA-TTCCGGACCA--";
+    reads[0].quality.assign(22, 30);
+    reads[1].row = "-TGACCTAA-TTCCGGGCCA--";
+    reads[1].quality.assign(22, 20);
+    reads[1].reverse = true;
+    std::vector<int> cq(22, 40);
+    cq[16] = 0;
+    const auto ev = Variants::find(ref, cons, cq, reads, {}, 0);
+    QStringList got;
+    for (const auto &e : ev) got << e.position() + " " + e.typeName() + " " + e.refAllele + ">" + e.consAllele;
+    QCOMPARE(got, QStringList({"1 no coverage A>", "4 SNV G>A", "6^7 insertion >T", "9 deletion A>", "12..13 MNV TG>CC",
+                               "16 ambiguous C>N", "20..21 no coverage AA>"}));
+    const auto &snv = ev[1];
+    QCOMPARE(snv.depth, 2);
+    QCOMPARE(snv.supportFwd, 1);
+    QCOMPARE(snv.supportRev, 1);
+    QCOMPARE(snv.meanQ, 25.0);
+    QCOMPARE(snv.consQ, 40);
+    QCOMPARE(ev[3].meanQ, 25.0);                 // делеция: качество соседних оснований
+    QCOMPARE(ev[3].consQ, -1);
+    QCOMPARE(ev[3].supportFwd + ev[3].supportRev, 2);
+    QCOMPARE(ev[5].supportFwd, -1);              // неоднозначность: поддержка неприменима
+    QCOMPARE(ev[5].consQ, 0);
+    QCOMPARE(ev[0].depth, 0);
+    const Variants::Summary sum = Variants::summarize(ev);
+    QCOMPARE(sum.differences, 5);
+    QCOMPARE(sum.uncovered, 2);
+    QCOMPARE(Variants::tsvLine(ev[1]), QString("4\tSNV\tG\tA\t2\t1\t1\t25.0\t40\t\t"));
+    QCOMPARE(Variants::tsvLine(ev[3]).section('\t', 0, 3), QString("9\tdeletion\tA\t-"));
+    QVERIFY(Variants::tsvHeader().startsWith("Position\tType\tRef\tConsensus\tDepth"));
+    // Соседние замены через колонку, где гэп у референса и консенсуса, — одна MNV; рид со вставкой
+    // в этой колонке аллель консенсуса не поддерживает.
+    std::vector<Variants::Read> r2(2);
+    r2[0].row = "TTACT";
+    r2[1].row = "TT-CT";
+    const auto mnv = Variants::find("AC-GT", "TT-CT", {}, r2, {}, 0);
+    QCOMPARE(mnv.size(), size_t(1));
+    QCOMPARE(mnv[0].position(), QString("1..3"));
+    QCOMPARE(mnv[0].type, Variants::Event::MNV);
+    QCOMPARE(mnv[0].consAllele, QString("TTC"));
+    QCOMPARE(mnv[0].supportFwd, 1);
+    // Без ридов весь референс — «no coverage», и гэп консенсуса там — не делеция.
+    const auto none = Variants::find("ACGT", "----", {}, {}, {}, 0);
+    QCOMPARE(none.size(), size_t(1));
+    QCOMPARE(none[0].type, Variants::Event::NoCoverage);
+    QCOMPARE(none[0].position(), QString("1..4"));
+    // Риды, выходящие за концы референса, — не вставки.
+    std::vector<Variants::Read> over(1);
+    over[0].row = "GGACGTCC";
+    QVERIFY(Variants::find("--ACGT--", "GGACGTCC", {}, over, {}, 0).empty());
+    // N в референсе — не отличие.
+    std::vector<Variants::Read> r3(1);
+    r3[0].row = "ACGT";
+    QVERIFY(Variants::find("ANGT", "ACGT", {}, r3, {}, 0).empty());
+  }
+
+  static Variants::Event subst(int pos, const QString &refA, const QString &consA) {
+    Variants::Event e;
+    e.type = refA.size() > 1 ? Variants::Event::MNV : Variants::Event::SNV;
+    e.refFrom = pos;
+    e.refTo = pos + static_cast<int>(refA.size()) - 1;
+    e.refAllele = refA;
+    e.consAllele = consA;
+    return e;
+  }
+
+  void testVariantEffects() {
+    // Прямая CDS: ATG GAT TGG TAA (M D W *).
+    const QString ref = "ATGGATTGGTAA";
+    SeqFeature cds;
+    cds.type = "CDS";
+    cds.parts = {{0, 12}};
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(5, "A", "G"), 0), QString("D2G (GAT→GGT)"));
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(6, "T", "C"), 0), QString("D2= (GAT→GAC)"));
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(9, "G", "A"), 0), QString("W3* (nonsense)"));
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(10, "T", "C"), 0), QString("*4Q (stop lost)"));
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(3, "G", "A"), 0), QString("M1I (ATG→ATA) (start lost)"));
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(3, "G", "A"), 1), QString("M1= (ATG→ATA)"));   // митохондриальная: ATA — Met
+    // Позиции 5–7: два кодона — GAT→GGC и TGG→CGG.
+    QCOMPARE(Variants::cdsEffect(cds, ref, subst(5, "ATT", "GCC"), 0), QString("D2G (GAT→GGC), W3R (TGG→CGG)"));
+    Variants::Event del;
+    del.type = Variants::Event::Deletion;
+    del.refFrom = del.refTo = 5;
+    del.refAllele = "A";
+    QCOMPARE(Variants::cdsEffect(cds, ref, del, 0), QString("frameshift"));
+    del.refTo = 7;
+    del.refAllele = "ATT";
+    QCOMPARE(Variants::cdsEffect(cds, ref, del, 0), QString("in-frame, −1 aa"));
+    Variants::Event ins;
+    ins.type = Variants::Event::Insertion;
+    ins.refFrom = ins.refTo = 6;
+    ins.consAllele = "CCC";
+    QCOMPARE(Variants::cdsEffect(cds, ref, ins, 0), QString("in-frame, +1 aa"));
+    ins.consAllele = "CC";
+    QCOMPARE(Variants::cdsEffect(cds, ref, ins, 0), QString("frameshift"));
+    ins.refFrom = ins.refTo = 12;                      // после последнего основания CDS — вне её
+    QVERIFY(Variants::cdsEffect(cds, ref, ins, 0).isEmpty());
+    // Обратная CDS: референс — обратный комплемент, кодоны те же.
+    const QString rc = Ab1Parser::reverseComplement(ref);   // TTACCAATCCAT
+    SeqFeature rcds = cds;
+    rcds.reverse = true;
+    QCOMPARE(Variants::cdsEffect(rcds, rc, subst(8, "T", "C"), 0), QString("D2G (GAT→GGT)"));
+    // Позиция 3 референса — первое основание стоп-кодона TAA на обратной цепи: A→G даёт C в кодоне.
+    QCOMPARE(Variants::cdsEffect(rcds, rc, subst(3, "A", "G"), 0), QString("*4Q (stop lost)"));
+    Variants::Event rdel = del;
+    rdel.refFrom = rdel.refTo = 8;
+    rdel.refAllele = "T";
+    QCOMPARE(Variants::cdsEffect(rcds, rc, rdel, 0), QString("frameshift"));
+    // Через find: признак и последствие у события.
+    std::vector<Variants::Read> rr(1);
+    rr[0].row = "ATGGGTTGGTAA";
+    cds.name = "test";
+    const auto ev = Variants::find(ref, "ATGGGTTGGTAA", {}, rr, {cds}, 0);
+    QCOMPARE(ev.size(), size_t(1));
+    QCOMPARE(ev[0].feature, QString("test"));
+    QCOMPARE(ev[0].effect, QString("D2G (GAT→GGT)"));
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

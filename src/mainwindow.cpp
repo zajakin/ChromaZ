@@ -39,6 +39,7 @@
 #include <QDialogButtonBox>
 #include "apppaths.h"
 #include "trimsettingsdialog.h"
+#include "differencestab.h"
 #include "uifont.h"
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
@@ -103,6 +104,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::consensusIupacChanged, actToggleIupac, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::consensusModeChanged, this, &MainWindow::syncConsensusUi);
   connect(contigWidget, &ContigWidget::referenceFeaturesChanged, this, &MainWindow::updateFeaturesAction);
+  connect(contigWidget, &ContigWidget::userReferenceChanged, this, &MainWindow::updateDifferencesActions);
   connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
     if (batchMode) std::printf("ChromaZ: %s\n", message.toLocal8Bit().constData());
@@ -565,6 +567,13 @@ void MainWindow::createActions() {
   });
   updateFeaturesAction(false);
 
+  // Отличия от референса (шаг 6.6): кнопка открывает вкладку, стрелка — экспорт TSV.
+  actDifferences = new QAction("📋 Differences", this);
+  connect(actDifferences, &QAction::triggered, this, &MainWindow::showDifferencesTab);
+  actExportDiff = new QAction("📋 Export Differences TSV...", this);
+  connect(actExportDiff, &QAction::triggered, this, [this]() { if (diffTab) diffTab->exportTsvDialog(); });
+  updateDifferencesActions(false);
+
   actToggleOrfA = new QAction("ORF A (Ref)", this);
   actToggleOrfA->setCheckable(true);
   actToggleOrfA->setChecked(true);
@@ -702,6 +711,7 @@ void MainWindow::createMenus() {
   menuExport->addAction(actExportFasta);
   menuExport->addAction(actExportGenBank);
   menuExport->addAction(actExportImage);
+  menuExport->addAction(actExportDiff);
   fileMenu->addSeparator();
   fileMenu->addAction(actPrintExport);
   fileMenu->addSeparator();
@@ -765,6 +775,9 @@ void MainWindow::createMenus() {
   analysisMenu->addAction(actBlast);
   analysisMenu->addAction(actProps);
   analysisMenu->addAction(actVirtualGel);
+  analysisMenu->addSeparator();
+  analysisMenu->addAction(actDifferences);
+  analysisMenu->addAction(actExportDiff);
   analysisMenu->addSeparator();
   analysisMenu->addAction(actPrevSnp);
   analysisMenu->addAction(actNextSnp);
@@ -1018,6 +1031,15 @@ void MainWindow::createToolBars() {
   resultsBar->setObjectName("ResultsToolBar");
   resultsBar->addAction(analysisDock->toggleViewAction());
   resultsBar->addAction(actToggleFeatures);
+  auto *diffButton = new QToolButton(this);
+  diffButton->setDefaultAction(actDifferences);
+  diffButton->setPopupMode(QToolButton::MenuButtonPopup);
+  diffButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  diffButton->setAutoRaise(true);
+  auto *diffMenu = new QMenu(diffButton);
+  diffMenu->addAction(actExportDiff);
+  diffButton->setMenu(diffMenu);
+  resultsBar->addWidget(diffButton);
 
   addToolBarBreak(Qt::TopToolBarArea);
 
@@ -1409,6 +1431,32 @@ void MainWindow::updateFeaturesAction(bool hasFeatures) {
                                             : QStringLiteral("The reference has no annotations: load a GenBank (.gb, .gbk) reference to see its features"));
 }
 
+void MainWindow::updateDifferencesActions(bool hasReference) {
+  for (QAction *a : {actDifferences, actExportDiff}) if (a) a->setEnabled(hasReference);
+  if (actDifferences)
+    actDifferences->setToolTip(hasReference ? QStringLiteral("Differences of the consensus from the reference (the arrow exports them as TSV)")
+                                            : QStringLiteral("Load a reference sequence to see differences"));
+}
+
+void MainWindow::showDifferencesTab() {
+  if (!analysisDock || !diffTab) return;
+  analysisDock->show();
+  analysisDock->raise();
+  analysisTabs->setCurrentWidget(diffTab);
+}
+
+// Строка статистики вкладки «Coverage» и сводка отличий от референса.
+void MainWindow::updateStatsLabel() {
+  const ColumnStats &s = contigWidget->columnStats();
+  if (s.totalCols == 0 || s.maxDepth == 0) { statsLabel->setText("No alignment"); return; }
+  QString text = QString("Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q<20): %7")
+      .arg(s.totalCols).arg(s.coveredCols).arg(100.0 * s.coveredCols / s.totalCols, 0, 'f', 1)
+      .arg(s.meanDepth, 0, 'f', 1).arg(s.maxDepth).arg(100.0 * s.multiCols / s.totalCols, 0, 'f', 1).arg(s.lowQualCols);
+  const QString diff = diffTab ? diffTab->summaryText() : QString();
+  if (!diff.isEmpty() && contigWidget->hasUserReference()) text += "   |   " + diff;
+  statsLabel->setText(text);
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -1454,6 +1502,24 @@ void MainWindow::createAnalysisDock() {
   lay->addWidget(miniMap, 1);
   lay->addWidget(statsLabel);
   analysisTabs->addTab(box, "🗺 Coverage");
+  diffTab = new DifferencesTab(analysisTabs);
+  diffTab->setObjectName("DifferencesTab");
+  analysisTabs->addTab(diffTab, "📋 Differences");
+  connect(diffTab, &DifferencesTab::rangeActivated, contigWidget, &ContigWidget::showConsensusRange);
+  // Отличия пересчитываются после изменения консенсуса, референса, аннотаций или кода (с задержкой:
+  // правки идут сериями); таблица заполняется, только когда вкладка видна.
+  diffTimer = new QTimer(this);
+  diffTimer->setSingleShot(true);
+  diffTimer->setInterval(250);
+  connect(diffTimer, &QTimer::timeout, this, [this]() {
+    const bool hasRef = contigWidget->hasUserReference();
+    diffTab->setEvents(hasRef ? contigWidget->differences() : std::vector<Variants::Event>(), hasRef);
+    updateStatsLabel();
+  });
+  connect(contigWidget, &ContigWidget::consensusUpdated, diffTimer, qOverload<>(&QTimer::start));
+  connect(contigWidget, &ContigWidget::userReferenceChanged, diffTimer, qOverload<>(&QTimer::start));
+  connect(contigWidget, &ContigWidget::referenceFeaturesChanged, diffTimer, qOverload<>(&QTimer::start));
+  connect(contigWidget, &ContigWidget::translationTableChanged, diffTimer, qOverload<>(&QTimer::start));
   analysisDock->setWidget(analysisTabs);
   addDockWidget(Qt::BottomDockWidgetArea, analysisDock);
   analysisDock->toggleViewAction()->setText("🗂 Analysis Panel");
@@ -1462,13 +1528,7 @@ void MainWindow::createAnalysisDock() {
   // readSettings() затёр бы сохранённые настройки.
   connect(analysisTabs, &QTabWidget::currentChanged, this, [this](int) { writeSettings(); });
 
-  connect(contigWidget, &ContigWidget::statsChanged, this, [this]() {
-    const ColumnStats &s = contigWidget->columnStats();
-    if (s.totalCols == 0 || s.maxDepth == 0) { statsLabel->setText("No alignment"); return; }
-    statsLabel->setText(QString("Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q<20): %7")
-        .arg(s.totalCols).arg(s.coveredCols).arg(100.0 * s.coveredCols / s.totalCols, 0, 'f', 1)
-        .arg(s.meanDepth, 0, 'f', 1).arg(s.maxDepth).arg(100.0 * s.multiCols / s.totalCols, 0, 'f', 1).arg(s.lowQualCols));
-  });
+  connect(contigWidget, &ContigWidget::statsChanged, this, &MainWindow::updateStatsLabel);
 }
 
 // ---- командная строка ----
@@ -1644,6 +1704,14 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     const QString f = p.value("export-pdf");
     int bases = p.isSet("pdf-bases") ? p.value("pdf-bases").toInt() : 60;
     cliSteps.push_back([this, f, bases, reportOutput]() { reportOutput(contigWidget->exportPdfReport(f, bases), f, "PDF"); });
+  }
+  if (p.isSet("export-diff")) {
+    const QString f = p.value("export-diff");
+    cliSteps.push_back([this, f, reportOutput]() {
+      if (!contigWidget->hasUserReference())
+        reportError("Export", "--export-diff compares the consensus with a reference: add --reference <file> (or open a project with a reference).");
+      else reportOutput(contigWidget->exportDifferencesTsv(f), f, "differences");
+    });
   }
   if (p.isSet("export-ph")) {
     const QString f = p.value("export-ph");

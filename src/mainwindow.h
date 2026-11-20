@@ -69,6 +69,9 @@ private slots:
   void syncConsensusUi(int mode);
   void showTrimSettings();
   void updateFeaturesAction(bool hasFeatures);
+  void updateDifferencesActions(bool hasReference);
+  void updateStatsLabel();
+  void showDifferencesTab();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -119,6 +122,10 @@ private:
   QToolBar *resultsBar = nullptr;          // панель «Results & Annotations»
   QMenu *menuExport = nullptr;             // File → Export
   QMenu *menuHeaderRows = nullptr;         // View → Header Rows
+  class DifferencesTab *diffTab = nullptr;   // вкладка «Differences» (шаг 6.6)
+  QTimer *diffTimer = nullptr;             // пересчёт отличий после изменения консенсуса
+  QAction *actDifferences = nullptr;
+  QAction *actExportDiff = nullptr;
   MiniMapWidget *miniMap = nullptr;
   QLabel *statsLabel = nullptr;
   QSpinBox *refineSpin = nullptr;

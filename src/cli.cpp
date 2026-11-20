@@ -51,6 +51,7 @@ void setupParser(QCommandLineParser &p) {
     {"export-png", "Save the alignment view as PNG.", "file"},
     {"export-pdf", "Write a PDF alignment report.", "file"},
     {"pdf-bases", "Bases per line in the PDF report (default 60).", "n"},
+    {"export-diff", "Write the differences of the consensus from the reference as TSV (needs --reference).", "file"},
     {"export-ph", "Write the heteroplasmy report as TSV (with the current thresholds, also without --heteroplasmy).", "file"},
     {"save-project", "Save the resulting workspace as a .ChromaZ project.", "file"},
     {"quit", "Exit after performing the requested exports (batch mode)."},

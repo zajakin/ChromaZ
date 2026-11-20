@@ -81,10 +81,16 @@ int tableForNcbi(int ncbiTable) {
 
 const QStringList &startCodons(int table) {
   static const QStringList atgOnly{QStringLiteral("ATG")};
+  static const QStringList mito{QStringLiteral("ATT"), QStringLiteral("ATC"), QStringLiteral("ATA"),
+                                QStringLiteral("ATG"), QStringLiteral("GTG")};
   static const QStringList bacterial{QStringLiteral("ATG"), QStringLiteral("GTG"), QStringLiteral("TTG"),
                                      QStringLiteral("CTG"), QStringLiteral("ATT"), QStringLiteral("ATC"),
                                      QStringLiteral("ATA")};
-  return validTable(table) == 2 ? bacterial : atgOnly;
+  switch (validTable(table)) {
+  case 1: return mito;
+  case 2: return bacterial;
+  default: return atgOnly;
+  }
 }
 
 bool isStartCodon(const QString &codon, int table) {

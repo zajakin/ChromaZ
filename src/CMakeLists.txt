@@ -85,6 +85,8 @@ add_executable(ChromaZ WIN32
     ab1parser.h
     seqfeature.cpp
     seqfeature.h
+    variants.cpp
+    variants.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp
@@ -123,6 +125,8 @@ add_executable(ChromaZ WIN32
     trimming.h
     trimsettingsdialog.cpp
     trimsettingsdialog.h
+    differencestab.cpp
+    differencestab.h
     gelmath.h
     projectio.h
     samalign.cpp
@@ -181,6 +185,8 @@ add_executable(ChromaZTests
     ab1parser.h
     seqfeature.cpp
     seqfeature.h
+    variants.cpp
+    variants.h
     cli.cpp
     cli.h
     alignmentengine.cpp

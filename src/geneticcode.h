@@ -27,7 +27,8 @@ QString alignedFrameLine(const QString &gappedRow, int frame, int table);
 // Номер таблицы по номеру NCBI (/transl_table): 1 → 0, 2 → 1, 11 → 2; другие — -1 (не поддерживается).
 int tableForNcbi(int ncbiTable);
 
-// Стартовые кодоны: ATG; в бактериальной таблице — ещё GTG, TTG, CTG, ATT, ATC, ATA.
+// Стартовые кодоны: стандартная таблица — ATG; митохондриальная — ATT, ATC, ATA, ATG, GTG (NCBI 2);
+// бактериальная — ATG, GTG, TTG, CTG, ATT, ATC, ATA (NCBI 11).
 const QStringList &startCodons(int table);
 bool isStartCodon(const QString &codon, int table);
 

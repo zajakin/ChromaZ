@@ -2574,6 +2574,7 @@ void ContigWidget::calculateConsensusAndSNPs() {
   currentSnpIdx = -1;
   computeColumnStats();
   computeHeteroplasmy();
+  emit consensusUpdated();
 }
 
 // ---------- точечная гетероплазмия (метод PHFinder, см. heteroplasmy.h) ----------
@@ -4115,4 +4116,41 @@ bool ContigWidget::mapFeatureToConsensus(const SeqFeature &f, SeqFeature &out) c
     out.parts.push_back({start, end});
   }
   return true;
+}
+
+// ---------- отличия от референса (шаг 6.6) ----------
+
+std::vector<Variants::Event> ContigWidget::differences() const {
+  if (!hasUserReference()) return {};
+  std::vector<Variants::Read> reads;
+  for (const AlignedTrack &tr : tracks) {
+    if (!tr.inContig || tr.alignment.alignedRead.isEmpty()) continue;   // как в консенсусе
+    Variants::Read r;
+    r.row = tr.alignment.alignedRead;
+    r.quality = columnQualities(tr.alignment.alignedRead, tr.originalData.qualityScores, tr.alignment.isReverseComplement);
+    r.reverse = tr.alignment.isReverseComplement;
+    reads.push_back(std::move(r));
+  }
+  return Variants::find(referenceSeq, consensusSeq, consensusQual, reads, referenceFeatures, translationTable);
+}
+
+bool ContigWidget::exportDifferencesTsv(const QString &filePath) const {
+  if (!hasUserReference()) return false;
+  QSaveFile f(filePath);
+  if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) return false;
+  QTextStream out(&f);
+  out << Variants::tsvHeader() << "\n";
+  for (const Variants::Event &e : differences()) out << Variants::tsvLine(e) << "\n";
+  out.flush();
+  return f.commit();
+}
+
+void ContigWidget::showConsensusRange(int c0, int c1) {
+  if (c0 < 0 || c1 < c0) return;
+  selTrack = SEL_CONSENSUS;
+  selStartCol = c0;
+  selEndCol = c1;
+  isSelecting = false;
+  centerOnColumn((c0 + c1) / 2);
+  update();
 }
