@@ -40,6 +40,9 @@ struct EnzymeCuts {
 };
 std::vector<EnzymeCuts> cutsByName(const std::vector<RestEnzyme> &enzymes, const QString &ungapped);
 
+// Число определённых оснований сайта (без N): «Site ≥ 6 bp» в подборках ферментов (BglI GCCNNNNNGGC — 6).
+int specificSiteLength(const QString &motif);
+
 } // namespace Restriction
 
 #endif // RESTRICTION_H

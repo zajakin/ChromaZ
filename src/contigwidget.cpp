@@ -51,6 +51,11 @@
 #include <QGroupBox>
 #include <QImage>
 #include <QListView>
+#include <QSignalBlocker>
+#include <functional>
+#include <QComboBox>
+#include <QHeaderView>
+#include <QTableView>
 #include <QStandardItemModel>
 #include <QSortFilterProxyModel>
 #include <QSettings>
@@ -500,44 +505,78 @@ void ContigWidget::showEnzymeSelectionDialog() {
     QMessageBox::information(this, "Restriction Enzymes", "No restriction enzymes loaded in database.");
     return;
   }
-  
+
   QDialog dialog(this);
   dialog.setWindowTitle("Select Restriction Enzymes to Display");
-  dialog.resize(520, 600);
+  dialog.resize(640, 660);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
-  
+
   QHBoxLayout *searchLayout = new QHBoxLayout();
   searchLayout->addWidget(new QLabel("🔍 Filter:"));
   QLineEdit *filterEdit = new QLineEdit(&dialog);
   filterEdit->setPlaceholderText("Type enzyme name or alias (e.g. EcoRI, PsiI, BamHI)...");
   filterEdit->setClearButtonEnabled(true);
   searchLayout->addWidget(filterEdit);
+  // Подборки (шаг 6.11): число разрезов — в консенсусе или в пользовательском референсе.
+  searchLayout->addWidget(new QLabel(" Count sites in:"));
+  QComboBox *countIn = new QComboBox(&dialog);
+  countIn->setObjectName("EnzymeCountIn");
+  countIn->addItem("Consensus", 1);
+  if (hasUserReference()) countIn->addItem("Reference", 0);
+  searchLayout->addWidget(countIn);
   layout->addLayout(searchLayout);
-  
-  QStandardItemModel model(this);
+
+  QStandardItemModel model(0, 3, &dialog);
+  model.setHorizontalHeaderLabels({"Enzyme", "Site", "Sites"});
   for (size_t i = 0; i < restrictionEnzymes.size(); ++i) {
     const auto &enz = restrictionEnzymes[i];
-    QString itemText = QString("%1  [%2]").arg(enz.name, -22).arg(enz.motif);
-    QStandardItem *item = new QStandardItem(itemText);
+    QStandardItem *item = new QStandardItem(enz.name);
     item->setCheckable(true);
+    item->setEditable(false);
     item->setCheckState(enz.enabled ? Qt::Checked : Qt::Unchecked);
     item->setData(static_cast<int>(i), Qt::UserRole);
-    model.appendRow(item);
+    QStandardItem *site = new QStandardItem(enz.motif);
+    site->setEditable(false);
+    QStandardItem *sites = new QStandardItem();
+    sites->setEditable(false);
+    model.appendRow({item, site, sites});
   }
-  
-  QSortFilterProxyModel proxy(this);
+  // Число разрезов по имени фермента (изошизомеры одного имени — объединённые позиции, шаг 6.2).
+  std::vector<int> cutCount(restrictionEnzymes.size(), 0);
+  auto updateCounts = [&]() {
+    const QString seq = countIn->currentData().toInt() == 0 ? refCoords().ungapped.toUpper() : consCoords().ungapped.toUpper();
+    std::map<QString, int> byName;
+    for (const auto &ec : Restriction::cutsByName(restrictionEnzymes, seq)) byName[ec.name] = static_cast<int>(ec.cuts.size());
+    for (int r = 0; r < model.rowCount(); ++r) {
+      const int idx = model.item(r, 0)->data(Qt::UserRole).toInt();
+      const auto it = byName.find(restrictionEnzymes[static_cast<size_t>(idx)].name);
+      cutCount[static_cast<size_t>(idx)] = it == byName.end() ? 0 : it->second;
+      model.item(r, 2)->setData(cutCount[static_cast<size_t>(idx)], Qt::DisplayRole);
+    }
+  };
+  updateCounts();
+  connect(countIn, &QComboBox::currentIndexChanged, &dialog, [&](int) { updateCounts(); });
+
+  QSortFilterProxyModel proxy(&dialog);
   proxy.setSourceModel(&model);
   proxy.setFilterCaseSensitivity(Qt::CaseInsensitive);
-  
+  proxy.setFilterKeyColumn(-1);   // по имени и по сайту
   connect(filterEdit, &QLineEdit::textChanged, &proxy, [&](const QString &txt) {
     proxy.setFilterRegularExpression(QRegularExpression(QRegularExpression::escape(txt), QRegularExpression::CaseInsensitiveOption));
   });
-  
-  QListView listView(&dialog);
-  listView.setModel(&proxy);
-  listView.setFont(monoFont(9));
-  layout->addWidget(&listView);
-  
+
+  QTableView view(&dialog);
+  view.setObjectName("EnzymeTable");
+  view.setModel(&proxy);
+  view.setFont(monoFont(9));
+  view.setSortingEnabled(true);
+  view.sortByColumn(0, Qt::AscendingOrder);
+  view.setSelectionBehavior(QAbstractItemView::SelectRows);
+  view.verticalHeader()->setVisible(false);
+  view.horizontalHeader()->setStretchLastSection(true);
+  view.resizeColumnsToContents();
+  layout->addWidget(&view);
+
   QLabel *lblCount = new QLabel(&dialog);
   auto updateCounter = [&]() {
     int active = 0;
@@ -549,30 +588,97 @@ void ContigWidget::showEnzymeSelectionDialog() {
   updateCounter();
   connect(&model, &QStandardItemModel::itemChanged, updateCounter);
   layout->addWidget(lblCount);
-  
+
+  auto checkWhere = [&](const std::function<bool(int)> &keep) {
+    for (int r = 0; r < model.rowCount(); ++r)
+      model.item(r)->setCheckState(keep(model.item(r)->data(Qt::UserRole).toInt()) ? Qt::Checked : Qt::Unchecked);
+  };
   QHBoxLayout *actionBtns = new QHBoxLayout();
   QPushButton *btnSelectAll = new QPushButton("Check All");
   QPushButton *btnDeselectAll = new QPushButton("Uncheck All");
   QPushButton *btnInvert = new QPushButton("Invert");
-  
-  connect(btnSelectAll, &QPushButton::clicked, [&]() {
-    for (int r = 0; r < model.rowCount(); ++r) model.item(r)->setCheckState(Qt::Checked);
-  });
-  connect(btnDeselectAll, &QPushButton::clicked, [&]() {
-    for (int r = 0; r < model.rowCount(); ++r) model.item(r)->setCheckState(Qt::Unchecked);
-  });
+  connect(btnSelectAll, &QPushButton::clicked, [&]() { checkWhere([](int) { return true; }); });
+  connect(btnDeselectAll, &QPushButton::clicked, [&]() { checkWhere([](int) { return false; }); });
   connect(btnInvert, &QPushButton::clicked, [&]() {
     for (int r = 0; r < model.rowCount(); ++r) {
       auto *item = model.item(r);
       item->setCheckState(item->checkState() == Qt::Checked ? Qt::Unchecked : Qt::Checked);
     }
   });
-  
   actionBtns->addWidget(btnSelectAll);
   actionBtns->addWidget(btnDeselectAll);
   actionBtns->addWidget(btnInvert);
   layout->addLayout(actionBtns);
-  
+
+  // Подборки по числу разрезов; «Site ≥ 6 bp» сужает уже отмеченные (с «Unique cutters» — unique 6+ cutters).
+  QHBoxLayout *cutterBtns = new QHBoxLayout();
+  QPushButton *btnUnique = new QPushButton("Unique cutters");
+  QPushButton *btnTwo = new QPushButton("Two cutters");
+  QPushButton *btnNone = new QPushButton("Non-cutters");
+  QPushButton *btnSix = new QPushButton("Site ≥ 6 bp");
+  btnSix->setToolTip("Keep only the checked enzymes whose site has at least 6 defined bases (after «Unique cutters»: unique 6+ cutters)");
+  connect(btnUnique, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 1; }); });
+  connect(btnTwo, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 2; }); });
+  connect(btnNone, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 0; }); });
+  connect(btnSix, &QPushButton::clicked, [&]() {
+    for (int r = 0; r < model.rowCount(); ++r) {
+      auto *item = model.item(r);
+      const int i = item->data(Qt::UserRole).toInt();
+      if (item->checkState() == Qt::Checked && Restriction::specificSiteLength(restrictionEnzymes[static_cast<size_t>(i)].motif) < 6)
+        item->setCheckState(Qt::Unchecked);
+    }
+  });
+  for (QPushButton *b : {btnUnique, btnTwo, btnNone, btnSix}) cutterBtns->addWidget(b);
+  layout->addLayout(cutterBtns);
+
+  // Именованные наборы (имя → ферменты) — в настройках, общие для всех проектов.
+  std::unique_ptr<QSettings> setsHolder = AppPaths::settings();
+  QVariantMap sets = setsHolder->value("enzymeSets").toMap();
+  QHBoxLayout *setRow = new QHBoxLayout();
+  setRow->addWidget(new QLabel("Set:"));
+  QComboBox *setCombo = new QComboBox(&dialog);
+  setCombo->setObjectName("EnzymeSetCombo");
+  auto fillSets = [&]() {
+    const QSignalBlocker block(setCombo);
+    setCombo->clear();
+    setCombo->addItem("— choose a saved set —");
+    for (auto it = sets.begin(); it != sets.end(); ++it) setCombo->addItem(it.key());
+  };
+  fillSets();
+  setRow->addWidget(setCombo, 1);
+  QPushButton *btnSaveSet = new QPushButton("Save as...");
+  QPushButton *btnDeleteSet = new QPushButton("Delete");
+  setRow->addWidget(btnSaveSet);
+  setRow->addWidget(btnDeleteSet);
+  layout->addLayout(setRow);
+  connect(setCombo, &QComboBox::currentIndexChanged, &dialog, [&](int index) {
+    if (index <= 0) return;
+    const QStringList names = sets.value(setCombo->itemText(index)).toStringList();
+    checkWhere([&](int i) { return names.contains(restrictionEnzymes[static_cast<size_t>(i)].name); });
+  });
+  connect(btnSaveSet, &QPushButton::clicked, &dialog, [&]() {
+    bool ok = false;
+    const QString name = QInputDialog::getText(&dialog, "Save Enzyme Set", "Name of the set:", QLineEdit::Normal,
+                                               setCombo->currentIndex() > 0 ? setCombo->currentText() : QString(), &ok).trimmed();
+    if (!ok || name.isEmpty()) return;
+    QStringList names;
+    for (int r = 0; r < model.rowCount(); ++r)
+      if (model.item(r)->checkState() == Qt::Checked) {
+        const QString n = restrictionEnzymes[static_cast<size_t>(model.item(r)->data(Qt::UserRole).toInt())].name;
+        if (!names.contains(n)) names << n;
+      }
+    sets[name] = names;
+    setsHolder->setValue("enzymeSets", sets);
+    fillSets();
+    setCombo->setCurrentIndex(setCombo->findText(name));
+  });
+  connect(btnDeleteSet, &QPushButton::clicked, &dialog, [&]() {
+    if (setCombo->currentIndex() <= 0) return;
+    sets.remove(setCombo->currentText());
+    setsHolder->setValue("enzymeSets", sets);
+    fillSets();
+  });
+
   QHBoxLayout *dlgBtns = new QHBoxLayout();
   QPushButton *btnOk = new QPushButton("Apply");
   QPushButton *btnCancel = new QPushButton("Cancel");
@@ -581,10 +687,10 @@ void ContigWidget::showEnzymeSelectionDialog() {
   dlgBtns->addWidget(btnCancel);
   dlgBtns->addWidget(btnOk);
   layout->addLayout(dlgBtns);
-  
+
   connect(btnCancel, &QPushButton::clicked, &dialog, &QDialog::reject);
   connect(btnOk, &QPushButton::clicked, &dialog, &QDialog::accept);
-  
+
   if (dialog.exec() == QDialog::Accepted) {
     QStringList disabledList;
     for (int r = 0; r < model.rowCount(); ++r) {

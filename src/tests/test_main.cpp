@@ -1306,6 +1306,22 @@ class TestChromaZ : public QObject {
     QVERIFY(!byName[1].enabled);
   }
 
+  void testEnzymeSiteCounts() {
+    // Подборки ферментов (шаг 6.11): число разрезов по имени и длина сайта без N.
+    std::vector<RestEnzyme> list = {{"EcoRI", "GAATTC", 1, true}, {"BamHI", "GGATCC", 1, true},
+                                    {"HindIII", "AAGCTT", 1, true}, {"BglI", "GCCNNNNNGGC", 7, true}};
+    const QString seq = "TTGAATTCAAAAGGATCCAAAAGGATCCAAAAGCCAAAAAGGCTT";
+    std::map<QString, int> count;
+    for (const auto &ec : Restriction::cutsByName(list, seq)) count[ec.name] = static_cast<int>(ec.cuts.size());
+    QCOMPARE(count["EcoRI"], 1);       // уникальный
+    QCOMPARE(count["BamHI"], 2);       // два разреза
+    QCOMPARE(count.count("HindIII"), size_t(0));   // не режет
+    QCOMPARE(count["BglI"], 1);
+    QCOMPARE(Restriction::specificSiteLength("GCCNNNNNGGC"), 6);
+    QCOMPARE(Restriction::specificSiteLength("GATC"), 4);
+    QCOMPARE(Restriction::specificSiteLength("GANTC"), 4);
+  }
+
   void testSeqCoords() {
     SeqCoords sc;
     QVERIFY(!sc.isFor(""));

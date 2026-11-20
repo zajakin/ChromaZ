@@ -110,4 +110,10 @@ std::vector<EnzymeCuts> cutsByName(const std::vector<RestEnzyme> &enzymes, const
   return out;
 }
 
+int specificSiteLength(const QString &motif) {
+  int n = 0;
+  for (QChar c : motif) if (c.isLetter() && c.toUpper() != QLatin1Char('N')) ++n;
+  return n;
+}
+
 } // namespace Restriction
