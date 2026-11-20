@@ -29,6 +29,7 @@
 #include "../primers.h"
 #include "../orfs.h"
 #include "../seqsearch.h"
+#include "../seqexport.h"
 
 namespace {
 
@@ -1926,6 +1927,64 @@ class TestChromaZ : public QObject {
     // Код: TGA — W в митохондриальной таблице.
     QVERIFY(SeqSearch::findProtein("ATGTGA", "MW", 0, 0).empty());
     QCOMPARE(SeqSearch::findProtein("ATGTGA", "MW", 1, 0).size(), size_t(1));
+  }
+
+  // ---------- экспорт (шаг 6.12) ----------
+  void testScfRoundTrip() {
+    Ab1Data d;
+    d.sequence = "ACGTTGCAAGT";
+    std::mt19937 rng(3);
+    const int samples = 400;
+    for (auto *ch : {&d.traceA, &d.traceC, &d.traceG, &d.traceT}) {
+      ch->resize(samples);
+      for (int &v : *ch) v = static_cast<int>(rng() % 3000);
+    }
+    d.traceG[10] = 65535;                 // предел 16 бит
+    d.traceT[20] = 0;
+    for (int i = 0; i < d.sequence.size(); ++i) { d.basePositions.push_back(15 + 35 * i); d.qualityScores.push_back(10 + 3 * i); }
+    QTemporaryDir dir;
+    const QString path = dir.filePath("edited.scf");
+    QVERIFY(SeqExport::writeFile(path, SeqExport::scfV3(d, "read 1")));
+    const Ab1Data back = Ab1Parser::parse(path);
+    QVERIFY2(back.isValid, qPrintable(back.errorMessage));
+    QCOMPARE(back.sequence, d.sequence);
+    QCOMPARE(back.basePositions, d.basePositions);
+    QCOMPARE(back.qualityScores, d.qualityScores);
+    QCOMPARE(back.traceA, d.traceA);
+    QCOMPARE(back.traceC, d.traceC);
+    QCOMPARE(back.traceG, d.traceG);
+    QCOMPARE(back.traceT, d.traceT);
+    // Значения больше 65535 ограничиваются; удалённые основания выбрасываются с пиком и качеством.
+    Ab1Data e = d;
+    e.traceA[5] = 70000;
+    e.sequence[3] = ' ';
+    QVERIFY(SeqExport::writeFile(path, SeqExport::scfV3(e, "read 2")));
+    const Ab1Data b2 = Ab1Parser::parse(path);
+    QCOMPARE(b2.traceA[5], 65535);
+    QCOMPARE(b2.sequence, QString("ACGTGCAAGT"));
+    QCOMPARE(b2.basePositions.size(), size_t(10));
+    QCOMPARE(b2.basePositions[3], d.basePositions[4]);
+    QCOMPARE(b2.qualityScores[3], d.qualityScores[4]);
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::ReadOnly));
+    const QByteArray raw = f.readAll();
+    QVERIFY(raw.startsWith(".scf"));
+    QCOMPARE(raw.mid(36, 4), QByteArray("3.00"));
+    QVERIFY(raw.endsWith(QByteArray("NAME=read 2\n") + QByteArray(1, '\0')));
+  }
+
+  void testFastqFasta() {
+    bool defaulted = false;
+    const QString fq = SeqExport::fastq({{"r1", "ACGT", {0, 40, 93, 120}}, {"r2", "GGC", {}}}, &defaulted);
+    const QStringList lines = fq.split('\n', Qt::SkipEmptyParts);
+    QCOMPARE(lines.size(), 8);
+    QCOMPARE(lines[0], QString("@r1"));
+    QCOMPARE(lines[3], QString(QString(QChar(33)) + QChar(73) + QChar(126) + QChar(126)));   // 0, 40, 93, 120 → 93
+    QCOMPARE(lines[3].size(), lines[1].size());   // длина качества = длина последовательности
+    QCOMPARE(lines[7], QString("555"));            // без качества — Q20
+    QVERIFY(defaulted);
+    const QString fa = SeqExport::fasta({{"x", QString(130, 'A'), {}}}, 60);
+    QCOMPARE(fa.count('\n'), 4);                   // заголовок + 60 + 60 + 10
   }
 
   // ---------- обрезка по качеству (шаг 6.4) ----------

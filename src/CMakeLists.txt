@@ -93,6 +93,8 @@ add_executable(ChromaZ WIN32
     orfs.h
     seqsearch.cpp
     seqsearch.h
+    seqexport.cpp
+    seqexport.h
     alignmentengine.cpp
     alignmentengine.h
     alignjob.cpp
@@ -205,6 +207,8 @@ add_executable(ChromaZTests
     orfs.h
     seqsearch.cpp
     seqsearch.h
+    seqexport.cpp
+    seqexport.h
     cli.cpp
     cli.h
     alignmentengine.cpp

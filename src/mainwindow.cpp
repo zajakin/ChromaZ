@@ -512,6 +512,20 @@ void MainWindow::createActions() {
       QMessageBox::warning(this, "Export View PNG", "The view could not be exported (the image may be too large — zoom out and try again):\n" + p);
   });
   
+  // Экспорт выравнивания, ридов, консенсуса с качеством и отредактированных хроматограмм (шаг 6.12).
+  actExportAligned = new QAction("🧬 Export Aligned Reads (gapped FASTA)...", this);
+  connect(actExportAligned, &QAction::triggered, this, &MainWindow::exportAlignedReads);
+  actExportReadsFasta = new QAction("📄 Export Reads (FASTA)...", this);
+  connect(actExportReadsFasta, &QAction::triggered, this, [this]() { exportReadsDialog(false); });
+  actExportReadsFastq = new QAction("📄 Export Reads (FASTQ)...", this);
+  connect(actExportReadsFastq, &QAction::triggered, this, [this]() { exportReadsDialog(true); });
+  actExportConsFastq = new QAction("📄 Export Consensus (FASTQ)...", this);
+  actExportConsFastq->setToolTip("The consensus without gaps, with the quality of each base (quality-weighted consensus)");
+  connect(actExportConsFastq, &QAction::triggered, this, &MainWindow::exportConsensusFastqDialog);
+  actExportScf = new QAction("📈 Export Edited Trace (SCF)...", this);
+  actExportScf->setToolTip("The selected read (or all reads into a folder) as SCF v3 with the edits and trimming");
+  connect(actExportScf, &QAction::triggered, this, &MainWindow::exportScfDialog);
+
   actPrintExport = new QAction("🖨 Print & Export PDF Report...", this);
   actPrintExport->setShortcut(QKeySequence::Print);
   connect(actPrintExport, &QAction::triggered, contigWidget, &ContigWidget::showPrintExportDialog);
@@ -865,6 +879,13 @@ void MainWindow::createMenus() {
   menuExport->addAction(actExportFasta);
   menuExport->addAction(actExportGenBank);
   menuExport->addAction(actExportImage);
+  menuExport->addSeparator();
+  menuExport->addAction(actExportAligned);
+  menuExport->addAction(actExportReadsFasta);
+  menuExport->addAction(actExportReadsFastq);
+  menuExport->addAction(actExportConsFastq);
+  menuExport->addAction(actExportScf);
+  menuExport->addSeparator();
   menuExport->addAction(actExportDiff);
   fileMenu->addSeparator();
   fileMenu->addAction(actPrintExport);
@@ -1029,6 +1050,15 @@ void MainWindow::createToolBars() {
   fileBar->addAction(actClear);
   fileBar->addAction(actSaveProj);
   fileBar->addAction(actPrintExport);
+  // «📤 Export» — все пункты File → Export (правило 6.0).
+  auto *exportButton = new QToolButton(this);
+  exportButton->setText("📤 Export");
+  exportButton->setToolTip("Export the consensus, the alignment, the reads, traces, images and tables");
+  exportButton->setPopupMode(QToolButton::InstantPopup);
+  exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  exportButton->setAutoRaise(true);
+  exportButton->setMenu(menuExport);
+  fileBar->addWidget(exportButton);
 
   // 2. Панель выравнивания и параметров сборки
   QToolBar *alignBar = addToolBar("Alignment & Assembly");
@@ -1782,6 +1812,56 @@ void MainWindow::showBookmarksTab() {
   analysisTabs->setCurrentWidget(bookmarksTab);
 }
 
+// ---- экспорт (шаг 6.12) ----
+void MainWindow::exportAlignedReads() {
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Aligned Reads", "There are no reads to export."); return; }
+  const QString path = QFileDialog::getSaveFileName(this, "Export Aligned Reads", "aligned_reads.fasta", "FASTA (*.fasta *.fa)");
+  if (path.isEmpty()) return;
+  bool withExcluded = false;
+  if (const int n = contigWidget->excludedReadCount(); n > 0)
+    withExcluded = QMessageBox::question(this, "Export Aligned Reads", QString("Include the %1 reads excluded from the contig?").arg(n)) == QMessageBox::Yes;
+  if (!contigWidget->exportAlignedFasta(path, withExcluded)) QMessageBox::warning(this, "Export Aligned Reads", "The file could not be written:\n" + path);
+  else statusBar()->showMessage("Aligned reads written: " + QDir::toNativeSeparators(path), 6000);
+}
+
+void MainWindow::exportReadsDialog(bool fastq) {
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Reads", "There are no reads to export."); return; }
+  bool ok = false;
+  const QString orientation = QInputDialog::getItem(this, "Export Reads", "Orientation of the reads:",
+                                                    {"As aligned (reverse reads reverse-complemented)", "Original (as read)"}, 0, false, &ok);
+  if (!ok) return;
+  const QString path = QFileDialog::getSaveFileName(this, "Export Reads", fastq ? "reads.fastq" : "reads.fasta",
+                                                    fastq ? "FASTQ (*.fastq *.fq)" : "FASTA (*.fasta *.fa)");
+  if (path.isEmpty()) return;
+  QString warning;
+  if (!contigWidget->exportReads(path, fastq, orientation.startsWith("As aligned"), &warning))
+    QMessageBox::warning(this, "Export Reads", "The file could not be written:\n" + path);
+  else statusBar()->showMessage(warning.isEmpty() ? "Reads written: " + QDir::toNativeSeparators(path) : warning, 10000);
+}
+
+void MainWindow::exportConsensusFastqDialog() {
+  const QString path = QFileDialog::getSaveFileName(this, "Export Consensus FASTQ", "consensus.fastq", "FASTQ (*.fastq *.fq)");
+  if (path.isEmpty()) return;
+  if (!contigWidget->exportConsensusFastq(path))
+    QMessageBox::warning(this, "Export Consensus FASTQ", "Nothing was exported: there is no consensus sequence or the file could not be written:\n" + path);
+}
+
+void MainWindow::exportScfDialog() {
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Edited Trace", "There are no reads to export."); return; }
+  const int t = contigWidget->selectedTrack();
+  if (t >= 0) {
+    const QString path = QFileDialog::getSaveFileName(this, "Export Edited Trace (SCF)", "edited.scf", "SCF (*.scf)");
+    if (path.isEmpty()) return;
+    if (!contigWidget->exportTraceScf(t, path))
+      QMessageBox::warning(this, "Export Edited Trace", "The read has no trace data, or the file could not be written:\n" + path);
+    return;
+  }
+  const QString dir = QFileDialog::getExistingDirectory(this, "Folder for the edited traces of all reads (SCF)");
+  if (dir.isEmpty()) return;
+  const int written = contigWidget->exportAllTracesScf(dir);
+  statusBar()->showMessage(QString("%1 of %2 reads written as SCF to %3").arg(written).arg(contigWidget->trackCount()).arg(QDir::toNativeSeparators(dir)), 10000);
+}
+
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
@@ -2057,6 +2137,17 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
     int bases = p.isSet("pdf-bases") ? p.value("pdf-bases").toInt() : 60;
     cliSteps.push_back([this, f, bases, reportOutput]() { reportOutput(contigWidget->exportPdfReport(f, bases), f, "PDF"); });
   }
+  if (p.isSet("export-aligned")) { const QString f = p.value("export-aligned"); cliSteps.push_back([this, f, reportOutput]() { reportOutput(contigWidget->exportAlignedFasta(f, false), f, "aligned reads"); }); }
+  if (p.isSet("export-reads")) {
+    const QString f = p.value("export-reads");
+    cliSteps.push_back([this, f, reportOutput]() {
+      const bool fq = f.endsWith(".fastq", Qt::CaseInsensitive) || f.endsWith(".fq", Qt::CaseInsensitive);
+      QString warning;
+      reportOutput(contigWidget->exportReads(f, fq, true, &warning), f, fq ? "reads (FASTQ)" : "reads (FASTA)");
+      if (!warning.isEmpty()) std::printf("ChromaZ: %s\n", warning.toLocal8Bit().constData());
+    });
+  }
+  if (p.isSet("export-consensus-fastq")) { const QString f = p.value("export-consensus-fastq"); cliSteps.push_back([this, f, reportOutput]() { reportOutput(contigWidget->exportConsensusFastq(f), f, "consensus FASTQ"); }); }
   if (p.isSet("export-diff")) {
     const QString f = p.value("export-diff");
     cliSteps.push_back([this, f, reportOutput]() {

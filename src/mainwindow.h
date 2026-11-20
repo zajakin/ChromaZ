@@ -79,6 +79,10 @@ private slots:
   void applySearchOptions();     // меню параметров поиска → ContigWidget и подсказка поля поиска
   void showGoToDialog();
   void showBookmarksTab();
+  void exportAlignedReads();
+  void exportReadsDialog(bool fastq);
+  void exportConsensusFastqDialog();
+  void exportScfDialog();
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
@@ -180,6 +184,11 @@ private:
   QAction *actExportFasta = nullptr;
   QAction *actExportGenBank = nullptr;
   QAction *actExportImage = nullptr;
+  QAction *actExportAligned = nullptr;       // шаг 6.12
+  QAction *actExportReadsFasta = nullptr;
+  QAction *actExportReadsFastq = nullptr;
+  QAction *actExportConsFastq = nullptr;
+  QAction *actExportScf = nullptr;
   QAction *actPrintExport = nullptr;
   QAction *actExit = nullptr;
   

@@ -4908,3 +4908,90 @@ void ContigWidget::prevBookmark() {
   if (from <= bookmarks.front().col) prev = static_cast<int>(bookmarks.size()) - 1;
   gotoBookmark(prev);
 }
+
+// ---------- экспорт (шаг 6.12) ----------
+
+int ContigWidget::excludedReadCount() const {
+  int n = 0;
+  for (const AlignedTrack &t : tracks) if (!t.inContig) ++n;
+  return n;
+}
+
+bool ContigWidget::exportAlignedFasta(const QString &path, bool includeExcluded) const {
+  if (tracks.empty() && referenceSeq.isEmpty()) return false;
+  std::vector<SeqExport::Record> rows;
+  rows.push_back({hasUserReference() ? QStringLiteral("Reference") : QStringLiteral("Contig"), referenceSeq, {}});
+  rows.push_back({QStringLiteral("Consensus"), consensusSeq, {}});
+  for (const AlignedTrack &t : tracks) {
+    if (t.alignment.alignedRead.isEmpty() || (!t.inContig && !includeExcluded)) continue;
+    rows.push_back({t.fileName + (t.inContig ? QString() : QStringLiteral(" (excluded)")), t.alignment.alignedRead, {}});
+  }
+  int width = 0;
+  for (const auto &r : rows) width = std::max(width, static_cast<int>(r.seq.size()));
+  for (auto &r : rows) {
+    r.seq.replace(QLatin1Char(' '), QLatin1Char('-'));   // удалённые основания — как гэпы
+    r.seq = r.seq.leftJustified(width, QLatin1Char('-'));
+    r.name.replace(QLatin1Char(' '), QLatin1Char('_'));
+  }
+  return SeqExport::writeFile(path, SeqExport::fasta(rows).toUtf8());
+}
+
+bool ContigWidget::exportReads(const QString &path, bool fastq, bool asAligned, QString *warning) const {
+  if (tracks.empty()) return false;
+  std::vector<SeqExport::Record> recs;
+  int withoutQuality = 0;
+  for (const AlignedTrack &t : tracks) {
+    const Ab1Data &d = t.originalData;
+    SeqExport::Record r;
+    r.name = t.fileName;
+    r.name.replace(QLatin1Char(' '), QLatin1Char('_'));
+    for (int i = 0; i < d.sequence.size(); ++i) {
+      const QChar c = d.sequence[i];
+      if (c == QLatin1Char(' ') || c == QLatin1Char('-')) continue;   // удалённое основание
+      r.seq += c.toUpper();
+      if (!d.qualityScores.empty()) r.quality.push_back(i < static_cast<int>(d.qualityScores.size()) ? d.qualityScores[static_cast<size_t>(i)] : -1);
+    }
+    if (d.qualityScores.empty()) ++withoutQuality;
+    if (asAligned && t.alignment.isReverseComplement) {
+      r.seq = Ab1Parser::reverseComplement(r.seq);
+      std::reverse(r.quality.begin(), r.quality.end());
+    }
+    recs.push_back(std::move(r));
+  }
+  if (warning) *warning = (fastq && withoutQuality > 0) ? QString("%1 of %2 reads have no quality values: Q20 written").arg(withoutQuality).arg(tracks.size()) : QString();
+  return SeqExport::writeFile(path, (fastq ? SeqExport::fastq(recs) : SeqExport::fasta(recs)).toUtf8());
+}
+
+bool ContigWidget::exportConsensusFastq(const QString &path) const {
+  SeqExport::Record r;
+  r.name = QStringLiteral("ChromaZ_consensus");
+  for (int c = 0; c < consensusSeq.size(); ++c) {
+    if (consensusSeq[c] == QLatin1Char('-') || consensusSeq[c] == QLatin1Char(' ')) continue;
+    r.seq += consensusSeq[c].toUpper();
+    r.quality.push_back(c < static_cast<int>(consensusQual.size()) ? consensusQual[static_cast<size_t>(c)] : 0);
+  }
+  if (r.seq.isEmpty()) return false;
+  return SeqExport::writeFile(path, SeqExport::fastq({r}).toUtf8());
+}
+
+bool ContigWidget::exportTraceScf(int track, const QString &path) const {
+  if (track < 0 || track >= static_cast<int>(tracks.size())) return false;
+  const AlignedTrack &t = tracks[static_cast<size_t>(track)];
+  if (t.originalData.traceA.empty() && t.originalData.traceC.empty() && t.originalData.traceG.empty() && t.originalData.traceT.empty()) return false;
+  return SeqExport::writeFile(path, SeqExport::scfV3(t.originalData, t.fileName));
+}
+
+int ContigWidget::exportAllTracesScf(const QString &dir) const {
+  int written = 0;
+  QSet<QString> used;
+  for (int i = 0; i < static_cast<int>(tracks.size()); ++i) {
+    QString base = QFileInfo(tracks[static_cast<size_t>(i)].fileName).completeBaseName();
+    base.replace(QRegularExpression(QStringLiteral("[\\\\/:*?\"<>| \\[\\]]+")), QStringLiteral("_"));
+    if (base.isEmpty()) base = QString("read_%1").arg(i + 1);
+    QString name = base;
+    for (int k = 2; used.contains(name); ++k) name = QString("%1_%2").arg(base).arg(k);
+    used.insert(name);
+    if (exportTraceScf(i, QDir(dir).filePath(name + "_edited.scf"))) ++written;
+  }
+  return written;
+}

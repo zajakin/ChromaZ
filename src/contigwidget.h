@@ -28,6 +28,7 @@
 #include "primers.h"
 #include "orfs.h"
 #include "seqsearch.h"
+#include "seqexport.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -247,6 +248,16 @@ public:
   void gotoBookmark(int index);
   int bookmarkAt(int column) const;   // закладка, в которую попадает колонка; -1 — нет
   QString bookmarkPosition(const Bookmark &b) const;   // «Ref 123..130» или «col 456»
+  // Экспорт (шаг 6.12). Риды — текущие (после обрезки и правок, без удалённых оснований).
+  bool exportAlignedFasta(const QString &path, bool includeExcluded) const;   // строки master-выравнивания
+  // asAligned — в ориентации выравнивания, иначе как прочитаны; warning — у ридов без качества Q20.
+  bool exportReads(const QString &path, bool fastq, bool asAligned, QString *warning = nullptr) const;
+  bool exportConsensusFastq(const QString &path) const;
+  bool exportTraceScf(int track, const QString &path) const;   // SCF v3, исходная ориентация
+  int exportAllTracesScf(const QString &dir) const;             // число записанных файлов
+  int selectedTrack() const { return (selTrack >= 0 && selTrack < static_cast<int>(tracks.size())) ? selTrack : -1; }
+  int trackCount() const { return static_cast<int>(tracks.size()); }
+  int excludedReadCount() const;
   // Загружен пользовательский референс (а не контиг, собранный автоматически).
   bool hasUserReference() const { return !isAutoReference && !referenceSeq.isEmpty(); }
   // Добавляет риды одним шагом отмены; SequenceRecord::name — идентификатор трека (путь к файлу
