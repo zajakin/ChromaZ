@@ -6,12 +6,14 @@ Usage:  python3 tools/gen_qt_notices.py 6.7.2 licenses/Qt-6.7.2-third-party.txt
 The script makes partial clones (no file contents, only what is read) of qtbase, qtsvg,
 qtmultimedia and qtspeech at the tag v<version>, reads every qt_attribution.json and writes the
 notices of the third-party code that ends up in the Qt libraries and plugins shipped with
-ChromaZ: name, version, address, copyright, licence name and licence text. FFmpeg is skipped
+ChromaZ: name, version, address, copyright, licence name and licence text (when an entry names no
+licence file, the texts of its SPDX identifiers from LICENSES/ of the repository). FFmpeg is skipped
 (it is not shipped). Entries for other platforms may appear as well; they do no harm.
 """
 import json
 import os
 import posixpath
+import re
 import subprocess
 import sys
 import tempfile
@@ -40,10 +42,15 @@ def as_text(value):
 
 def collect(repo_dir):
     names = git(['ls-tree', '-r', '--name-only', 'HEAD'], cwd=repo_dir).decode('utf-8').split('\n')
+    tree = set(names)
     for path in names:
         if not path.endswith('qt_attribution.json'):
             continue
-        data = json.loads(show(repo_dir, path) or '[]')
+        # Some Qt files have raw newlines or tabs inside strings: strict=False accepts them.
+        try:
+            data = json.loads(show(repo_dir, path) or '[]', strict=False)
+        except json.JSONDecodeError as err:
+            sys.exit('%s: %s: %s' % (os.path.basename(repo_dir), path, err))
         base = posixpath.dirname(path)
         for item in (data if isinstance(data, list) else [data]):
             module = as_text(item.get('QDocModule')).lower()
@@ -62,13 +69,22 @@ def collect(repo_dir):
             if not copyright_text and item.get('CopyrightFile'):
                 copyright_text = read(item['CopyrightFile'])
             files = item.get('LicenseFiles') or ([item['LicenseFile']] if item.get('LicenseFile') else [])
+            texts = [t for t in (read(f) for f in files) if t]
+            if not texts:
+                # No licence file given: the texts by SPDX identifier in LICENSES/ of the repository (REUSE).
+                for spdx in re.findall(r'[A-Za-z0-9.+-]+', as_text(item.get('LicenseId'))):
+                    path = 'LICENSES/%s.txt' % spdx
+                    if spdx not in ('AND', 'OR', 'WITH') and path in tree:
+                        text = show(repo_dir, path).strip()
+                        if text:
+                            texts.append(text)
             yield {
                 'name': as_text(item.get('Name') or item.get('Id')),
                 'version': as_text(item.get('Version')),
                 'url': as_text(item.get('Homepage') or item.get('DownloadLocation')),
                 'license': as_text(item.get('License') or item.get('LicenseId')),
                 'copyright': copyright_text,
-                'texts': [t for t in (read(f) for f in files) if t],
+                'texts': texts,
             }
 
 

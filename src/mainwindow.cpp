@@ -1526,7 +1526,8 @@ void MainWindow::showThirdPartyLicenses() {
   view->setFont(monoFont(9));
   view->setLineWrapMode(QPlainTextEdit::NoWrap);
   layout->addWidget(view);
-  auto *note = new QLabel("The full licence texts (LGPL-3.0, GPL-3.0) are in the <i>licenses</i> folder of the installation.", &dlg);
+  auto *note = new QLabel("The full licence texts (LGPL-3.0, GPL-3.0) and the notices of the third-party code inside Qt "
+                          "(Qt-6.7.2-third-party.txt) are in the <i>licenses</i> folder of the Windows and macOS installations.", &dlg);
   note->setWordWrap(true);
   layout->addWidget(note);
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dlg);

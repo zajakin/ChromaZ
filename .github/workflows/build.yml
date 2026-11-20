@@ -23,6 +23,24 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v5
 
+    - name: Check the Qt notices against the bundled Qt version
+      run: |
+        # licenses/Qt-<version>-third-party.txt must be generated for the Qt version of the Windows
+        # and macOS builds (install-qt-action below); otherwise the notices would be outdated.
+        set -eu
+        versions="$(sed -nE "s/^ +version: '([0-9]+\.[0-9]+\.[0-9]+)'.*/\1/p" .github/workflows/build.yml | sort -u)"
+        if [ -z "$versions" ] || [ "$(printf '%s\n' "$versions" | wc -l)" -ne 1 ]; then
+          echo "Expected one Qt version in build.yml, found: $versions"; exit 1
+        fi
+        f="licenses/Qt-$versions-third-party.txt"
+        if [ ! -f "$f" ]; then
+          echo "$f is missing: run  python3 tools/gen_qt_notices.py $versions $f"; exit 1
+        fi
+        head -1 "$f" | grep -qF "Third-party code in Qt $versions" || { echo "$f is not for Qt $versions"; exit 1; }
+        grep -qF "Qt $versions" licenses/THIRD-PARTY-NOTICES.txt || { echo "THIRD-PARTY-NOTICES.txt does not name Qt $versions"; exit 1; }
+        if [ "$(ls licenses/Qt-*-third-party.txt | wc -l)" -ne 1 ]; then echo "Remove the notices of older Qt versions"; exit 1; fi
+        echo "Qt $versions: $f"
+
     - name: Determine Version
       run: |
         if [[ "${{ github.ref }}" == refs/tags/* ]]; then
