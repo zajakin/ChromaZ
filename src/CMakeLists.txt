@@ -11,6 +11,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
+# Исходники в UTF-8 (эмодзи, названия языков «Русский», «简体中文»): MSVC без /utf-8 читает их в
+# кодовой странице системы.
+add_compile_options("$<$<CXX_COMPILER_ID:MSVC>:/utf-8>")
 
 add_compile_definitions(CHROMAZ_VERSION="${APP_VERSION}")
 

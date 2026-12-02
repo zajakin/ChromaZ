@@ -18,6 +18,13 @@ Licence: GNU Lesser General Public License version 3 (LGPL-3.0), see LGPL-3.0.tx
 the LGPL-3.0 refers to the GNU General Public License version 3, see GPL-3.0.txt.
 You may replace these libraries with your own build of Qt 6.7.2.
 
+The translations of the standard Qt dialogs and buttons (the unmodified files
+qtbase_<language>.qm of the Qt translations module: Qt 6.7.2 in the Windows and
+macOS builds, the Qt of the system in the Linux package) are embedded in the ChromaZ
+program as resources, under the same LGPL-3.0 terms. They are taken from the Qt
+installation when ChromaZ is built, so ChromaZ built with another Qt uses its
+translations.
+
 Source code of Qt 6.7.2: https://download.qt.io/archive/qt/6.7/6.7.2/
 If this link is no longer available, ask for the source code at
 https://github.com/zajakin/ChromaZ/issues

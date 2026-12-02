@@ -2,7 +2,7 @@
 
 All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` of this repository; the downloads are on the [Releases](https://github.com/zajakin/ChromaZ/releases) page, and the program is described in the [README](README.md).
 
-## [1.1.0] — not released yet
+## [1.1.0] — 2026-12-02
 
 ### Added
 - **Point heteroplasmy** (double peaks) by the PHFinder method: the 🔵 Heteroplasmy button, cyan marks in the header, the reads and the mini-map, ◀ PH / PH ▶ navigation, settings (main and secondary ratio, minimum quality, reference region) and a report with TSV export. Command line: `--heteroplasmy`, `--ph-main-ratio`, `--ph-secondary-ratio`, `--ph-min-quality`, `--ph-region`, `--export-ph`.
