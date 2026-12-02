@@ -98,6 +98,7 @@ protected:
 private:
   void createActions();
   void createMenus();
+  void createLanguageMenu();
   void createToolBars();
   void readSettings();
   void writeSettings();
@@ -138,6 +139,7 @@ private:
   QToolBar *resultsBar = nullptr;          // панель «Results & Annotations»
   QMenu *menuExport = nullptr;             // File → Export
   QMenu *menuHeaderRows = nullptr;         // View → Header Rows
+  QMenu *menuLanguage = nullptr;           // View → Language и кнопка 🌐 на панели «File & Project»
   class DifferencesTab *diffTab = nullptr;   // вкладка «Differences» (шаг 6.6)
   QTimer *diffTimer = nullptr;             // пересчёт отличий после изменения консенсуса
   QAction *actDifferences = nullptr;

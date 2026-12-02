@@ -2,11 +2,19 @@
 // big-endian — данные» (описан в открытой реализации Biopython Bio/SeqIO/SnapGeneIO.py; код не
 // заимствован). Только QtCore.
 #include "ab1parser.h"
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QXmlStreamReader>
 #include <algorithm>
+
+namespace {
+// Сообщения для окна (контекст перевода SnapGene); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(SnapGene)
+};
+} // namespace
 
 namespace {
 
@@ -117,8 +125,8 @@ std::vector<std::pair<QString, QString>> parsePrimers(const QByteArray &xml, con
 std::vector<SequenceRecord> SequenceFileParser::parseSnapGene(const QString &filePath, QString *error) {
   auto fail = [error](const QString &why) { if (error) *error = why; return std::vector<SequenceRecord>(); };
   QFile f(filePath);
-  if (!f.open(QIODevice::ReadOnly)) return fail(QStringLiteral("The file could not be opened."));
-  if (f.size() > kMaxFileBytes) return fail(QStringLiteral("The file is larger than 50 MB."));
+  if (!f.open(QIODevice::ReadOnly)) return fail(Text::tr("The file could not be opened."));
+  if (f.size() > kMaxFileBytes) return fail(Text::tr("The file is larger than 50 MB."));
   const QByteArray buf = f.readAll();
   const qint64 n = buf.size();
   const uchar *p = reinterpret_cast<const uchar *>(buf.constData());
@@ -127,21 +135,21 @@ std::vector<SequenceRecord> SequenceFileParser::parseSnapGene(const QString &fil
   SequenceRecord rec;
   QByteArray featureXml, primerXml;
   while (off < n) {
-    if (off + 5 > n) return fail(QStringLiteral("The file is damaged (a truncated packet header)."));
+    if (off + 5 > n) return fail(Text::tr("The file is damaged (a truncated packet header)."));
     const int type = p[off];
     const quint32 len = (quint32(p[off + 1]) << 24) | (quint32(p[off + 2]) << 16) | (quint32(p[off + 3]) << 8) | quint32(p[off + 4]);
     off += 5;
-    if (qint64(len) > n - off) return fail(QStringLiteral("The file is damaged (a packet is longer than the rest of the file)."));
+    if (qint64(len) > n - off) return fail(Text::tr("The file is damaged (a packet is longer than the rest of the file)."));
     const QByteArray data = buf.mid(off, len);
     off += len;
     if (first) {   // первый пакет — 0x09 «SnapGene» и три u16
-      if (type != 0x09 || data.size() < 8 || !data.startsWith("SnapGene")) return fail(QStringLiteral("This is not a SnapGene .dna file."));
+      if (type != 0x09 || data.size() < 8 || !data.startsWith("SnapGene")) return fail(Text::tr("This is not a SnapGene .dna file."));
       first = false;
       continue;
     }
     switch (type) {
     case 0x00: {   // ДНК: флаги (бит 0 — кольцевая), затем последовательность
-      if (data.isEmpty()) return fail(QStringLiteral("The DNA packet is empty."));
+      if (data.isEmpty()) return fail(Text::tr("The DNA packet is empty."));
       rec.circular = (uchar(data[0]) & 1) != 0;
       QString seq;
       seq.reserve(data.size() - 1);
@@ -158,8 +166,8 @@ std::vector<SequenceRecord> SequenceFileParser::parseSnapGene(const QString &fil
     default: break;   // прочие пакеты не нужны
     }
   }
-  if (first) return fail(QStringLiteral("This is not a SnapGene .dna file."));
-  if (!gotDna || rec.data.sequence.isEmpty()) return fail(QStringLiteral("The file has no DNA sequence."));
+  if (first) return fail(Text::tr("This is not a SnapGene .dna file."));
+  if (!gotDna || rec.data.sequence.isEmpty()) return fail(Text::tr("The file has no DNA sequence."));
   rec.name = QFileInfo(filePath).completeBaseName();
   rec.data.isValid = true;
   if (!featureXml.isEmpty()) rec.features = parseFeatures(featureXml, static_cast<int>(rec.data.sequence.size()));

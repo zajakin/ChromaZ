@@ -1,10 +1,18 @@
 #include "ab1parser.h"
+#include <QCoreApplication>
 #include <QFile>
 #include <QDataStream>
 #include <QTextStream>
 #include <cstring>
 #include <cstdlib>
 #include <algorithm>
+
+namespace {
+// Сообщения для окна (контекст перевода Ab1Parser); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(Ab1Parser)
+};
+} // namespace
 
 namespace {
 // Только латинские буквы: QChar::isLetter() пропустил бы, например, кириллические «А», «С», «Т»,
@@ -90,7 +98,7 @@ Ab1Data Ab1Parser::parseScf(const QString &filePath) {
   Ab1Data data;
   QFile file(filePath);
   if (!file.open(QIODevice::ReadOnly)) {
-    data.errorMessage = "Failed to open SCF file";
+    data.errorMessage = Text::tr("Failed to open SCF file");
     return data;
   }
   const QByteArray buf = file.readAll();
@@ -112,7 +120,7 @@ Ab1Data Ab1Parser::parseScf(const QString &filePath) {
   };
 
   if (size < 128 || u32(0) != 0x2e736366) { // ".scf"
-    data.errorMessage = "Invalid SCF format";
+    data.errorMessage = Text::tr("Invalid SCF format");
     return data;
   }
 
@@ -125,14 +133,14 @@ Ab1Data Ab1Parser::parseScf(const QString &filePath) {
   const bool isV3         = std::atof(ver.constData()) >= 3.0;
   if (sampleSize == 0) sampleSize = 1;   // в старых файлах (SCF 2.0) поле не заполнено: 1 байт на отсчёт
 
-  if (sampleSize != 1 && sampleSize != 2) { data.errorMessage = "Unsupported SCF sample size"; return data; }
+  if (sampleSize != 1 && sampleSize != 2) { data.errorMessage = Text::tr("Unsupported SCF sample size"); return data; }
   if (numSamples <= 0 || numSamples > 50000000 || numBases < 0 || numBases > 10000000) {
-    data.errorMessage = "Corrupt SCF header";
+    data.errorMessage = Text::tr("Corrupt SCF header");
     return data;
   }
-  if (samplesOff + numSamples * 4 * sampleSize > size) { data.errorMessage = "Truncated SCF samples"; return data; }
+  if (samplesOff + numSamples * 4 * sampleSize > size) { data.errorMessage = Text::tr("Truncated SCF samples"); return data; }
   const qint64 baseBytes = numBases * 12; // и v2, и v3: 4 (пик) + 4 (вероятности) + 1 (основание) + 3 (резерв) на основание
-  if (basesOff + baseBytes > size) { data.errorMessage = "Truncated SCF bases"; return data; }
+  if (basesOff + baseBytes > size) { data.errorMessage = Text::tr("Truncated SCF bases"); return data; }
 
   std::vector<int> *traces[4] = {&data.traceA, &data.traceC, &data.traceG, &data.traceT};
   for (auto *t : traces) t->assign(numSamples, 0);
@@ -186,7 +194,7 @@ Ab1Data Ab1Parser::parseScf(const QString &filePath) {
   }
   data.sequence = seq;
   data.isValid = !data.sequence.isEmpty();
-  if (!data.isValid) data.errorMessage = "SCF contains no bases";
+  if (!data.isValid) data.errorMessage = Text::tr("SCF contains no bases");
   return data;
 }
 
@@ -201,7 +209,7 @@ Ab1Data Ab1Parser::parse(const QString &filePath) {
   Ab1Data data;
   QFile file(filePath);
   if (!file.open(QIODevice::ReadOnly)) {
-    data.errorMessage = "Failed to open file";
+    data.errorMessage = Text::tr("Failed to open file");
     return data;
   }
 
@@ -225,7 +233,7 @@ Ab1Data Ab1Parser::parse(const QString &filePath) {
 
   if (in.status() != QDataStream::Ok || rootDir.numElems == 0 || rootDir.numElems > 100000 ||
       (qint64)rootDir.dataOffset >= file.size()) {
-    data.errorMessage = "Corrupt ABIF directory";
+    data.errorMessage = Text::tr("Corrupt ABIF directory");
     return data;
   }
 
@@ -334,7 +342,7 @@ Ab1Data Ab1Parser::parse(const QString &filePath) {
   }
 
   data.isValid = !data.sequence.isEmpty();
-  if (!data.isValid) data.errorMessage = "No sequence found in AB1 file";
+  if (!data.isValid) data.errorMessage = Text::tr("No sequence found in AB1 file");
   return data;
 }
 

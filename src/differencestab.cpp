@@ -39,6 +39,17 @@ QTableWidgetItem *alleleItem(const QString &allele) {
   return item;
 }
 
+// Тип различия в таблице — переведённый; в TSV остаётся английский Event::typeName().
+QString typeLabel(const Variants::Event &e) {
+  switch (e.type) {
+  case Variants::Event::Insertion: return DifferencesTab::tr("insertion");
+  case Variants::Event::Deletion: return DifferencesTab::tr("deletion");
+  case Variants::Event::Ambiguous: return DifferencesTab::tr("ambiguous");
+  case Variants::Event::NoCoverage: return DifferencesTab::tr("no coverage");
+  default: return e.typeName();   // SNV, MNV
+  }
+}
+
 } // namespace
 
 DifferencesTab::DifferencesTab(QWidget *parent) : QWidget(parent) {
@@ -47,13 +58,13 @@ DifferencesTab::DifferencesTab(QWidget *parent) : QWidget(parent) {
   layout->setSpacing(2);
   auto *bar = new QHBoxLayout();
   summary = new QLabel(this);
-  hideNoCoverage = new QCheckBox("Hide no-coverage", this);
-  hideNoCoverage->setToolTip("Hide the regions of the reference that no read covers");
-  onlyInFeatures = new QCheckBox("Only in features", this);
-  onlyInFeatures->setToolTip("Show only differences inside the annotated features of the reference");
-  exportButton = new QPushButton("Export TSV...", this);
-  copyButton = new QPushButton("Copy", this);
-  copyButton->setToolTip("Copy the selected rows (or all shown rows) as tab-separated text");
+  hideNoCoverage = new QCheckBox(tr("Hide no-coverage"), this);
+  hideNoCoverage->setToolTip(tr("Hide the regions of the reference that no read covers"));
+  onlyInFeatures = new QCheckBox(tr("Only in features"), this);
+  onlyInFeatures->setToolTip(tr("Show only differences inside the annotated features of the reference"));
+  exportButton = new QPushButton(tr("Export TSV..."), this);
+  copyButton = new QPushButton(tr("Copy"), this);
+  copyButton->setToolTip(tr("Copy the selected rows (or all shown rows) as tab-separated text"));
   bar->addWidget(summary, 1);
   bar->addWidget(hideNoCoverage);
   bar->addWidget(onlyInFeatures);
@@ -62,20 +73,20 @@ DifferencesTab::DifferencesTab(QWidget *parent) : QWidget(parent) {
   layout->addLayout(bar);
 
   stack = new QStackedWidget(this);
-  auto *hint = new QLabel("Load a reference sequence (📂 Load Reference Sequence) to see where the consensus differs from it: "
-                          "substitutions, insertions, deletions, ambiguous bases and regions without reads.", stack);
+  auto *hint = new QLabel(tr("Load a reference sequence (🎯 Load Reference Sequence) to see where the consensus differs from it: "
+                          "substitutions, insertions, deletions, ambiguous bases and regions without reads."), stack);
   hint->setWordWrap(true);
   hint->setAlignment(Qt::AlignCenter);
   hint->setObjectName("DifferencesHint");
   table = new QTableWidget(stack);
   table->setObjectName("DifferencesTable");
   table->setColumnCount(11);
-  table->setHorizontalHeaderLabels({"Position", "Type", "Ref", "Consensus", "Depth", "Support +", "Support −", "Mean Q",
-                                    "Cons Q", "Feature", "Effect"});
-  table->horizontalHeaderItem(5)->setToolTip("Reads in forward orientation that show the consensus allele");
-  table->horizontalHeaderItem(6)->setToolTip("Reads in reverse orientation that show the consensus allele");
-  table->horizontalHeaderItem(7)->setToolTip("Mean Phred quality of these bases (deletion: of the neighbouring bases)");
-  table->horizontalHeaderItem(8)->setToolTip("Consensus quality (step 6.3: weight of the call minus its strongest rival)");
+  table->setHorizontalHeaderLabels({tr("Position"), tr("Type"), tr("Ref"), tr("Consensus"), tr("Depth"), tr("Support +"), tr("Support −"), tr("Mean Q"),
+                                    tr("Cons Q"), tr("Feature"), tr("Effect")});
+  table->horizontalHeaderItem(5)->setToolTip(tr("Reads in forward orientation that show the consensus allele"));
+  table->horizontalHeaderItem(6)->setToolTip(tr("Reads in reverse orientation that show the consensus allele"));
+  table->horizontalHeaderItem(7)->setToolTip(tr("Mean Phred quality of these bases (deletion: of the neighbouring bases)"));
+  table->horizontalHeaderItem(8)->setToolTip(tr("Consensus quality (the weight of the call minus its strongest rival)"));
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->setSelectionBehavior(QAbstractItemView::SelectRows);
   table->verticalHeader()->setVisible(false);
@@ -110,8 +121,7 @@ void DifferencesTab::setEvents(std::vector<Variants::Event> events, bool hasRefe
 QString DifferencesTab::summaryText() const {
   if (!hasRef) return {};
   const Variants::Summary s = Variants::summarize(evs);
-  return QString("%1 difference%2, %3 uncovered region%4").arg(s.differences).arg(s.differences == 1 ? "" : "s")
-      .arg(s.uncovered).arg(s.uncovered == 1 ? "" : "s");
+  return tr("%n difference(s)", nullptr, s.differences) + tr(", %n uncovered region(s)", nullptr, s.uncovered);
 }
 
 bool DifferencesTab::passes(const Variants::Event &e) const {
@@ -136,7 +146,7 @@ void DifferencesTab::populate() {
     auto *pos = new SortItem(e.position(), e.refFrom + (e.type == Variants::Event::Insertion ? 0.5 : 0.0));
     pos->setData(kEventRole, r);
     table->setItem(r, 0, pos);
-    table->setItem(r, 1, new QTableWidgetItem(e.typeName()));
+    table->setItem(r, 1, new QTableWidgetItem(typeLabel(e)));
     table->setItem(r, 2, alleleItem(e.refAllele));
     table->setItem(r, 3, alleleItem(e.consAllele));
     table->setItem(r, 4, new SortItem(QString::number(e.depth), e.depth));
@@ -164,7 +174,7 @@ void DifferencesTab::applyFilters() {
     if (ok) ++shown;
   }
   QString text = summaryText();
-  if (hasRef && shown < static_cast<int>(evs.size())) text += QString(" · %1 shown").arg(shown);
+  if (hasRef && shown < static_cast<int>(evs.size())) text += tr(" · %1 shown").arg(shown);
   summary->setText(text);
 }
 
@@ -180,9 +190,9 @@ bool DifferencesTab::exportTsv(const QString &path) const {
 
 void DifferencesTab::exportTsvDialog() {
   if (!hasRef) return;
-  const QString path = QFileDialog::getSaveFileName(this, "Export Differences", "differences.tsv", "TSV (*.tsv *.txt)");
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Differences"), "differences.tsv", "TSV (*.tsv *.txt)");
   if (path.isEmpty()) return;
-  if (!exportTsv(path)) QMessageBox::warning(this, "Export Differences", "The file could not be written:\n" + path);
+  if (!exportTsv(path)) QMessageBox::warning(this, tr("Export Differences"), tr("The file could not be written:\n%1").arg(path));
 }
 
 void DifferencesTab::copyRows() {

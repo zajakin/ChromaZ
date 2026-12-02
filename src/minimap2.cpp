@@ -10,6 +10,13 @@
 #include <QTemporaryDir>
 #include <algorithm>
 
+namespace {
+// Сообщения для окна (контекст перевода Minimap2); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(Minimap2)
+};
+} // namespace
+
 namespace Minimap2 {
 
 namespace {
@@ -74,9 +81,9 @@ bool versionAtLeast(const QString &version, int major, int minor) {
 const std::vector<Preset> &presets() {
   static const std::vector<Preset> list = {
     {QStringLiteral("map-ont"), QStringLiteral("map-ont — Sanger / Nanopore"), 19},
-    {QStringLiteral("lr:hq"), QStringLiteral("lr:hq — accurate long reads (Q20+)"), 27},
+    {QStringLiteral("lr:hq"), Text::tr("lr:hq — accurate long reads (Q20+)"), 27},
     {QStringLiteral("map-hifi"), QStringLiteral("map-hifi — PacBio HiFi"), 19},
-    {QStringLiteral("sr"), QStringLiteral("sr — short reads"), 19},
+    {QStringLiteral("sr"), Text::tr("sr — short reads"), 19},
   };
   return list;
 }
@@ -91,17 +98,17 @@ bool run(const QString &program, const RunInput &in, const std::atomic<bool> &ca
          const std::function<void(const QString &)> &stage, std::map<QString, SamRecord> &records, QString *error) {
   records.clear();
   if (program.isEmpty()) {
-    if (error) *error = QStringLiteral("minimap2 was not found.");
+    if (error) *error = Text::tr("minimap2 was not found.");
     return false;
   }
   if (!isValidPreset(in.preset)) {
-    if (error) *error = QString("Unknown minimap2 preset: %1").arg(in.preset);
+    if (error) *error = Text::tr("Unknown minimap2 preset: %1").arg(in.preset);
     return false;
   }
   // Рабочий каталог — временный; в командной строке только относительные ASCII-имена.
   QTemporaryDir tmp;
   if (!tmp.isValid()) {
-    if (error) *error = "Could not create a temporary folder for minimap2: " + tmp.errorString();
+    if (error) *error = Text::tr("Could not create a temporary folder for minimap2: %1").arg(tmp.errorString());
     return false;
   }
   if (qEnvironmentVariableIsSet("CHROMAZ_KEEP_TOOL_FILES")) {   // отладка: оставить файлы запуска
@@ -112,7 +119,7 @@ bool run(const QString &program, const RunInput &in, const std::atomic<bool> &ca
   if (!ToolIO::writeFile(dir.filePath("ref.fa"), ToolIO::fasta("ref", ToolIO::sanitizeSequence(in.reference)), error))
     return false;
 
-  if (stage) stage(QStringLiteral("minimap2: aligning reads"));
+  if (stage) stage(Text::tr("minimap2: aligning reads"));
   auto alignSet = [&](const std::vector<ToolRead> &reads, const QString &fq, const QString &sam, bool forwardOnly) -> bool {
     if (reads.empty()) return true;
     if (!ToolIO::writeFile(dir.filePath(fq), ToolIO::fastq(reads), error)) return false;
@@ -122,7 +129,7 @@ bool run(const QString &program, const RunInput &in, const std::atomic<bool> &ca
     if (!ToolIO::runProgram(program, args, dir.path(), cancel, QStringLiteral("minimap2"), error)) return false;
     QFile f(dir.filePath(sam));
     if (!f.open(QIODevice::ReadOnly)) {
-      if (error) *error = QString("minimap2 did not write its result (%1).").arg(sam);
+      if (error) *error = Text::tr("minimap2 did not write its result (%1).").arg(sam);
       return false;
     }
     for (auto &kv : Sam::primaryRecords(f)) records.insert(std::move(kv));   // имена ридов уникальны

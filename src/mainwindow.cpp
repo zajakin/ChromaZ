@@ -50,7 +50,9 @@
 #include "primer3.h"
 #include "orfstab.h"
 #include "bookmarkstab.h"
+#include "i18n.h"
 #include "uifont.h"
+#include <QActionGroup>
 
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
 // иначе перекрыло бы новую раскладку (5 — шесть строк панелей, шаг 6.18).
@@ -60,16 +62,16 @@ namespace {
 // Алгоритмы выравнивания: код (он же индекс в меню и в списке на панели), имя в меню, имя в списке.
 struct AlgorithmName { AlignmentAlgorithm algo; const char *menu; const char *combo; };
 constexpr AlgorithmName kAlgorithmNames[] = {
-  {AlignmentAlgorithm::OverlapCAP3,     "Overlap (CAP3-style, Sanger default)", "Overlap (CAP3-style)"},
-  {AlignmentAlgorithm::AffineGapBlock,  "Affine-Gap Block (Gotoh)",    "Gotoh (Affine)"},
-  {AlignmentAlgorithm::NeedlemanWunsch, "Needleman-Wunsch (Global)",   "Needleman-Wunsch"},
-  {AlignmentAlgorithm::SmithWaterman,   "Smith-Waterman (Local)",      "Smith-Waterman"},
-  {AlignmentAlgorithm::BlastSeedExtend, "Seed & Extend (BLAST-like)",  "Seed & Extend (BLAST-like)"},
-  {AlignmentAlgorithm::BandedGlobal,    "Banded DP (Global)",          "Banded DP"},
-  {AlignmentAlgorithm::Wavefront,       "Wavefront (WFA)",             "Wavefront (WFA)"},
-  {AlignmentAlgorithm::InternalClustal, "Internal Clustal-style",      "Clustal-style"},
-  {AlignmentAlgorithm::Bowtie2,         "Bowtie 2 (reference)",        "Bowtie 2 (reference)"},
-  {AlignmentAlgorithm::Minimap2,        "minimap2 (reference)",        "minimap2 (reference)"},
+  {AlignmentAlgorithm::OverlapCAP3,     QT_TRANSLATE_NOOP("MainWindow", "Overlap (CAP3-style, Sanger default)"), QT_TRANSLATE_NOOP("MainWindow", "Overlap (CAP3-style)")},
+  {AlignmentAlgorithm::AffineGapBlock,  QT_TRANSLATE_NOOP("MainWindow", "Affine-Gap Block (Gotoh)"),    QT_TRANSLATE_NOOP("MainWindow", "Gotoh (Affine)")},
+  {AlignmentAlgorithm::NeedlemanWunsch, QT_TRANSLATE_NOOP("MainWindow", "Needleman-Wunsch (Global)"),   QT_TRANSLATE_NOOP("MainWindow", "Needleman-Wunsch")},
+  {AlignmentAlgorithm::SmithWaterman,   QT_TRANSLATE_NOOP("MainWindow", "Smith-Waterman (Local)"),      QT_TRANSLATE_NOOP("MainWindow", "Smith-Waterman")},
+  {AlignmentAlgorithm::BlastSeedExtend, QT_TRANSLATE_NOOP("MainWindow", "Seed && Extend (BLAST-like)"), QT_TRANSLATE_NOOP("MainWindow", "Seed & Extend (BLAST-like)")},
+  {AlignmentAlgorithm::BandedGlobal,    QT_TRANSLATE_NOOP("MainWindow", "Banded DP (Global)"),          QT_TRANSLATE_NOOP("MainWindow", "Banded DP")},
+  {AlignmentAlgorithm::Wavefront,       QT_TRANSLATE_NOOP("MainWindow", "Wavefront (WFA)"),             QT_TRANSLATE_NOOP("MainWindow", "Wavefront (WFA)")},
+  {AlignmentAlgorithm::InternalClustal, QT_TRANSLATE_NOOP("MainWindow", "Internal Clustal-style"),      QT_TRANSLATE_NOOP("MainWindow", "Clustal-style")},
+  {AlignmentAlgorithm::Bowtie2,         QT_TRANSLATE_NOOP("MainWindow", "Bowtie 2 (reference)"),        QT_TRANSLATE_NOOP("MainWindow", "Bowtie 2 (reference)")},
+  {AlignmentAlgorithm::Minimap2,        QT_TRANSLATE_NOOP("MainWindow", "minimap2 (reference)"),        QT_TRANSLATE_NOOP("MainWindow", "minimap2 (reference)")},
 };
 
 // Внешняя программа, которая выполняет алгоритм (только для isExternalAlgorithm).
@@ -113,7 +115,7 @@ int addReferencePrimers(ContigWidget *contig, const SequenceRecord &ref, const Q
     p.seq = Primers::clean(seq);
     if (p.name.isEmpty() || !Primers::isValidSequence(p.seq)) continue;
     if (std::any_of(lib.begin(), lib.end(), [&p](const Primer &q) { return q.seq == p.seq; })) continue;
-    p.note = QStringLiteral("from ") + QFileInfo(path).fileName();
+    p.note = MainWindow::tr("from %1").arg(QFileInfo(path).fileName());
     p.sessionOnly = sessionOnly;
     lib.push_back(std::move(p));
     ++added;
@@ -128,7 +130,7 @@ int addReferencePrimers(ContigWidget *contig, const SequenceRecord &ref, const Q
 #endif
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
-  setWindowTitle("ChromaZ — Sanger Alignment & Contig Editor");
+  setWindowTitle(tr("ChromaZ — Sanger Alignment & Contig Editor"));
   resize(1400, 850);
   
   contigWidget = new ContigWidget(this);
@@ -158,7 +160,7 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::showPrimerSitesChanged, actTogglePrimerSites, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::showOrfArrowsChanged, this, &MainWindow::syncOrfArrowActions);
   connect(contigWidget, &ContigWidget::searchProgress, this, [this](int current, int total) {
-    statusBar()->showMessage(total > 0 ? QString("Match %1 of %2").arg(current).arg(total) : QStringLiteral("No matches"), 6000);
+    statusBar()->showMessage(total > 0 ? tr("Match %1 of %2").arg(current).arg(total) : tr("No matches"), 6000);
   });
   connect(contigWidget, &ContigWidget::showFeaturesChanged, actToggleFeatures, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::statusMessage, this, [this](const QString &message) {
@@ -191,14 +193,14 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   progressBar = new QProgressBar(this);
   progressBar->setMaximumWidth(220);
   progressBar->setTextVisible(true);
-  btnCancelAlign = new QPushButton("Cancel", this);
+  btnCancelAlign = new QPushButton(tr("Cancel"), this);
   statusBar()->addPermanentWidget(progressLabel);
   statusBar()->addPermanentWidget(progressBar);
   statusBar()->addPermanentWidget(btnCancelAlign);
   progressLabel->hide(); progressBar->hide(); btnCancelAlign->hide();
   connect(btnCancelAlign, &QPushButton::clicked, contigWidget, &ContigWidget::cancelAlignment);
   connect(contigWidget, &ContigWidget::alignmentStarted, this, [this]() {
-    progressLabel->setText("Aligning…");
+    progressLabel->setText(tr("Aligning…"));
     progressBar->setRange(0, 0);   // "занят", пока не пришёл первый прогресс
     progressLabel->show(); progressBar->show(); btnCancelAlign->show();
   });
@@ -211,15 +213,15 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     const QString info = contigWidget->lastAlignmentInfo();
     // Итог обрезки по качеству (перед этим перевыравниванием) не затирается сообщением о выравнивании.
     const QString trim = std::exchange(pendingTrimMessage, QString());
-    if (!applied) statusBar()->showMessage(trim.isEmpty() ? QString("Alignment cancelled") : trim + " · alignment cancelled", trim.isEmpty() ? 4000 : 15000);
-    else if (!trim.isEmpty()) statusBar()->showMessage(trim + " · alignment complete", 15000);
-    else statusBar()->showMessage(info.isEmpty() ? QString("Alignment complete") : "Alignment complete: " + info, 6000);
+    if (!applied) statusBar()->showMessage(trim.isEmpty() ? tr("Alignment cancelled") : trim + tr(" · alignment cancelled"), trim.isEmpty() ? 4000 : 15000);
+    else if (!trim.isEmpty()) statusBar()->showMessage(trim + tr(" · alignment complete"), 15000);
+    else statusBar()->showMessage(info.isEmpty() ? tr("Alignment complete") : tr("Alignment complete: ") + info, 6000);
     updateWindowTitle();
     QTimer::singleShot(0, this, [this]() { runNextCliStep(); });
   });
   connect(contigWidget, &ContigWidget::alignmentFailed, this, [this](const QString &message) {
-    statusBar()->showMessage("Alignment failed", 6000);
-    reportError("Alignment", message);   // в пакетном режиме — stderr и код возврата 1
+    statusBar()->showMessage(tr("Alignment failed"), 6000);
+    reportError(tr("Alignment"), message);   // в пакетном режиме — stderr и код возврата 1
   });
   connect(contigWidget, &ContigWidget::modifiedChanged, this, [this](bool) { updateWindowTitle(); });
   connect(contigWidget, &ContigWidget::trimReport, this, [this](const QString &message) {
@@ -242,8 +244,8 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(autosaveTimer, &QTimer::timeout, this, [this]() {
     if (batchMode || !contigWidget->hasTracks() || !contigWidget->isModified()) return;
     QString why;
-    if (contigWidget->saveProject(autosavePath(), 3, &why)) statusBar()->showMessage("Session autosaved", 2000);
-    else statusBar()->showMessage("Autosave failed: " + why, 10000);   // без диалога: не прерываем работу
+    if (contigWidget->saveProject(autosavePath(), 3, &why)) statusBar()->showMessage(tr("Session autosaved"), 2000);
+    else statusBar()->showMessage(tr("Autosave failed: ") + why, 10000);   // без диалога: не прерываем работу
   });
   autosaveTimer->start();
 
@@ -521,91 +523,91 @@ void MainWindow::readSettings() {
 }
 
 void MainWindow::createActions() {
-  actOpen = new QAction("📂 Open Sequencing Files...", this);
+  actOpen = new QAction(tr("📂 Open Sequencing Files..."), this);
   actOpen->setShortcut(QKeySequence::Open);
   connect(actOpen, &QAction::triggered, this, &MainWindow::openFiles);
 
-  actLoadRef = new QAction("🎯 Load Reference Sequence...", this);
-  actLoadRef->setToolTip("Set a custom reference sequence from FASTA/GenBank/SnapGene/TXT");
+  actLoadRef = new QAction(tr("🎯 Load Reference Sequence..."), this);
+  actLoadRef->setToolTip(tr("Set a custom reference sequence from FASTA/GenBank/SnapGene/TXT"));
   connect(actLoadRef, &QAction::triggered, this, &MainWindow::loadReference);
   
-  actClear = new QAction("🗑 Clear Workspace", this);
-  actClear->setToolTip("Remove all loaded tracks and sequences, reset workspace");
+  actClear = new QAction(tr("🗑 Clear Workspace"), this);
+  actClear->setToolTip(tr("Remove all loaded tracks and sequences, reset workspace"));
   connect(actClear, &QAction::triggered, this, &MainWindow::clearWorkspace);
   
-  actOpenProj = new QAction("📁 Open Project (.ChromaZ)...", this);
+  actOpenProj = new QAction(tr("📁 Open Project (.ChromaZ)..."), this);
   connect(actOpenProj, &QAction::triggered, this, &MainWindow::openProject);
   
-  actSaveProj = new QAction("💾 Save Project (.ChromaZ)", this);
+  actSaveProj = new QAction(tr("💾 Save Project (.ChromaZ)"), this);
   actSaveProj->setShortcut(QKeySequence::Save);
   connect(actSaveProj, &QAction::triggered, this, &MainWindow::saveProject);
   
-  actExportFasta = new QAction("📄 Export Consensus FASTA...", this);
+  actExportFasta = new QAction(tr("📄 Export Consensus FASTA..."), this);
   connect(actExportFasta, &QAction::triggered, this, [this]() {
-    QString p = QFileDialog::getSaveFileName(this, "Export Consensus FASTA", "consensus.fasta", "FASTA (*.fasta *.fa)");
+    QString p = QFileDialog::getSaveFileName(this, tr("Export Consensus FASTA"), "consensus.fasta", "FASTA (*.fasta *.fa)");
     if (!p.isEmpty() && !contigWidget->exportConsensusFasta(p))
-      QMessageBox::warning(this, "Export FASTA", "Nothing was exported: there is no consensus sequence or the file could not be written:\n" + p);
+      QMessageBox::warning(this, tr("Export FASTA"), tr("Nothing was exported: there is no consensus sequence or the file could not be written:\n") + p);
   });
   
-  actExportGenBank = new QAction("📥 Export Annotated GenBank (.gbk)...", this);
+  actExportGenBank = new QAction(tr("📥 Export Annotated GenBank (.gbk)..."), this);
   connect(actExportGenBank, &QAction::triggered, contigWidget, &ContigWidget::exportConsensusGenBankPrompt);
   
-  actExportImage = new QAction("🖼 Export View PNG...", this);
+  actExportImage = new QAction(tr("🖼 Export View PNG..."), this);
   connect(actExportImage, &QAction::triggered, this, [this]() {
-    QString p = QFileDialog::getSaveFileName(this, "Export View Image", "alignment.png", "PNG (*.png)");
+    QString p = QFileDialog::getSaveFileName(this, tr("Export View Image"), "alignment.png", "PNG (*.png)");
     if (!p.isEmpty() && !contigWidget->exportViewImage(p))
-      QMessageBox::warning(this, "Export View PNG", "The view could not be exported (the image may be too large — zoom out and try again):\n" + p);
+      QMessageBox::warning(this, tr("Export View PNG"), tr("The view could not be exported (the image may be too large — zoom out and try again):\n") + p);
   });
   
   // Экспорт выравнивания, ридов, консенсуса с качеством и отредактированных хроматограмм (шаг 6.12).
-  actExportAligned = new QAction("🧬 Export Aligned Reads (gapped FASTA)...", this);
+  actExportAligned = new QAction(tr("🧬 Export Aligned Reads (gapped FASTA)..."), this);
   connect(actExportAligned, &QAction::triggered, this, &MainWindow::exportAlignedReads);
-  actExportReadsFasta = new QAction("📄 Export Reads (FASTA)...", this);
+  actExportReadsFasta = new QAction(tr("📄 Export Reads (FASTA)..."), this);
   connect(actExportReadsFasta, &QAction::triggered, this, [this]() { exportReadsDialog(false); });
-  actExportReadsFastq = new QAction("📄 Export Reads (FASTQ)...", this);
+  actExportReadsFastq = new QAction(tr("📄 Export Reads (FASTQ)..."), this);
   connect(actExportReadsFastq, &QAction::triggered, this, [this]() { exportReadsDialog(true); });
-  actExportConsFastq = new QAction("📄 Export Consensus (FASTQ)...", this);
-  actExportConsFastq->setToolTip("The consensus without gaps, with the quality of each base (quality-weighted consensus)");
+  actExportConsFastq = new QAction(tr("📄 Export Consensus (FASTQ)..."), this);
+  actExportConsFastq->setToolTip(tr("The consensus without gaps, with the quality of each base (quality-weighted consensus)"));
   connect(actExportConsFastq, &QAction::triggered, this, &MainWindow::exportConsensusFastqDialog);
-  actExportScf = new QAction("📈 Export Edited Trace (SCF)...", this);
-  actExportScf->setToolTip("The selected read (or all reads into a folder) as SCF v3 with the edits and trimming");
+  actExportScf = new QAction(tr("📈 Export Edited Trace (SCF)..."), this);
+  actExportScf->setToolTip(tr("The selected read (or all reads into a folder) as SCF v3 with the edits and trimming"));
   connect(actExportScf, &QAction::triggered, this, &MainWindow::exportScfDialog);
 
   // Фрагмент выравнивания — векторный PDF и PNG 300 dpi (шаг 6.13).
-  actExportSelPdf = new QAction("📄 Export Selection as PDF...", this);
-  actExportSelPdf->setToolTip("The selected columns (or the whole alignment) as a vector PDF");
+  actExportSelPdf = new QAction(tr("📄 Export Selection as PDF..."), this);
+  actExportSelPdf->setToolTip(tr("The selected columns (or the whole alignment) as a vector PDF"));
   connect(actExportSelPdf, &QAction::triggered, contigWidget, &ContigWidget::exportSelectionPdfDialog);
-  actExportSelPng = new QAction("🖼 Export Selection as PNG (300 dpi)...", this);
+  actExportSelPng = new QAction(tr("🖼 Export Selection as PNG (300 dpi)..."), this);
   connect(actExportSelPng, &QAction::triggered, contigWidget, &ContigWidget::exportSelectionPngDialog);
 
-  actPrintExport = new QAction("🖨 Print & Export PDF Report...", this);
+  actPrintExport = new QAction(tr("🖨 Print && Export PDF Report..."), this);
   actPrintExport->setShortcut(QKeySequence::Print);
   connect(actPrintExport, &QAction::triggered, contigWidget, &ContigWidget::showPrintExportDialog);
   
-  actExit = new QAction("❌ Exit", this);
+  actExit = new QAction(tr("❌ Exit"), this);
   connect(actExit, &QAction::triggered, this, &QWidget::close);
   
-  actUndo = new QAction("↩ Undo", this);
+  actUndo = new QAction(tr("↩ Undo"), this);
   actUndo->setShortcut(QKeySequence::Undo);
   connect(actUndo, &QAction::triggered, contigWidget, &ContigWidget::undo);
   
-  actRedo = new QAction("↪ Redo", this);
+  actRedo = new QAction(tr("↪ Redo"), this);
   actRedo->setShortcut(QKeySequence::Redo);
   connect(actRedo, &QAction::triggered, contigWidget, &ContigWidget::redo);
   
-  actCopySeq = new QAction("📋 Copy Sequence", this);
+  actCopySeq = new QAction(tr("📋 Copy Sequence"), this);
   actCopySeq->setShortcut(QKeySequence::Copy);
   connect(actCopySeq, &QAction::triggered, contigWidget, &ContigWidget::copySelectedToClipboard);
   
-  actCopyImg = new QAction("🖼 Copy Selection as Image", this);
+  actCopyImg = new QAction(tr("🖼 Copy Selection as Image"), this);
   connect(actCopyImg, &QAction::triggered, contigWidget, &ContigWidget::copySelectionAsImageToClipboard);
   
-  actFind = new QAction("🔍 Find Sequence...", this);
+  actFind = new QAction(tr("🔍 Find Sequence..."), this);
   actFind->setShortcut(QKeySequence::Find);
   connect(actFind, &QAction::triggered, this, &MainWindow::findSequenceDialog);
   
-  actFindPrev = new QAction("◀ Find", this);
-  actFindPrev->setToolTip("Find previous occurrence");
+  actFindPrev = new QAction(tr("◀ Find"), this);
+  actFindPrev->setToolTip(tr("Find previous occurrence"));
   connect(actFindPrev, &QAction::triggered, this, [this]() {
     if (searchEdit && !searchEdit->text().isEmpty()) {
       contigWidget->findSequence(searchEdit->text(), false);
@@ -613,126 +615,126 @@ void MainWindow::createActions() {
   });
   
   // Параметры поиска (шаг 6.9): кнопка-меню рядом с полем поиска.
-  actSearchIupac = new QAction("Match IUPAC codes", this);
+  actSearchIupac = new QAction(tr("Match IUPAC codes"), this);
   actSearchIupac->setCheckable(true);
-  actSearchIupac->setToolTip("Codes such as R, Y or N in the query match the bases they stand for");
-  actSearchProtein = new QAction("Protein (translated)", this);
+  actSearchIupac->setToolTip(tr("Codes such as R, Y or N in the query match the bases they stand for"));
+  actSearchProtein = new QAction(tr("Protein (translated)"), this);
   actSearchProtein->setCheckable(true);
-  actSearchProtein->setToolTip("Find an amino-acid sequence in the six frames of the reference and the consensus (X — any amino acid)");
+  actSearchProtein->setToolTip(tr("Find an amino-acid sequence in the six frames of the reference and the consensus (X — any amino acid)"));
   searchMismatchGroup = new QActionGroup(this);
   for (int k = 0; k <= 3; ++k) {
-    QAction *a = searchMismatchGroup->addAction(QString("Mismatches: %1").arg(k));
+    QAction *a = searchMismatchGroup->addAction(tr("Mismatches: %1").arg(k));
     a->setCheckable(true);
     a->setData(k);
     if (k == 0) a->setChecked(true);
   }
   for (QAction *a : {actSearchIupac, actSearchProtein}) connect(a, &QAction::toggled, this, [this]() { applySearchOptions(); writeSettings(); });
   connect(searchMismatchGroup, &QActionGroup::triggered, this, [this]() { applySearchOptions(); writeSettings(); });
-  actGoTo = new QAction("⤵ Go to...", this);
+  actGoTo = new QAction(tr("⤵ Go to..."), this);
   actGoTo->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_G));
-  actGoTo->setToolTip("Go to a position of the reference (or of the consensus), a column (c1234) or a feature (Ctrl+G)");
+  actGoTo->setToolTip(tr("Go to a position of the reference (or of the consensus), a column (c1234) or a feature (Ctrl+G)"));
   connect(actGoTo, &QAction::triggered, this, &MainWindow::showGoToDialog);
 
   // Закладки (шаг 6.10).
-  actToggleBookmark = new QAction("🔖 Bookmark", this);
+  actToggleBookmark = new QAction(tr("🔖 Bookmark"), this);
   actToggleBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_B));
-  actToggleBookmark->setToolTip("Set or remove a bookmark on the selection or on the column under the cursor (Ctrl+B)");
+  actToggleBookmark->setToolTip(tr("Set or remove a bookmark on the selection or on the column under the cursor (Ctrl+B)"));
   connect(actToggleBookmark, &QAction::triggered, contigWidget, &ContigWidget::toggleBookmark);
-  actBookmarkNote = new QAction("📝 Edit Bookmark Note...", this);
+  actBookmarkNote = new QAction(tr("📝 Edit Bookmark Note..."), this);
   actBookmarkNote->setShortcut(QKeySequence(Qt::Key_F2));
   connect(actBookmarkNote, &QAction::triggered, contigWidget, &ContigWidget::editBookmarkNote);
-  actNextBookmark = new QAction("Next Bookmark", this);
+  actNextBookmark = new QAction(tr("Next Bookmark"), this);
   actNextBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Right));
   connect(actNextBookmark, &QAction::triggered, contigWidget, &ContigWidget::nextBookmark);
-  actPrevBookmark = new QAction("Previous Bookmark", this);
+  actPrevBookmark = new QAction(tr("Previous Bookmark"), this);
   actPrevBookmark->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_Left));
   connect(actPrevBookmark, &QAction::triggered, contigWidget, &ContigWidget::prevBookmark);
-  actBookmarksTab = new QAction("🔖 Bookmarks Tab", this);
+  actBookmarksTab = new QAction(tr("🔖 Bookmarks Tab"), this);
   connect(actBookmarksTab, &QAction::triggered, this, &MainWindow::showBookmarksTab);
 
-  actFindNext = new QAction("Find ▶", this);
-  actFindNext->setToolTip("Find next occurrence");
+  actFindNext = new QAction(tr("Find ▶"), this);
+  actFindNext->setToolTip(tr("Find next occurrence"));
   connect(actFindNext, &QAction::triggered, this, [this]() {
     if (searchEdit && !searchEdit->text().isEmpty()) {
       contigWidget->findSequence(searchEdit->text(), true);
     }
   });
   
-  actNextSnp = new QAction("SNP ▶", this);
-  actNextSnp->setToolTip("Jump to next Single Nucleotide Polymorphism");
+  actNextSnp = new QAction(tr("SNP ▶"), this);
+  actNextSnp->setToolTip(tr("Jump to next Single Nucleotide Polymorphism"));
   connect(actNextSnp, &QAction::triggered, contigWidget, &ContigWidget::jumpNextSNP);
   
-  actPrevSnp = new QAction("◀ SNP", this);
-  actPrevSnp->setToolTip("Jump to previous Single Nucleotide Polymorphism");
+  actPrevSnp = new QAction(tr("◀ SNP"), this);
+  actPrevSnp->setToolTip(tr("Jump to previous Single Nucleotide Polymorphism"));
   connect(actPrevSnp, &QAction::triggered, contigWidget, &ContigWidget::jumpPrevSNP);
 
   // Точечная гетероплазмия (метод PHFinder): в меню — полное название, на панели — iconText.
-  actToggleHeteroplasmy = new QAction("🔵 Point Heteroplasmy (Double Peaks)", this);
-  actToggleHeteroplasmy->setIconText("🔵 Heteroplasmy");
+  actToggleHeteroplasmy = new QAction(tr("🔵 Point Heteroplasmy (Double Peaks)"), this);
+  actToggleHeteroplasmy->setIconText(tr("🔵 Heteroplasmy"));
   actToggleHeteroplasmy->setCheckable(true);
-  actToggleHeteroplasmy->setToolTip("Find double peaks (point heteroplasmy) in the chromatograms and mark them in cyan "
-                                    "(PHFinder method); the arrow opens settings and the report");
+  actToggleHeteroplasmy->setToolTip(tr("Find double peaks (point heteroplasmy) in the chromatograms and mark them in cyan "
+                                    "(PHFinder method); the arrow opens settings and the report"));
   connect(actToggleHeteroplasmy, &QAction::toggled, this, [this](bool val) {
     contigWidget->setHeteroplasmyEnabled(val);
     writeSettings();
-    if (val) statusBar()->showMessage(QString("Heteroplasmy: double peaks in %1 column(s)").arg(contigWidget->phColumnList().size()), 5000);
+    if (val) statusBar()->showMessage(tr("Heteroplasmy: double peaks in %n column(s)", nullptr, static_cast<int>(contigWidget->phColumnList().size())), 5000);
   });
 
-  actPhSettings = new QAction("⚙ Heteroplasmy Settings...", this);
-  actPhSettings->setToolTip("Detection thresholds (MR, SR, AQ) and the reference region to analyse");
+  actPhSettings = new QAction(tr("⚙ Heteroplasmy Settings..."), this);
+  actPhSettings->setToolTip(tr("Detection thresholds (MR, SR, AQ) and the reference region to analyse"));
   connect(actPhSettings, &QAction::triggered, this, &MainWindow::showHeteroplasmySettings);
 
-  actPhReport = new QAction("📋 Heteroplasmy Report...", this);
-  actPhReport->setToolTip("Table of double peaks per read, with TSV export");
+  actPhReport = new QAction(tr("📋 Heteroplasmy Report..."), this);
+  actPhReport->setToolTip(tr("Table of double peaks per read, with TSV export"));
   connect(actPhReport, &QAction::triggered, this, &MainWindow::showHeteroplasmyReport);
 
-  actNextPh = new QAction("PH ▶", this);
+  actNextPh = new QAction(tr("PH ▶"), this);
   connect(actNextPh, &QAction::triggered, contigWidget, &ContigWidget::jumpNextPH);
-  actPrevPh = new QAction("◀ PH", this);
+  actPrevPh = new QAction(tr("◀ PH"), this);
   connect(actPrevPh, &QAction::triggered, contigWidget, &ContigWidget::jumpPrevPH);
 
   // Обрезка по качеству одним щелчком (шаг 6.4): настройки — в «Trim Settings…» (стрелка у кнопки).
-  actTrimQuality = new QAction("✂ Trim Low Quality", this);
+  actTrimQuality = new QAction(tr("✂ Trim Low Quality"), this);
   connect(actTrimQuality, &QAction::triggered, contigWidget, &ContigWidget::trimReads);
-  actTrimSettings = new QAction("⚙ Trim Settings...", this);
-  actTrimSettings->setToolTip("How «Trim Low Quality» trims read ends; trimming of reads when loading");
+  actTrimSettings = new QAction(tr("⚙ Trim Settings..."), this);
+  actTrimSettings->setToolTip(tr("How «Trim Low Quality» trims read ends; trimming of reads when loading"));
   connect(actTrimSettings, &QAction::triggered, this, &MainWindow::showTrimSettings);
   updateTrimTooltip();
   
-  actTrimVectors = new QAction("✂ Trim Vector Primers", this);
-  actTrimVectors->setToolTip("Trim the primers shown in the primer library (M13, T7, SP6, pGEX…) from the read ends");
+  actTrimVectors = new QAction(tr("✂ Trim Vector Primers"), this);
+  actTrimVectors->setToolTip(tr("Trim the primers shown in the primer library (M13, T7, SP6, pGEX…) from the read ends"));
   connect(actTrimVectors, &QAction::triggered, contigWidget, &ContigWidget::trimVectors);
   
-  actZoomInX = new QAction("🔍+ Bases", this);
-  actZoomInX->setToolTip("Increase nucleotide base width spacing");
+  actZoomInX = new QAction(tr("🔍+ Bases"), this);
+  actZoomInX->setToolTip(tr("Increase nucleotide base width spacing"));
   connect(actZoomInX, &QAction::triggered, contigWidget, &ContigWidget::zoomInX);
   
-  actZoomOutX = new QAction("🔍- Bases", this);
-  actZoomOutX->setToolTip("Decrease nucleotide base width spacing");
+  actZoomOutX = new QAction(tr("🔍- Bases"), this);
+  actZoomOutX->setToolTip(tr("Decrease nucleotide base width spacing"));
   connect(actZoomOutX, &QAction::triggered, contigWidget, &ContigWidget::zoomOutX);
   
-  actZoomInY = new QAction("📈+ Peaks", this);
-  actZoomInY->setToolTip("Increase chromatogram peak height amplitude");
+  actZoomInY = new QAction(tr("📈+ Peaks"), this);
+  actZoomInY->setToolTip(tr("Increase chromatogram peak height amplitude"));
   connect(actZoomInY, &QAction::triggered, contigWidget, &ContigWidget::zoomInY);
   
-  actZoomOutY = new QAction("📉- Peaks", this);
-  actZoomOutY->setToolTip("Decrease chromatogram peak height amplitude");
+  actZoomOutY = new QAction(tr("📉- Peaks"), this);
+  actZoomOutY->setToolTip(tr("Decrease chromatogram peak height amplitude"));
   connect(actZoomOutY, &QAction::triggered, contigWidget, &ContigWidget::zoomOutY);
   
-  actTrackHeightUp = new QAction("↕+ Row Height", this);
-  actTrackHeightUp->setToolTip("Increase the vertical row height of each track");
+  actTrackHeightUp = new QAction(tr("↕+ Row Height"), this);
+  actTrackHeightUp->setToolTip(tr("Increase the vertical row height of each track"));
   connect(actTrackHeightUp, &QAction::triggered, contigWidget, &ContigWidget::increaseTrackHeight);
   
-  actTrackHeightDown = new QAction("↕- Row Height", this);
-  actTrackHeightDown->setToolTip("Decrease the vertical row height of each track");
+  actTrackHeightDown = new QAction(tr("↕- Row Height"), this);
+  actTrackHeightDown->setToolTip(tr("Decrease the vertical row height of each track"));
   connect(actTrackHeightDown, &QAction::triggered, contigWidget, &ContigWidget::decreaseTrackHeight);
   
-  actResetZoom = new QAction("🔄 Reset Zoom", this);
-  actResetZoom->setToolTip("Reset peak height, row height, and horizontal spacing to defaults");
+  actResetZoom = new QAction(tr("🔄 Reset Zoom"), this);
+  actResetZoom->setToolTip(tr("Reset peak height, row height, and horizontal spacing to defaults"));
   connect(actResetZoom, &QAction::triggered, contigWidget, &ContigWidget::resetZoom);
   
   // Строка аннотаций референса (шаг 6.5): включена по умолчанию, видна, когда аннотации есть.
-  actToggleFeatures = new QAction("🏷 Features", this);
+  actToggleFeatures = new QAction(tr("🏷 Features"), this);
   actToggleFeatures->setCheckable(true);
   actToggleFeatures->setChecked(true);
   connect(actToggleFeatures, &QAction::toggled, this, [this](bool on) {
@@ -742,42 +744,42 @@ void MainWindow::createActions() {
   updateFeaturesAction(false);
 
   // Отличия от референса (шаг 6.6): кнопка открывает вкладку, стрелка — экспорт TSV.
-  actDifferences = new QAction("📋 Differences", this);
+  actDifferences = new QAction(tr("📋 Differences"), this);
   connect(actDifferences, &QAction::triggered, this, &MainWindow::showDifferencesTab);
-  actExportDiff = new QAction("📋 Export Differences TSV...", this);
+  actExportDiff = new QAction(tr("📋 Export Differences TSV..."), this);
   connect(actExportDiff, &QAction::triggered, this, [this]() { if (diffTab) diffTab->exportTsvDialog(); });
   updateDifferencesActions(false);
 
   // Праймеры (шаг 6.7): щелчок — строка «Primer sites», меню — вкладка, импорт, условия Tm.
-  actTogglePrimerSites = new QAction("🎯 Primers", this);
+  actTogglePrimerSites = new QAction(tr("🎯 Primers"), this);
   actTogglePrimerSites->setCheckable(true);
   actTogglePrimerSites->setChecked(true);
-  actTogglePrimerSites->setToolTip("Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)");
+  actTogglePrimerSites->setToolTip(tr("Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)"));
   connect(actTogglePrimerSites, &QAction::toggled, this, [this](bool on) {
     contigWidget->setShowPrimerSites(on);
     writeSettings();
   });
-  actPrimersTab = new QAction("🎯 Primers Tab", this);
+  actPrimersTab = new QAction(tr("🎯 Primers Tab"), this);
   connect(actPrimersTab, &QAction::triggered, this, &MainWindow::showPrimersTab);
-  actImportPrimers = new QAction("📥 Import Primers FASTA...", this);
+  actImportPrimers = new QAction(tr("📥 Import Primers FASTA..."), this);
   connect(actImportPrimers, &QAction::triggered, this, [this]() { if (primersTab) primersTab->importFastaDialog(); });
-  actTmConditions = new QAction("🌡 Tm Conditions...", this);
-  actTmConditions->setToolTip("Salt and primer concentrations for the nearest-neighbor Tm");
+  actTmConditions = new QAction(tr("🌡 Tm Conditions..."), this);
+  actTmConditions->setToolTip(tr("Salt and primer concentrations for the nearest-neighbor Tm"));
   connect(actTmConditions, &QAction::triggered, this, &MainWindow::showTmConditions);
   // Подбор праймеров Primer3 (шаг 6.16): окно — немодальное, цель — из выделения.
-  actDesignPrimers = new QAction("🛠 Design Primers...", this);
-  actDesignPrimers->setToolTip("Design PCR or sequencing primers for the selection, or check library primers, with Primer3 "
-                               "(a separate program: Alignment → External Tools)");
+  actDesignPrimers = new QAction(tr("🛠 Design Primers..."), this);
+  actDesignPrimers->setToolTip(tr("Design PCR or sequencing primers for the selection, or check library primers, with Primer3 "
+                               "(a separate program: Alignment → External Tools)"));
   connect(actDesignPrimers, &QAction::triggered, this, [this]() { showPrimerDesign(-1, true); });
-  actWeakRegionPrimers = new QAction("🛠 Sequencing Primers for Weak Regions...", this);
-  actWeakRegionPrimers->setToolTip("Design sequencing primers (Primer3) to cover the consensus regions read by fewer than "
-                                   "2 reads or with a mean quality below Q20");
+  actWeakRegionPrimers = new QAction(tr("🛠 Sequencing Primers for Weak Regions..."), this);
+  actWeakRegionPrimers->setToolTip(tr("Design sequencing primers (Primer3) to cover the consensus regions read by fewer than "
+                                   "2 reads or with a mean quality below Q20"));
   connect(actWeakRegionPrimers, &QAction::triggered, this, &MainWindow::designPrimersForWeakRegions);
   connect(contigWidget, &ContigWidget::designPrimersRequested, this, [this]() { showPrimerDesign(-1, true); });
   // Лабораторные калькуляторы (шаг 6.17): без данных тоже работают; выделение подставляется.
-  actLabCalc = new QAction("🧮 Calculators", this);
-  actLabCalc->setToolTip("Lab calculators: nucleic acid amount and copies, ligation, assembly, absorbance, dilution and "
-                         "molarity, OD600 (the selected sequence is filled in)");
+  actLabCalc = new QAction(tr("🧮 Calculators"), this);
+  actLabCalc->setToolTip(tr("Lab calculators: nucleic acid amount and copies, ligation, assembly, absorbance, dilution and "
+                         "molarity, OD600 (the selected sequence is filled in)"));
   connect(actLabCalc, &QAction::triggered, this, [this]() {
     int c0 = 0, c1 = 0;
     QString seq;
@@ -791,27 +793,27 @@ void MainWindow::createActions() {
   connect(contigWidget, &ContigWidget::labCalculatorsRequested, this, [this](const QString &seq) { showLabCalculators(seq); });
 
   // ORF (шаг 6.8): щелчок — строки стрелок ORF референса и консенсуса; меню — вкладка и мин. длина.
-  actToggleOrfArrows = new QAction("➡ ORFs", this);
+  actToggleOrfArrows = new QAction(tr("➡ ORFs"), this);
   actToggleOrfArrows->setCheckable(true);
-  actToggleOrfArrows->setToolTip("Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)");
+  actToggleOrfArrows->setToolTip(tr("Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)"));
   connect(actToggleOrfArrows, &QAction::toggled, this, [this](bool on) {
     contigWidget->setShowOrfArrows(0, on);
     contigWidget->setShowOrfArrows(1, on);
     writeSettings();
   });
-  actOrfArrowsRef = new QAction("➡ ORF Arrows (Ref)", this);
-  actOrfArrowsCons = new QAction("➡ ORF Arrows (Cons)", this);
+  actOrfArrowsRef = new QAction(tr("➡ ORF Arrows (Ref)"), this);
+  actOrfArrowsCons = new QAction(tr("➡ ORF Arrows (Cons)"), this);
   for (int s = 0; s < 2; ++s) {
     QAction *a = s == 0 ? actOrfArrowsRef : actOrfArrowsCons;
     a->setCheckable(true);
     connect(a, &QAction::toggled, this, [this, s](bool on) { contigWidget->setShowOrfArrows(s, on); writeSettings(); });
   }
-  actOrfsTab = new QAction("➡ ORFs Tab", this);
+  actOrfsTab = new QAction(tr("➡ ORFs Tab"), this);
   connect(actOrfsTab, &QAction::triggered, this, &MainWindow::showOrfsTab);
-  actOrfMinLength = new QAction("Min ORF Length...", this);
+  actOrfMinLength = new QAction(tr("Min ORF Length..."), this);
   connect(actOrfMinLength, &QAction::triggered, this, [this]() {
     bool ok = false;
-    const int v = QInputDialog::getInt(this, "Minimum ORF Length", "Shortest ORF to list and draw (amino acids):",
+    const int v = QInputDialog::getInt(this, tr("Minimum ORF Length"), tr("Shortest ORF to list and draw (amino acids):"),
                                        contigWidget->orfMinLength(), 1, 100000, 1, &ok);
     if (!ok) return;
     contigWidget->setOrfSettings(v, contigWidget->orfStartMode());
@@ -819,7 +821,7 @@ void MainWindow::createActions() {
     writeSettings();
   });
 
-  actToggleOrfA = new QAction("ORF A (Ref)", this);
+  actToggleOrfA = new QAction(tr("ORF A (Ref)"), this);
   actToggleOrfA->setCheckable(true);
   actToggleOrfA->setChecked(true);
   connect(actToggleOrfA, &QAction::toggled, this, [this](bool val) {
@@ -827,7 +829,7 @@ void MainWindow::createActions() {
     writeSettings();
   });
   
-  actToggleOrfB = new QAction("ORF B (Cons)", this);
+  actToggleOrfB = new QAction(tr("ORF B (Cons)"), this);
   actToggleOrfB->setCheckable(true);
   actToggleOrfB->setChecked(true);
   connect(actToggleOrfB, &QAction::toggled, this, [this](bool val) {
@@ -835,7 +837,7 @@ void MainWindow::createActions() {
     writeSettings();
   });
   
-  actToggleRestr = new QAction("✂ Restriction Sites", this);
+  actToggleRestr = new QAction(tr("✂ Restriction Sites"), this);
   actToggleRestr->setCheckable(true);
   actToggleRestr->setChecked(false);
   connect(actToggleRestr, &QAction::toggled, this, [this](bool val) {
@@ -843,11 +845,11 @@ void MainWindow::createActions() {
     writeSettings();
   });
   
-  actSelectEnzymes = new QAction("⚙ Select Enzymes...", this);
-  actSelectEnzymes->setToolTip("Choose which restriction enzymes to show or hide");
+  actSelectEnzymes = new QAction(tr("⚙ Select Enzymes..."), this);
+  actSelectEnzymes->setToolTip(tr("Choose which restriction enzymes to show or hide"));
   connect(actSelectEnzymes, &QAction::triggered, contigWidget, &ContigWidget::showEnzymeSelectionDialog);
   
-  actToggleIupac = new QAction("IUPAC Ambiguity", this);
+  actToggleIupac = new QAction(tr("IUPAC Ambiguity"), this);
   actToggleIupac->setCheckable(true);
   actToggleIupac->setChecked(false);
   connect(actToggleIupac, &QAction::toggled, this, [this](bool val) {
@@ -857,10 +859,10 @@ void MainWindow::createActions() {
   
   // Режим консенсуса (шаг 6.3): Alignment → Consensus и кнопка на панели «View & Zoom».
   consensusGroup = new QActionGroup(this);
-  actConsensusQuality = new QAction("Quality-weighted", this);
-  actConsensusQuality->setToolTip("Read bases vote with their Phred quality; close calls become N (like CAP3)");
-  actConsensusMajority = new QAction("Majority", this);
-  actConsensusMajority->setToolTip("Each read base is one vote");
+  actConsensusQuality = new QAction(tr("Quality-weighted"), this);
+  actConsensusQuality->setToolTip(tr("Read bases vote with their Phred quality; close calls become N (like CAP3)"));
+  actConsensusMajority = new QAction(tr("Majority"), this);
+  actConsensusMajority->setToolTip(tr("Each read base is one vote"));
   for (QAction *a : {actConsensusQuality, actConsensusMajority}) { a->setCheckable(true); consensusGroup->addAction(a); }
   actConsensusQuality->setChecked(true);
   connect(consensusGroup, &QActionGroup::triggered, this, [this](QAction *a) {
@@ -868,8 +870,8 @@ void MainWindow::createActions() {
     writeSettings();
   });
 
-  actToggleAutoRc = new QAction("🔄 Auto RC", this);
-  actToggleAutoRc->setToolTip("Automatically orient complementary reads to match reference strand");
+  actToggleAutoRc = new QAction(tr("🔄 Auto RC"), this);
+  actToggleAutoRc->setToolTip(tr("Automatically orient complementary reads to match reference strand"));
   actToggleAutoRc->setCheckable(true);
   actToggleAutoRc->setChecked(true);
   connect(actToggleAutoRc, &QAction::toggled, this, [this](bool val) {
@@ -879,19 +881,19 @@ void MainWindow::createActions() {
   
   algoGroup = new QActionGroup(this);
   for (int i = 0; i < static_cast<int>(std::size(kAlgorithmNames)); ++i) {
-    QAction *a = new QAction(kAlgorithmNames[i].menu, algoGroup);
+    QAction *a = new QAction(tr(kAlgorithmNames[i].menu), algoGroup);
     a->setCheckable(true);
     if (i == 0) a->setChecked(true);
     connect(a, &QAction::triggered, this, [this, i]() { selectAlgorithm(i); });
     algoActions.push_back(a);
   }
 
-  actRemoveRef = new QAction("✖ Remove Reference (Auto Contig)", this);
-  actRemoveRef->setIconText("✖ Remove Reference");
+  actRemoveRef = new QAction(tr("✖ Remove Reference (Auto Contig)"), this);
+  actRemoveRef->setIconText(tr("✖ Remove Reference"));
   connect(actRemoveRef, &QAction::triggered, contigWidget, &ContigWidget::removeReference);
 
-  actExternalTools = new QAction("🧰 External Tools...", this);
-  actExternalTools->setToolTip("Bowtie 2, minimap2 and Primer3: status, location and how to install them");
+  actExternalTools = new QAction(tr("🧰 External Tools..."), this);
+  actExternalTools->setToolTip(tr("Bowtie 2, minimap2 and Primer3: status, location and how to install them"));
 
   // Пресет minimap2 (-x): подменю Alignment и список на панели (виден только при выбранном minimap2).
   presetGroup = new QActionGroup(this);
@@ -908,43 +910,43 @@ void MainWindow::createActions() {
   }
   connect(actExternalTools, &QAction::triggered, this, [this]() { showExternalTools(QString()); });
   
-  actBlast = new QAction("🌐 BLASTn", this);
-  actBlast->setToolTip("Send selected region to NCBI BLASTn in web browser");
+  actBlast = new QAction(tr("🌐 BLASTn"), this);
+  actBlast->setToolTip(tr("Send selected region to NCBI BLASTn in web browser"));
   connect(actBlast, &QAction::triggered, contigWidget, &ContigWidget::openInNcbiBlast);
   
-  actProps = new QAction("📊 Properties", this);
-  actProps->setToolTip("Show GC Profile, estimated Tm, MW, and Kyte-Doolittle Hydrophobicity");
+  actProps = new QAction(tr("📊 Properties"), this);
+  actProps->setToolTip(tr("Show GC Profile, estimated Tm, MW, and Kyte-Doolittle Hydrophobicity"));
   connect(actProps, &QAction::triggered, contigWidget, &ContigWidget::showSequenceProperties);
   
-  actReadAloud = new QAction("🔊 Read Aloud", this);
+  actReadAloud = new QAction(tr("🔊 Read Aloud"), this);
   connect(actReadAloud, &QAction::triggered, contigWidget, &ContigWidget::readSelectionAloud);
   
-  actStopRead = new QAction("🔇 Stop", this);
+  actStopRead = new QAction(tr("🔇 Stop"), this);
   connect(actStopRead, &QAction::triggered, contigWidget, &ContigWidget::stopReading);
   
-  actSaveProjAs = new QAction("💾 Save Project As...", this);
+  actSaveProjAs = new QAction(tr("💾 Save Project As..."), this);
   actSaveProjAs->setShortcut(QKeySequence::SaveAs);
   connect(actSaveProjAs, &QAction::triggered, this, &MainWindow::saveProjectAs);
   
-  actVirtualGel = new QAction("🧫 Virtual Gel...", this);
-  actVirtualGel->setToolTip("Simulate an agarose gel of the consensus digested with the selected restriction enzymes");
+  actVirtualGel = new QAction(tr("🧫 Virtual Gel..."), this);
+  actVirtualGel->setToolTip(tr("Simulate an agarose gel of the consensus digested with the selected restriction enzymes"));
   connect(actVirtualGel, &QAction::triggered, contigWidget, &ContigWidget::showVirtualGelDialog);
   
-  actCliHelp = new QAction("⌨ Command-line options...", this);
+  actCliHelp = new QAction(tr("⌨ Command-line options..."), this);
   connect(actCliHelp, &QAction::triggered, this, &MainWindow::showCliHelpDialog);
   
-  actAbout = new QAction("ℹ About ChromaZ...", this);
+  actAbout = new QAction(tr("ℹ About ChromaZ..."), this);
   connect(actAbout, &QAction::triggered, this, &MainWindow::showAboutDialog);
-  actAboutQt = new QAction("About Qt...", this);
+  actAboutQt = new QAction(tr("About Qt..."), this);
   connect(actAboutQt, &QAction::triggered, qApp, &QApplication::aboutQt);
 }
 
 void MainWindow::createMenus() {
-  QMenu *fileMenu = menuBar()->addMenu("&File");
+  QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
   fileMenu->addAction(actOpen);
   fileMenu->addAction(actLoadRef);
   fileMenu->addAction(actRemoveRef);
-  menuRecent = fileMenu->addMenu("🕘 Open Recent");
+  menuRecent = fileMenu->addMenu(tr("🕘 Open Recent"));
   connect(menuRecent, &QMenu::aboutToShow, this, &MainWindow::updateRecentMenu);
   fileMenu->addAction(actClear);
   fileMenu->addSeparator();
@@ -952,7 +954,7 @@ void MainWindow::createMenus() {
   fileMenu->addAction(actSaveProj);
   fileMenu->addAction(actSaveProjAs);
   fileMenu->addSeparator();
-  menuExport = fileMenu->addMenu("📤 Export");
+  menuExport = fileMenu->addMenu(tr("📤 Export"));
   menuExport->addAction(actExportFasta);
   menuExport->addAction(actExportGenBank);
   menuExport->addAction(actExportImage);
@@ -971,7 +973,7 @@ void MainWindow::createMenus() {
   fileMenu->addSeparator();
   fileMenu->addAction(actExit);
   
-  QMenu *editMenu = menuBar()->addMenu("&Edit");
+  QMenu *editMenu = menuBar()->addMenu(tr("&Edit"));
   editMenu->addAction(actUndo);
   editMenu->addAction(actRedo);
   editMenu->addSeparator();
@@ -981,7 +983,7 @@ void MainWindow::createMenus() {
   editMenu->addAction(actFind);
   editMenu->addAction(actFindPrev);
   editMenu->addAction(actFindNext);
-  QMenu *searchMenu = editMenu->addMenu("🔧 Search Options");
+  QMenu *searchMenu = editMenu->addMenu(tr("🔧 Search Options"));
   searchMenu->setToolTipsVisible(true);
   searchMenu->addAction(actSearchIupac);
   for (QAction *a : searchMismatchGroup->actions()) searchMenu->addAction(a);
@@ -998,7 +1000,7 @@ void MainWindow::createMenus() {
   editMenu->addAction(actTrimSettings);
   editMenu->addAction(actTrimVectors);
   
-  QMenu *viewMenu = menuBar()->addMenu("&View");
+  QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
   viewMenu->addAction(actZoomInY);
   viewMenu->addAction(actZoomOutY);
   viewMenu->addAction(actTrackHeightUp);
@@ -1008,7 +1010,7 @@ void MainWindow::createMenus() {
   viewMenu->addAction(actResetZoom);
   viewMenu->addSeparator();
   // Строки шапки над треками (кнопки ORF A и ORF B остаются на панели «View & Zoom»).
-  menuHeaderRows = viewMenu->addMenu("☰ Header Rows");
+  menuHeaderRows = viewMenu->addMenu(tr("☰ Header Rows"));
   menuHeaderRows->setToolTipsVisible(true);
   menuHeaderRows->addAction(actToggleFeatures);
   menuHeaderRows->addAction(actTogglePrimerSites);
@@ -1021,25 +1023,28 @@ void MainWindow::createMenus() {
   viewMenu->addAction(actToggleIupac);
   viewMenu->addSeparator();
   viewMenu->addAction(analysisDock->toggleViewAction());
-  
-  QMenu *alignMenu = menuBar()->addMenu("&Alignment");
-  QMenu *algoSub = alignMenu->addMenu("🧬 Algorithm");
+  createLanguageMenu();
+  viewMenu->addSeparator();
+  viewMenu->addMenu(menuLanguage);
+
+  QMenu *alignMenu = menuBar()->addMenu(tr("&Alignment"));
+  QMenu *algoSub = alignMenu->addMenu(tr("🧬 Algorithm"));
   algoSub->setToolTipsVisible(true);   // подсказка у отключённых пунктов внешних программ
   for (QAction *a : algoActions) {
     algoSub->addAction(a);
   }
-  QMenu *presetMenu = alignMenu->addMenu("⚙ minimap2 Preset");
+  QMenu *presetMenu = alignMenu->addMenu(tr("⚙ minimap2 Preset"));
   presetMenu->setToolTipsVisible(true);
   for (QAction *a : presetActions) presetMenu->addAction(a);
   alignMenu->addAction(actToggleAutoRc);
-  QMenu *consensusMenu = alignMenu->addMenu("⚖ Consensus");
+  QMenu *consensusMenu = alignMenu->addMenu(tr("⚖ Consensus"));
   consensusMenu->setToolTipsVisible(true);
   consensusMenu->addAction(actConsensusQuality);
   consensusMenu->addAction(actConsensusMajority);
   alignMenu->addSeparator();
   alignMenu->addAction(actExternalTools);
   
-  QMenu *analysisMenu = menuBar()->addMenu("&Analysis");
+  QMenu *analysisMenu = menuBar()->addMenu(tr("&Analysis"));
   analysisMenu->addAction(actSelectEnzymes);
   analysisMenu->addAction(actBlast);
   analysisMenu->addAction(actProps);
@@ -1048,14 +1053,14 @@ void MainWindow::createMenus() {
   analysisMenu->addSeparator();
   analysisMenu->addAction(actDifferences);
   analysisMenu->addAction(actExportDiff);
-  QMenu *primersMenu = analysisMenu->addMenu("🎯 Primers");
+  QMenu *primersMenu = analysisMenu->addMenu(tr("🎯 Primers"));
   primersMenu->addAction(actPrimersTab);
   primersMenu->addAction(actImportPrimers);
   primersMenu->addAction(actTmConditions);
   primersMenu->addSeparator();
   primersMenu->addAction(actDesignPrimers);
   primersMenu->addAction(actWeakRegionPrimers);
-  QMenu *orfsMenu = analysisMenu->addMenu("➡ ORFs");
+  QMenu *orfsMenu = analysisMenu->addMenu(tr("➡ ORFs"));
   orfsMenu->addAction(actOrfsTab);
   orfsMenu->addAction(actOrfMinLength);
   analysisMenu->addSeparator();
@@ -1068,24 +1073,24 @@ void MainWindow::createMenus() {
   analysisMenu->addAction(actPrevPh);
   analysisMenu->addAction(actNextPh);
 
-  QMenu *speechMenu = menuBar()->addMenu("&Speech");
+  QMenu *speechMenu = menuBar()->addMenu(tr("&Speech"));
   speechMenu->addAction(actReadAloud);
   speechMenu->addAction(actStopRead);
   speechMenu->addSeparator();
   
-  menuVoice = speechMenu->addMenu("🎙 Select Voice");
+  menuVoice = speechMenu->addMenu(tr("🎙 Select Voice"));
   connect(menuVoice, &QMenu::aboutToShow, this, &MainWindow::updateVoiceActions);
   
-  menuSpeed = speechMenu->addMenu("⏱ Speed Presets");
+  menuSpeed = speechMenu->addMenu(tr("⏱ Speed Presets"));
   struct SpeedPreset { QString label; double rate; };
   const std::vector<SpeedPreset> speeds = {
-      {"0.5x (Very Slow)", -1.0},
-      {"0.75x (Slow)", -0.5},
-      {"1.0x (Normal)", 0.0},
-      {"1.25x (Fast)", 0.25},
-      {"1.5x (Faster)", 0.5},
-      {"1.75x (Very Fast)", 0.75},
-      {"2.0x (Double Speed)", 1.0}
+      {tr("0.5x (Very Slow)"), -1.0},
+      {tr("0.75x (Slow)"), -0.5},
+      {tr("1.0x (Normal)"), 0.0},
+      {tr("1.25x (Fast)"), 0.25},
+      {tr("1.5x (Faster)"), 0.5},
+      {tr("1.75x (Very Fast)"), 0.75},
+      {tr("2.0x (Double Speed)"), 1.0}
   };
   for (const auto &sp : speeds) {
       QAction *spAct = menuSpeed->addAction(sp.label);
@@ -1095,7 +1100,7 @@ void MainWindow::createMenus() {
       });
   }
   
-  QMenu *helpMenu = menuBar()->addMenu("&Help");
+  QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
   helpMenu->addAction(actCliHelp);
   helpMenu->addSeparator();
   helpMenu->addAction(actAbout);
@@ -1123,9 +1128,39 @@ void MainWindow::updateVoiceActions() {
   }
 }
 
+// Язык интерфейса: «как в системе», English и языки с переводом в ресурсах. Выбор сохраняется сразу
+// (и при блокировке настроек параметрами командной строки — это явное действие пользователя), новый
+// язык — после перезапуска: окна строятся один раз при запуске.
+void MainWindow::createLanguageMenu() {
+  menuLanguage = new QMenu(tr("🌐 Language"), this);
+  auto *group = new QActionGroup(menuLanguage);
+  group->setExclusive(true);
+  const QStringList codes = I18n::availableLanguages();
+  const QString saved = AppPaths::settings()->value(I18n::kSettingKey, QStringLiteral("auto")).toString();
+  const QString systemLang = I18n::chooseLanguage(QStringLiteral("auto"), QLocale::system().uiLanguages(), codes);
+  auto add = [&](const QString &code, const QString &label) {
+    QAction *a = menuLanguage->addAction(label);
+    a->setCheckable(true);
+    a->setData(code);
+    a->setChecked(code == saved || (code == QLatin1String("auto") && !codes.contains(saved) && saved != QLatin1String("en")));
+    group->addAction(a);
+  };
+  add(QStringLiteral("auto"), tr("System default (%1)").arg(I18n::nativeName(systemLang)));
+  menuLanguage->addSeparator();
+  add(QStringLiteral("en"), I18n::nativeName(QStringLiteral("en")));
+  for (const QString &code : codes) add(code, I18n::nativeName(code));
+  connect(group, &QActionGroup::triggered, this, [this](QAction *a) {
+    const QString code = a->data().toString();
+    auto settings = AppPaths::settings();
+    if (settings->value(I18n::kSettingKey, QStringLiteral("auto")).toString() == code) return;
+    settings->setValue(I18n::kSettingKey, code);
+    QMessageBox::information(this, tr("Language"), tr("The new language of the interface is used after ChromaZ is restarted."));
+  });
+}
+
 void MainWindow::createToolBars() {
   // 1. Панель файлов и проекта
-  QToolBar *fileBar = addToolBar("File & Project");
+  QToolBar *fileBar = addToolBar(tr("File & Project"));
   fileBar->setObjectName("FileToolBar");
   fileBar->addAction(actOpen);
   fileBar->addAction(actLoadRef);
@@ -1135,13 +1170,22 @@ void MainWindow::createToolBars() {
   fileBar->addAction(actPrintExport);
   // «📤 Export» — все пункты File → Export (правило 6.0).
   auto *exportButton = new QToolButton(this);
-  exportButton->setText("📤 Export");
-  exportButton->setToolTip("Export the consensus, the alignment, the reads, traces, images and tables");
+  exportButton->setText(tr("📤 Export"));
+  exportButton->setToolTip(tr("Export the consensus, the alignment, the reads, traces, images and tables"));
   exportButton->setPopupMode(QToolButton::InstantPopup);
   exportButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
   exportButton->setAutoRaise(true);
   exportButton->setMenu(menuExport);
   fileBar->addWidget(exportButton);
+  // «🌐 <язык>» — выбор языка интерфейса (то же меню, что View → Language); название — на самом языке.
+  auto *languageButton = new QToolButton(this);
+  languageButton->setText(QStringLiteral("🌐 ") + I18n::nativeName(I18n::current()));
+  languageButton->setToolTip(tr("Language of the interface (the new language is used after a restart)"));
+  languageButton->setPopupMode(QToolButton::InstantPopup);
+  languageButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  languageButton->setAutoRaise(true);
+  languageButton->setMenu(menuLanguage);
+  fileBar->addWidget(languageButton);
 
   // Раскладка (шаг 6.18): при окне 1280×800 все кнопки видны, ничего не уходит в скрытое продолжение
   // панели. Строки: 1) файлы; 2) выравнивание; 3) вид; 4) правка и навигация + голос; 5) анализ;
@@ -1149,17 +1193,17 @@ void MainWindow::createToolBars() {
   addToolBarBreak(Qt::TopToolBarArea);
 
   // 2. Панель выравнивания и параметров сборки
-  QToolBar *alignBar = addToolBar("Alignment & Assembly");
+  QToolBar *alignBar = addToolBar(tr("Alignment & Assembly"));
   alignBar->setObjectName("AlignToolBar");
   
-  alignBar->addWidget(new QLabel(" Algo: ", this));
+  alignBar->addWidget(new QLabel(tr(" Algo: "), this));
   algoCombo = new QComboBox(this);
-  algoCombo->setToolTip("Select pairwise alignment algorithm");
-  for (const AlgorithmName &n : kAlgorithmNames) algoCombo->addItem(n.combo);
+  algoCombo->setToolTip(tr("Select pairwise alignment algorithm"));
+  for (const AlgorithmName &n : kAlgorithmNames) algoCombo->addItem(tr(n.combo));
   alignBar->addWidget(algoCombo);
-  presetLabelAction = alignBar->addWidget(new QLabel(" Preset: ", this));
+  presetLabelAction = alignBar->addWidget(new QLabel(tr(" Preset: "), this));
   presetCombo = new QComboBox(this);
-  presetCombo->setToolTip("minimap2 preset (-x): map-ont suits both Sanger and Nanopore reads");
+  presetCombo->setToolTip(tr("minimap2 preset (-x): map-ont suits both Sanger and Nanopore reads"));
   for (const Minimap2::Preset &p : Minimap2::presets()) presetCombo->addItem(p.label, p.id);
   // Поле узкое (строка панелей и так тесная), раскрывающийся список — с полными подписями.
   presetCombo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
@@ -1176,9 +1220,9 @@ void MainWindow::createToolBars() {
 
   connect(algoCombo, &QComboBox::currentIndexChanged, this, [this](int idx) { if (idx >= 0) selectAlgorithm(idx); });
   
-  alignBar->addWidget(new QLabel(" Min Id%: ", this));
+  alignBar->addWidget(new QLabel(tr(" Min Id%: "), this));
   identitySpin = new QDoubleSpinBox(this);
-  identitySpin->setToolTip("Minimum identity threshold to include read into contig");
+  identitySpin->setToolTip(tr("Minimum identity threshold to include read into contig"));
   identitySpin->setRange(0.0, 100.0);
   identitySpin->setDecimals(1);
   identitySpin->setSingleStep(1.0);
@@ -1193,12 +1237,12 @@ void MainWindow::createToolBars() {
   
   alignBar->addAction(actToggleAutoRc);
   
-  alignBar->addWidget(new QLabel(" Code: ", this));
+  alignBar->addWidget(new QLabel(tr(" Code: "), this));
   tableCombo = new QComboBox(this);
-  tableCombo->setToolTip("Genetic Code Translation Table");
-  tableCombo->addItem("Standard");
-  tableCombo->addItem("Vertebrate Mito");
-  tableCombo->addItem("Bacterial/Plastid");
+  tableCombo->setToolTip(tr("Genetic Code Translation Table"));
+  tableCombo->addItem(tr("Standard"));
+  tableCombo->addItem(tr("Vertebrate Mito"));
+  tableCombo->addItem(tr("Bacterial/Plastid"));
   alignBar->addWidget(tableCombo);
   
   connect(tableCombo, &QComboBox::currentIndexChanged, this, [this](int idx) {
@@ -1207,21 +1251,21 @@ void MainWindow::createToolBars() {
     writeSettings();
   });
   
-  alignBar->addWidget(new QLabel(" Refine: ", this));
+  alignBar->addWidget(new QLabel(tr(" Refine: "), this));
   refineSpin = new QSpinBox(this);
   refineSpin->setRange(0, 10);
-  refineSpin->setToolTip("Consensus refinement rounds: re-align all reads to the consensus built from the previous round (0 = off)");
+  refineSpin->setToolTip(tr("Consensus refinement rounds: re-align all reads to the consensus built from the previous round (0 = off)"));
   alignBar->addWidget(refineSpin);
   connect(refineSpin, &QSpinBox::valueChanged, this, [this](int v) {
     contigWidget->setRefineIterations(v);
     writeSettings();
   });
   
-  alignBar->addWidget(new QLabel(" Threads: ", this));
+  alignBar->addWidget(new QLabel(tr(" Threads: "), this));
   threadsSpin = new QSpinBox(this);
   threadsSpin->setRange(0, 64);
-  threadsSpin->setSpecialValueText("auto");
-  threadsSpin->setToolTip("Worker threads for read alignment (auto = number of CPU cores)");
+  threadsSpin->setSpecialValueText(tr("auto"));
+  threadsSpin->setToolTip(tr("Worker threads for read alignment (auto = number of CPU cores)"));
   alignBar->addWidget(threadsSpin);
   connect(threadsSpin, &QSpinBox::valueChanged, this, [this](int v) {
     contigWidget->setThreadCount(v);
@@ -1231,7 +1275,7 @@ void MainWindow::createToolBars() {
   addToolBarBreak(Qt::TopToolBarArea);
   
   // 3. Панель масштабирования и отображения
-  QToolBar *viewBar = addToolBar("View & Zoom");
+  QToolBar *viewBar = addToolBar(tr("View & Zoom"));
   viewBar->setObjectName("ViewToolBar");
   viewBar->addAction(actZoomInY);
   viewBar->addAction(actZoomOutY);
@@ -1261,14 +1305,14 @@ void MainWindow::createToolBars() {
   addToolBarBreak(Qt::TopToolBarArea);
   
   // 4. Панель редактирования, поиска и SNP
-  QToolBar *editBar = addToolBar("Edit & Navigation");
+  QToolBar *editBar = addToolBar(tr("Edit & Navigation"));
   editBar->setObjectName("EditToolBar");
   editBar->addAction(actUndo);
   editBar->addAction(actRedo);
   editBar->addSeparator();
   
   searchEdit = new QLineEdit(this);
-  searchEdit->setPlaceholderText("Find bases...");
+  searchEdit->setPlaceholderText(tr("Find bases..."));
   searchEdit->setMaximumWidth(120);
   searchEdit->setClearButtonEnabled(true);
   connect(searchEdit, &QLineEdit::returnPressed, this, [this]() {
@@ -1279,7 +1323,7 @@ void MainWindow::createToolBars() {
   editBar->addWidget(searchEdit);
   auto *searchOptButton = new QToolButton(this);
   searchOptButton->setText("🔧");
-  searchOptButton->setToolTip("Search options: IUPAC codes, mismatches, protein");
+  searchOptButton->setToolTip(tr("Search options: IUPAC codes, mismatches, protein"));
   searchOptButton->setPopupMode(QToolButton::InstantPopup);
   searchOptButton->setAutoRaise(true);
   auto *searchOptMenu = new QMenu(searchOptButton);
@@ -1299,7 +1343,7 @@ void MainWindow::createToolBars() {
   editBar->addAction(actNextPh);
 
   // 5. Панель анализа и тримминга
-  QToolBar *analysisBar = addToolBar("Analysis & Tools");
+  QToolBar *analysisBar = addToolBar(tr("Analysis & Tools"));
   analysisBar->setObjectName("AnalysisToolBar");
   analysisBar->addAction(actSelectEnzymes);
   analysisBar->addAction(actTrimVectors);
@@ -1335,7 +1379,7 @@ void MainWindow::createToolBars() {
 
   // 6. Панель результатов и аннотаций — своей строкой, чтобы на узком окне её кнопки не уходили в
   // скрытое продолжение панели. Кнопки функций этапа 5 добавляются сюда (правило 6.0 плана).
-  resultsBar = addToolBar("Results & Annotations");
+  resultsBar = addToolBar(tr("Results & Annotations"));
   resultsBar->setObjectName("ResultsToolBar");
   resultsBar->addAction(analysisDock->toggleViewAction());
   resultsBar->addAction(actToggleFeatures);
@@ -1386,7 +1430,7 @@ void MainWindow::createToolBars() {
   resultsBar->addWidget(bookmarkButton);
 
   // 7. Панель голосовой диктовки — в строке правки и навигации (после неё), анализ — своей строкой.
-  QToolBar *speechBar = addToolBar("Text-to-Speech Controls");
+  QToolBar *speechBar = addToolBar(tr("Text-to-Speech Controls"));
   speechBar->setObjectName("SpeechToolBar");
   insertToolBar(analysisBar, speechBar);
   insertToolBarBreak(analysisBar);
@@ -1440,9 +1484,9 @@ void MainWindow::createToolBars() {
 
 void MainWindow::loadReference() {
   QString path = QFileDialog::getOpenFileName(
-      this, "Load Reference Sequence", "",
-      "Sequence Files (*.fasta *.fa *.gb *.gbk *.dna *.txt);;FASTA / GenBank (*.fasta *.fa *.gb *.gbk);;"
-      "SnapGene (*.dna);;Text (*.txt);;All Files (*)");
+      this, tr("Load Reference Sequence"), "",
+      tr("Sequence Files (*.fasta *.fa *.gb *.gbk *.dna *.txt);;FASTA / GenBank (*.fasta *.fa *.gb *.gbk);;"
+         "SnapGene (*.dna);;Text (*.txt);;All Files (*)"));
   if (path.isEmpty()) return;
 
   QString error;
@@ -1450,13 +1494,13 @@ void MainWindow::loadReference() {
   const QString &refSeq = ref.data.sequence;
   const bool refCircular = ref.circular;
   if (refSeq.isEmpty()) {
-    QMessageBox::warning(this, "Load Reference", error.isEmpty() ? QStringLiteral("Could not extract a valid sequence from the selected file.")
-                                                                 : "Could not read the reference file:\n" + error);
+    QMessageBox::warning(this, tr("Load Reference"), error.isEmpty() ? tr("Could not extract a valid sequence from the selected file.")
+                                                                 : tr("Could not read the reference file:\n") + error);
     return;
   }
   if (refSeq.length() > ContigWidget::kMaxReferenceLength) {
-    QMessageBox::warning(this, "Load Reference",
-                         QString("The reference is %1 bp long; ChromaZ supports references up to %2 bp.")
+    QMessageBox::warning(this, tr("Load Reference"),
+                         tr("The reference is %1 bp long; ChromaZ supports references up to %2 bp.")
                              .arg(QLocale().toString(refSeq.length()), QLocale().toString(ContigWidget::kMaxReferenceLength)));
     return;
   }
@@ -1467,16 +1511,16 @@ void MainWindow::loadReference() {
   const int nPrimers = addReferencePrimers(contigWidget, ref, path, false);
   // В «Open Recent» не добавляем: оттуда файл открылся бы как рид, а не как референс.
   const int nFeatures = static_cast<int>(contigWidget->getReferenceFeatures().size());
-  statusBar()->showMessage(QString("Reference loaded: %1 (%2 bp%3%4%5)").arg(QFileInfo(path).fileName()).arg(refSeq.length())
-                               .arg(refCircular ? QStringLiteral(", circular") : QString())
-                               .arg(nFeatures > 0 ? QString(", %1 features").arg(nFeatures) : QString())
-                               .arg(nPrimers > 0 ? QString(", %1 primer%2 added to the library").arg(nPrimers).arg(nPrimers == 1 ? "" : "s")
+  statusBar()->showMessage(tr("Reference loaded: %1 (%2 bp%3%4%5)").arg(QFileInfo(path).fileName()).arg(refSeq.length())
+                               .arg(refCircular ? tr(", circular") : QString())
+                               .arg(nFeatures > 0 ? tr(", %1 features").arg(nFeatures) : QString())
+                               .arg(nPrimers > 0 ? tr(", %n primer(s) added to the library", nullptr, nPrimers)
                                                  : QString()), 5000);
 }
 
 void MainWindow::clearWorkspace() {
-  if (QMessageBox::question(this, "Clear Workspace",
-                            "Are you sure you want to remove all loaded tracks and reset the alignment view?",
+  if (QMessageBox::question(this, tr("Clear Workspace"),
+                            tr("Are you sure you want to remove all loaded tracks and reset the alignment view?"),
                             QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
     contigWidget->clearAll();
     currentProjectPath.clear();   // новая сессия: "Save" спросит имя файла, а не перезапишет прежний проект
@@ -1486,11 +1530,11 @@ void MainWindow::clearWorkspace() {
 
 void MainWindow::showAboutDialog() {
   QMessageBox box(this);
-  box.setWindowTitle("About ChromaZ");
+  box.setWindowTitle(tr("About ChromaZ"));
   box.setIconPixmap(QPixmap(":/chromaz.png").scaled(96, 96, Qt::KeepAspectRatio, Qt::SmoothTransformation));
   box.setTextFormat(Qt::RichText);
   box.setTextInteractionFlags(Qt::TextBrowserInteraction);
-  box.setText(QString("<h3>ChromaZ v%1</h3>"
+  box.setText(tr("<h3>ChromaZ v%1</h3>"
                       "<p><b>Sanger Chromatogram Alignment & Contig Editor</b></p>"
                       "<p>High-performance cross-platform application for Sanger trace inspection, "
                       "contig assembly, restriction mapping, and sequence analysis.</p>"
@@ -1507,7 +1551,7 @@ void MainWindow::showAboutDialog() {
                       "<p>Bowtie 2 (GPL-3.0), minimap2 (MIT) and Primer3 (GPL-2.0-or-later) are separate programs "
                       "that ChromaZ only runs; they are not part of ChromaZ.</p>")
                   .arg(CHROMAZ_VERSION, QString::fromLatin1(qVersion())));
-  QPushButton *licenses = box.addButton("Third-Party Licenses...", QMessageBox::ActionRole);
+  QPushButton *licenses = box.addButton(tr("Third-Party Licenses..."), QMessageBox::ActionRole);
   box.addButton(QMessageBox::Ok);
   box.exec();
   if (box.clickedButton() == licenses) showThirdPartyLicenses();
@@ -1517,9 +1561,9 @@ void MainWindow::showAboutDialog() {
 void MainWindow::showThirdPartyLicenses() {
   QFile f(":/THIRD-PARTY-NOTICES.txt");
   const QString text = f.open(QIODevice::ReadOnly) ? QString::fromUtf8(f.readAll())
-                                                   : QString("The third-party notices could not be read.");
+                                                   : tr("The third-party notices could not be read.");
   QDialog dlg(this);
-  dlg.setWindowTitle("Third-Party Licenses");
+  dlg.setWindowTitle(tr("Third-Party Licenses"));
   auto *layout = new QVBoxLayout(&dlg);
   auto *view = new QPlainTextEdit(text, &dlg);
   view->setReadOnly(true);
@@ -1548,8 +1592,8 @@ void MainWindow::reportError(const QString &title, const QString &message) {
 
 void MainWindow::openFiles() {
   QStringList files = QFileDialog::getOpenFileNames(
-    this, "Open Sequencing / Alignment Files", "",
-    "All Supported Files (*.ab1 *.scf *.fasta *.fa *.gb *.gbk *.fastq *.fq *.txt);;AB1 / SCF (*.ab1 *.scf);;FASTA / GenBank (*.fasta *.fa *.gb *.gbk);;FASTQ (*.fastq *.fq);;Text (*.txt);;All Files (*)");
+    this, tr("Open Sequencing / Alignment Files"), "",
+    tr("All Supported Files (*.ab1 *.scf *.fasta *.fa *.gb *.gbk *.fastq *.fq *.txt);;AB1 / SCF (*.ab1 *.scf);;FASTA / GenBank (*.fasta *.fa *.gb *.gbk);;FASTQ (*.fastq *.fq);;Text (*.txt);;All Files (*)"));
   if (files.isEmpty()) return;
   loadFiles(files);
 }
@@ -1590,12 +1634,12 @@ bool MainWindow::loadFiles(const QStringList &files) {
     } else if (has(".txt")) {
       addRecords(file, SequenceFileParser::parseTxt(file));
     } else {
-      failed << QFileInfo(file).fileName() + " (unsupported format)";
+      failed << tr("%1 (unsupported format)").arg(QFileInfo(file).fileName());
     }
   }
 
   contigWidget->addTracks(batch, true);   // выравнивание запускается, если что-то добавлено
-  if (!failed.isEmpty()) reportError("Open Files", "Could not load:\n" + failed.join("\n"));
+  if (!failed.isEmpty()) reportError(tr("Open Files"), tr("Could not load:\n%1").arg(failed.join("\n")));
   updateWindowTitle();
   return failed.isEmpty();
 }
@@ -1613,7 +1657,7 @@ void MainWindow::openDroppedFiles(const QStringList &files) {
 
 bool MainWindow::openProjectPath(const QString &path) {
   if (!contigWidget->loadProject(path)) {
-    reportError("Open Project", "The project could not be loaded. The file may be unreadable, corrupted, or not a ChromaZ project:\n" + path);
+    reportError(tr("Open Project"), tr("The project could not be loaded. The file may be unreadable, corrupted, or not a ChromaZ project:\n%1").arg(path));
     return false;
   }
   return true;   // currentProjectPath и список недавних обновит сигнал projectLoaded
@@ -1622,14 +1666,14 @@ bool MainWindow::openProjectPath(const QString &path) {
 void MainWindow::openProject() {
   if (!maybeSave()) return;
   const QString path = QFileDialog::getOpenFileName(
-      this, "Open ChromaZ Project", QString(), "ChromaZ Project (*.ChromaZ)");
+      this, tr("Open ChromaZ Project"), QString(), tr("ChromaZ Project (*.ChromaZ)"));
   if (!path.isEmpty()) openProjectPath(path);
 }
 
 bool MainWindow::doSaveProject(const QString &path) {
   QString why;
   if (!contigWidget->saveProject(path, 9, &why)) {
-    reportError("Save Project", "The project could not be saved to:\n" + QDir::toNativeSeparators(path) + "\n\n" + why);
+    reportError(tr("Save Project"), tr("The project could not be saved to:\n%1\n\n%2").arg(QDir::toNativeSeparators(path), why));
     return false;
   }
   currentProjectPath = path;
@@ -1646,7 +1690,7 @@ void MainWindow::saveProject() {
 
 void MainWindow::saveProjectAs() {
   const QString suggested = currentProjectPath.isEmpty() ? QString("project.ChromaZ") : currentProjectPath;
-  QString path = QFileDialog::getSaveFileName(this, "Save ChromaZ Project", suggested, "ChromaZ Project (*.ChromaZ)");
+  QString path = QFileDialog::getSaveFileName(this, tr("Save ChromaZ Project"), suggested, tr("ChromaZ Project (*.ChromaZ)"));
   if (path.isEmpty()) return;
   if (!path.endsWith(".ChromaZ", Qt::CaseInsensitive)) path += ".ChromaZ";
   doSaveProject(path);
@@ -1654,8 +1698,8 @@ void MainWindow::saveProjectAs() {
 
 bool MainWindow::maybeSave() {
   if (batchMode || !contigWidget->isModified() || !contigWidget->hasTracks()) return true;
-  const auto r = QMessageBox::question(this, "Unsaved changes",
-      "The workspace has unsaved changes. Save the project before continuing?",
+  const auto r = QMessageBox::question(this, tr("Unsaved changes"),
+      tr("The workspace has unsaved changes. Save the project before continuing?"),
       QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
   if (r == QMessageBox::Cancel) return false;
   if (r == QMessageBox::Save) { saveProject(); return !contigWidget->isModified(); }
@@ -1663,7 +1707,7 @@ bool MainWindow::maybeSave() {
 }
 
 void MainWindow::updateWindowTitle() {
-  QString t = "ChromaZ — Sanger Alignment & Contig Editor";
+  QString t = tr("ChromaZ — Sanger Alignment & Contig Editor");
   if (!currentProjectPath.isEmpty()) t = QFileInfo(currentProjectPath).fileName() + " — ChromaZ";
   if (contigWidget && contigWidget->isModified() && contigWidget->hasTracks()) t = "* " + t;
   setWindowTitle(t);
@@ -1696,7 +1740,7 @@ void MainWindow::updateRecentMenu() {
     connect(a, &QAction::triggered, this, [this, path]() { openRecent(path); });
   }
   menuRecent->addSeparator();
-  connect(menuRecent->addAction("Clear list"), &QAction::triggered, this, &MainWindow::clearRecent);
+  connect(menuRecent->addAction(tr("Clear list")), &QAction::triggered, this, &MainWindow::clearRecent);
 }
 
 void MainWindow::clearRecent() {
@@ -1712,7 +1756,7 @@ void MainWindow::openRecent(const QString &path) {
     QStringList list = settings.value("recentFiles").toStringList();
     list.removeAll(path);
     settings.setValue("recentFiles", list);
-    reportError("Open Recent", "The file no longer exists:\n" + path);
+    reportError(tr("Open Recent"), tr("The file no longer exists:\n%1").arg(path));
     return;
   }
   if (path.endsWith(".ChromaZ", Qt::CaseInsensitive)) {
@@ -1733,8 +1777,8 @@ QString MainWindow::autosavePath() const {
 void MainWindow::maybeRestoreAutosave() {
   const QFileInfo fi(autosavePath());
   if (!fi.exists() || fi.size() == 0) return;
-  const auto r = QMessageBox::question(this, "Restore session",
-      QString("An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).\nRestore it?")
+  const auto r = QMessageBox::question(this, tr("Restore session"),
+      tr("An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).\nRestore it?")
           .arg(QLocale().toString(fi.lastModified(), QLocale::ShortFormat)),
       QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
   if (r == QMessageBox::Yes) {
@@ -1747,13 +1791,12 @@ void MainWindow::maybeRestoreAutosave() {
       const QString failedPath = fi.absoluteDir().filePath(
           "autosave-failed-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".ChromaZ");
       if (QFile::rename(fi.absoluteFilePath(), failedPath)) {
-        reportError("Restore session",
-                    "The autosaved session could not be loaded. The file was kept as:\n" +
-                    QDir::toNativeSeparators(failedPath));
+        reportError(tr("Restore session"),
+                    tr("The autosaved session could not be loaded. The file was kept as:\n%1").arg(QDir::toNativeSeparators(failedPath)));
       } else {
-        reportError("Restore session",
-                    "The autosaved session could not be loaded. The file was left in place:\n" +
-                    QDir::toNativeSeparators(fi.absoluteFilePath()));
+        reportError(tr("Restore session"),
+                    tr("The autosaved session could not be loaded. The file was left in place:\n%1")
+                        .arg(QDir::toNativeSeparators(fi.absoluteFilePath())));
       }
     }
   } else {
@@ -1765,15 +1808,15 @@ void MainWindow::maybeRestoreAutosave() {
 void MainWindow::updateFeaturesAction(bool hasFeatures) {
   if (!actToggleFeatures) return;
   actToggleFeatures->setEnabled(hasFeatures);
-  actToggleFeatures->setToolTip(hasFeatures ? QStringLiteral("Show or hide the annotations (features) of the reference")
-                                            : QStringLiteral("The reference has no annotations: load a GenBank (.gb, .gbk) reference to see its features"));
+  actToggleFeatures->setToolTip(hasFeatures ? tr("Show or hide the annotations (features) of the reference")
+                                            : tr("The reference has no annotations: load a GenBank (.gb, .gbk) reference to see its features"));
 }
 
 void MainWindow::updateDifferencesActions(bool hasReference) {
   for (QAction *a : {actDifferences, actExportDiff}) if (a) a->setEnabled(hasReference);
   if (actDifferences)
-    actDifferences->setToolTip(hasReference ? QStringLiteral("Differences of the consensus from the reference (the arrow exports them as TSV)")
-                                            : QStringLiteral("Load a reference sequence to see differences"));
+    actDifferences->setToolTip(hasReference ? tr("Differences of the consensus from the reference (the arrow exports them as TSV)")
+                                            : tr("Load a reference sequence to see differences"));
 }
 
 void MainWindow::showDifferencesTab() {
@@ -1786,11 +1829,11 @@ void MainWindow::showDifferencesTab() {
 // Строка статистики вкладки «Coverage» и сводка отличий от референса.
 void MainWindow::updateStatsLabel() {
   const ColumnStats &s = contigWidget->columnStats();
-  if (s.totalCols == 0 || s.maxDepth == 0) { statsLabel->setText("No alignment"); return; }
-  QString text = QString("Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q<20): %7")
+  if (s.totalCols == 0 || s.maxDepth == 0) { statsLabel->setText(tr("No alignment")); return; }
+  QString text = tr("Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q<20): %7")
       .arg(s.totalCols).arg(s.coveredCols).arg(100.0 * s.coveredCols / s.totalCols, 0, 'f', 1)
       .arg(s.meanDepth, 0, 'f', 1).arg(s.maxDepth).arg(100.0 * s.multiCols / s.totalCols, 0, 'f', 1).arg(s.lowQualCols);
-  if (s.totalGc >= 0) text += QString("   |   GC: %1%").arg(s.totalGc, 0, 'f', 1);
+  if (s.totalGc >= 0) text += tr("   |   GC: %1%").arg(s.totalGc, 0, 'f', 1);
   const QString diff = diffTab ? diffTab->summaryText() : QString();
   if (!diff.isEmpty() && contigWidget->hasUserReference()) text += "   |   " + diff;
   statsLabel->setText(text);
@@ -1838,7 +1881,7 @@ void MainWindow::showLabCalculators(const QString &sequence) {
 void MainWindow::designPrimersForWeakRegions() {
   const QString cons = contigWidget->templateSequence(1);
   if (cons.isEmpty()) {
-    QMessageBox::information(this, "Sequencing Primers for Weak Regions", "There is no consensus yet: open and align reads first.");
+    QMessageBox::information(this, tr("Sequencing Primers for Weak Regions"), tr("There is no consensus yet: open and align reads first."));
     return;
   }
   const ColumnStats &st = contigWidget->columnStats();
@@ -1853,24 +1896,24 @@ void MainWindow::designPrimersForWeakRegions() {
   }
   const std::vector<std::pair<int, int>> weak = Primer3::weakRegions(depth, meanQ);
   if (weak.empty()) {
-    QMessageBox::information(this, "Sequencing Primers for Weak Regions",
-                             "Every consensus base is read by at least 2 reads with a mean quality of Q20 or more.");
+    QMessageBox::information(this, tr("Sequencing Primers for Weak Regions"),
+                             tr("Every consensus base is read by at least 2 reads with a mean quality of Q20 or more."));
     return;
   }
   showPrimerDesign(PrimerDesignDialog::Sequencing, false);
   primerDesign->setTargets(weak);
   int bases = 0;
   for (const auto &w : weak) bases += w.second;
-  statusBar()->showMessage(QString("%1 weak region%2 (%3 bp): press «Design» for sequencing primers")
-                               .arg(weak.size()).arg(weak.size() == 1 ? "" : "s").arg(bases), 8000);
+  statusBar()->showMessage(tr("%n weak region(s) (%1 bp): press «Design» for sequencing primers", nullptr, static_cast<int>(weak.size()))
+                               .arg(bases), 8000);
 }
 
 // Условия расчёта Tm: для праймеров библиотеки и для окна «Properties».
 void MainWindow::showTmConditions() {
   QDialog dlg(this);
-  dlg.setWindowTitle("Tm Conditions");
+  dlg.setWindowTitle(tr("Tm Conditions"));
   auto *form = new QFormLayout(&dlg);
-  auto *intro = new QLabel("Nearest-neighbor Tm (SantaLucia 1998) of the library primers and of the selection in «Properties».", &dlg);
+  auto *intro = new QLabel(tr("Nearest-neighbor Tm (SantaLucia 1998) of the library primers and of the selection in «Properties»."), &dlg);
   intro->setWordWrap(true);
   form->addRow(intro);
   const TmConditions cur = contigWidget->tmConditions();
@@ -1885,9 +1928,9 @@ void MainWindow::showTmConditions() {
   QDoubleSpinBox *na = spin(0.0, 2000.0, 1, " mM", cur.naMM);
   QDoubleSpinBox *mg = spin(0.0, 100.0, 2, " mM", cur.mgMM);
   QDoubleSpinBox *pr = spin(1.0, 100000.0, 1, " nM", cur.primerNM);
-  form->addRow("Na⁺ / K⁺:", na);
-  form->addRow("Mg²⁺:", mg);
-  form->addRow("Primer:", pr);
+  form->addRow(tr("Na⁺ / K⁺:"), na);
+  form->addRow(tr("Mg²⁺:"), mg);
+  form->addRow(tr("Primer:"), pr);
   auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::RestoreDefaults, &dlg);
   form->addRow(box);
   connect(box, &QDialogButtonBox::accepted, &dlg, &QDialog::accept);
@@ -1927,29 +1970,29 @@ void MainWindow::applySearchOptions() {
   o.protein = actSearchProtein->isChecked();
   o.mismatches = searchMismatchGroup->checkedAction() ? searchMismatchGroup->checkedAction()->data().toInt() : 0;
   contigWidget->setSearchOptions(o);
-  if (searchEdit) searchEdit->setPlaceholderText(o.protein ? "Find protein..." : "Find bases...");
+  if (searchEdit) searchEdit->setPlaceholderText(o.protein ? tr("Find protein...") : tr("Find bases..."));
 }
 
 // Edit → Go to position: позиция, колонка «c1234» или имя признака (с автодополнением).
 void MainWindow::showGoToDialog() {
   QDialog dlg(this);
-  dlg.setWindowTitle("Go to");
+  dlg.setWindowTitle(tr("Go to"));
   auto *form = new QFormLayout(&dlg);
   auto *edit = new QLineEdit(&dlg);
-  edit->setPlaceholderText(contigWidget->hasUserReference() ? "position in the reference, c1234 or a feature name"
-                                                            : "position in the consensus or c1234 (column)");
+  edit->setPlaceholderText(contigWidget->hasUserReference() ? tr("position in the reference, c1234 or a feature name")
+                                                            : tr("position in the consensus or c1234 (column)"));
   auto *completer = new QCompleter(contigWidget->featureNames(), edit);
   completer->setCaseSensitivity(Qt::CaseInsensitive);
   completer->setFilterMode(Qt::MatchContains);
   edit->setCompleter(completer);
-  form->addRow("Go to:", edit);
+  form->addRow(tr("Go to:"), edit);
   auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
   form->addRow(box);
   connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
   connect(box, &QDialogButtonBox::accepted, &dlg, [&]() {
     QString why;
     if (contigWidget->goToPosition(edit->text(), &why)) dlg.accept();
-    else QMessageBox::information(&dlg, "Go to", why);
+    else QMessageBox::information(&dlg, tr("Go to"), why);
   });
   dlg.exec();
 }
@@ -1963,63 +2006,62 @@ void MainWindow::showBookmarksTab() {
 
 // ---- экспорт (шаг 6.12) ----
 void MainWindow::exportAlignedReads() {
-  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Aligned Reads", "There are no reads to export."); return; }
-  const QString path = QFileDialog::getSaveFileName(this, "Export Aligned Reads", "aligned_reads.fasta", "FASTA (*.fasta *.fa)");
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, tr("Export Aligned Reads"), tr("There are no reads to export.")); return; }
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Aligned Reads"), "aligned_reads.fasta", "FASTA (*.fasta *.fa)");
   if (path.isEmpty()) return;
   bool withExcluded = false;
   if (const int n = contigWidget->excludedReadCount(); n > 0)
-    withExcluded = QMessageBox::question(this, "Export Aligned Reads", QString("Include the %1 reads excluded from the contig?").arg(n)) == QMessageBox::Yes;
-  if (!contigWidget->exportAlignedFasta(path, withExcluded)) QMessageBox::warning(this, "Export Aligned Reads", "The file could not be written:\n" + path);
-  else statusBar()->showMessage("Aligned reads written: " + QDir::toNativeSeparators(path), 6000);
+    withExcluded = QMessageBox::question(this, tr("Export Aligned Reads"), tr("Include the %1 reads excluded from the contig?").arg(n)) == QMessageBox::Yes;
+  if (!contigWidget->exportAlignedFasta(path, withExcluded)) QMessageBox::warning(this, tr("Export Aligned Reads"), tr("The file could not be written:\n") + path);
+  else statusBar()->showMessage(tr("Aligned reads written: ") + QDir::toNativeSeparators(path), 6000);
 }
 
 void MainWindow::exportReadsDialog(bool fastq) {
-  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Reads", "There are no reads to export."); return; }
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, tr("Export Reads"), tr("There are no reads to export.")); return; }
   bool ok = false;
-  const QString orientation = QInputDialog::getItem(this, "Export Reads", "Orientation of the reads:",
-                                                    {"As aligned (reverse reads reverse-complemented)", "Original (as read)"}, 0, false, &ok);
+  const QStringList orientations{tr("As aligned (reverse reads reverse-complemented)"), tr("Original (as read)")};
+  const QString orientation = QInputDialog::getItem(this, tr("Export Reads"), tr("Orientation of the reads:"),
+                                                    orientations, 0, false, &ok);
   if (!ok) return;
-  const QString path = QFileDialog::getSaveFileName(this, "Export Reads", fastq ? "reads.fastq" : "reads.fasta",
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Reads"), fastq ? "reads.fastq" : "reads.fasta",
                                                     fastq ? "FASTQ (*.fastq *.fq)" : "FASTA (*.fasta *.fa)");
   if (path.isEmpty()) return;
   QString warning;
-  if (!contigWidget->exportReads(path, fastq, orientation.startsWith("As aligned"), &warning))
-    QMessageBox::warning(this, "Export Reads", "The file could not be written:\n" + path);
-  else statusBar()->showMessage(warning.isEmpty() ? "Reads written: " + QDir::toNativeSeparators(path) : warning, 10000);
+  if (!contigWidget->exportReads(path, fastq, orientation == orientations.first(), &warning))
+    QMessageBox::warning(this, tr("Export Reads"), tr("The file could not be written:\n") + path);
+  else statusBar()->showMessage(warning.isEmpty() ? tr("Reads written: ") + QDir::toNativeSeparators(path) : warning, 10000);
 }
 
 void MainWindow::exportConsensusFastqDialog() {
-  const QString path = QFileDialog::getSaveFileName(this, "Export Consensus FASTQ", "consensus.fastq", "FASTQ (*.fastq *.fq)");
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Consensus FASTQ"), "consensus.fastq", "FASTQ (*.fastq *.fq)");
   if (path.isEmpty()) return;
   if (!contigWidget->exportConsensusFastq(path))
-    QMessageBox::warning(this, "Export Consensus FASTQ", "Nothing was exported: there is no consensus sequence or the file could not be written:\n" + path);
+    QMessageBox::warning(this, tr("Export Consensus FASTQ"), tr("Nothing was exported: there is no consensus sequence or the file could not be written:\n") + path);
 }
 
 void MainWindow::exportScfDialog() {
-  if (!contigWidget->hasTracks()) { QMessageBox::information(this, "Export Edited Trace", "There are no reads to export."); return; }
+  if (!contigWidget->hasTracks()) { QMessageBox::information(this, tr("Export Edited Trace"), tr("There are no reads to export.")); return; }
   const int t = contigWidget->selectedTrack();
   if (t >= 0) {
-    const QString path = QFileDialog::getSaveFileName(this, "Export Edited Trace (SCF)", "edited.scf", "SCF (*.scf)");
+    const QString path = QFileDialog::getSaveFileName(this, tr("Export Edited Trace (SCF)"), "edited.scf", "SCF (*.scf)");
     if (path.isEmpty()) return;
     if (!contigWidget->exportTraceScf(t, path))
-      QMessageBox::warning(this, "Export Edited Trace", "The read has no trace data, or the file could not be written:\n" + path);
+      QMessageBox::warning(this, tr("Export Edited Trace"), tr("The read has no trace data, or the file could not be written:\n") + path);
     return;
   }
-  const QString dir = QFileDialog::getExistingDirectory(this, "Folder for the edited traces of all reads (SCF)");
+  const QString dir = QFileDialog::getExistingDirectory(this, tr("Folder for the edited traces of all reads (SCF)"));
   if (dir.isEmpty()) return;
   const int written = contigWidget->exportAllTracesScf(dir);
-  statusBar()->showMessage(QString("%1 of %2 reads written as SCF to %3").arg(written).arg(contigWidget->trackCount()).arg(QDir::toNativeSeparators(dir)), 10000);
+  statusBar()->showMessage(tr("%1 of %2 reads written as SCF to %3").arg(written).arg(contigWidget->trackCount()).arg(QDir::toNativeSeparators(dir)), 10000);
 }
 
 void MainWindow::updateTrimTooltip() {
   if (!actTrimQuality) return;
   const Trimming::Settings &s = contigWidget->getTrimSettings();
-  QString how = s.mode == Trimming::Settings::Mott ? QString("Mott, error limit %1").arg(s.errorLimit)
-                                                    : QString("bases below Phred %1").arg(s.minPhred);
-  QString tip = QString("Trim the low-quality ends of all reads now (%1").arg(how);
-  if (s.minLength > 0) tip += QString("; reads that would become shorter than %1 bases stay whole").arg(s.minLength);
-  tip += ").\nThe arrow opens Trim Settings.";
-  actTrimQuality->setToolTip(tip);
+  QString how = s.mode == Trimming::Settings::Mott ? tr("Mott, error limit %1").arg(s.errorLimit)
+                                                    : tr("bases below Phred %1").arg(s.minPhred);
+  if (s.minLength > 0) how += tr("; reads that would become shorter than %1 bases stay whole").arg(s.minLength);
+  actTrimQuality->setToolTip(tr("Trim the low-quality ends of all reads now (%1).\nThe arrow opens Trim Settings.").arg(how));
 }
 
 void MainWindow::showTrimSettings() {
@@ -2034,15 +2076,15 @@ void MainWindow::syncConsensusUi(int mode) {
   const bool majority = mode == static_cast<int>(ConsensusMode::Majority);
   if (actConsensusMajority) (majority ? actConsensusMajority : actConsensusQuality)->setChecked(true);
   if (consensusButton) {
-    consensusButton->setText(majority ? "⚖ Consensus: Majority" : "⚖ Consensus: Quality");
-    consensusButton->setToolTip(majority ? "Consensus: each read base is one vote (click to change)"
-                                         : "Consensus: read bases vote with their Phred quality (click to change)");
+    consensusButton->setText(majority ? tr("⚖ Consensus: Majority") : tr("⚖ Consensus: Quality"));
+    consensusButton->setToolTip(majority ? tr("Consensus: each read base is one vote (click to change)")
+                                         : tr("Consensus: read bases vote with their Phred quality (click to change)"));
   }
 }
 
 // ---- нижняя панель анализа: вкладки «Coverage» (миникарта и статистика) и вкладки шагов 6.6–6.10 ----
 void MainWindow::createAnalysisDock() {
-  analysisDock = new QDockWidget("Analysis Panel", this);
+  analysisDock = new QDockWidget(tr("Analysis Panel"), this);
   analysisDock->setObjectName("CoverageDock");   // прежнее имя: сохранённая раскладка окна восстанавливается
   analysisTabs = new QTabWidget(analysisDock);
   analysisTabs->setDocumentMode(true);
@@ -2052,7 +2094,7 @@ void MainWindow::createAnalysisDock() {
   lay->setContentsMargins(4, 2, 4, 2);
   lay->setSpacing(2);
   miniMap = new MiniMapWidget(contigWidget, scrollArea, box);
-  statsLabel = new QLabel("No alignment", box);
+  statsLabel = new QLabel(tr("No alignment"), box);
   lay->addWidget(miniMap, 1);
   auto *statsRow = new QHBoxLayout;
   statsRow->addWidget(statsLabel, 1);
@@ -2062,20 +2104,20 @@ void MainWindow::createAnalysisDock() {
   weakBtn->setAutoRaise(true);
   statsRow->addWidget(weakBtn);
   lay->addLayout(statsRow);
-  analysisTabs->addTab(box, "🗺 Coverage");
+  analysisTabs->addTab(box, tr("🗺 Coverage"));
   diffTab = new DifferencesTab(analysisTabs);
   diffTab->setObjectName("DifferencesTab");
-  analysisTabs->addTab(diffTab, "📋 Differences");
+  analysisTabs->addTab(diffTab, tr("📋 Differences"));
   primersTab = new PrimersTab(contigWidget, analysisTabs);
   primersTab->setObjectName("PrimersTab");
-  analysisTabs->addTab(primersTab, "🎯 Primers");
+  analysisTabs->addTab(primersTab, tr("🎯 Primers"));
   {
-    auto *design = new QPushButton("🛠 Design...", primersTab);
+    auto *design = new QPushButton(tr("🛠 Design..."), primersTab);
     design->setToolTip(actDesignPrimers->toolTip());
     connect(design, &QPushButton::clicked, this, [this]() { showPrimerDesign(PrimerDesignDialog::Pcr, true); });
-    auto *check = new QPushButton("🔍 Check with Primer3", primersTab);
-    check->setToolTip("Tm, GC, self-dimers, hairpin and 3' end stability of the selected primers (all shown primers when "
-                      "none is selected), calculated by Primer3");
+    auto *check = new QPushButton(tr("🔍 Check with Primer3"), primersTab);
+    check->setToolTip(tr("Tm, GC, self-dimers, hairpin and 3' end stability of the selected primers (all shown primers when "
+                      "none is selected), calculated by Primer3"));
     connect(check, &QPushButton::clicked, this, [this]() {
       showPrimerDesign(PrimerDesignDialog::Check, false);
       if (primerDesign) primerDesign->startDesign();
@@ -2089,12 +2131,12 @@ void MainWindow::createAnalysisDock() {
   connect(contigWidget, &ContigWidget::userReferenceChanged, primersTab, &PrimersTab::markStale);
   orfsTab = new OrfsTab(contigWidget, analysisTabs);
   orfsTab->setObjectName("OrfsTab");
-  analysisTabs->addTab(orfsTab, "➡ ORFs");
+  analysisTabs->addTab(orfsTab, tr("➡ ORFs"));
   connect(contigWidget, &ContigWidget::orfsChanged, orfsTab, &OrfsTab::markStale);
   connect(orfsTab, &OrfsTab::settingsChanged, this, &MainWindow::writeSettings);
   bookmarksTab = new BookmarksTab(contigWidget, analysisTabs);
   bookmarksTab->setObjectName("BookmarksTab");
-  analysisTabs->addTab(bookmarksTab, "🔖 Bookmarks");
+  analysisTabs->addTab(bookmarksTab, tr("🔖 Bookmarks"));
   connect(contigWidget, &ContigWidget::bookmarksChanged, bookmarksTab, &BookmarksTab::markStale);
   connect(diffTab, &DifferencesTab::rangeActivated, contigWidget, &ContigWidget::showConsensusRange);
   // Отличия пересчитываются после изменения консенсуса, референса, аннотаций или кода (с задержкой:
@@ -2113,8 +2155,8 @@ void MainWindow::createAnalysisDock() {
   connect(contigWidget, &ContigWidget::translationTableChanged, diffTimer, qOverload<>(&QTimer::start));
   analysisDock->setWidget(analysisTabs);
   addDockWidget(Qt::BottomDockWidgetArea, analysisDock);
-  analysisDock->toggleViewAction()->setText("🗂 Analysis Panel");
-  analysisDock->toggleViewAction()->setToolTip("Show or hide the analysis panel at the bottom of the window");
+  analysisDock->toggleViewAction()->setText(tr("🗂 Analysis Panel"));
+  analysisDock->toggleViewAction()->setToolTip(tr("Show or hide the analysis panel at the bottom of the window"));
   // Подключать после добавления вкладок: первая вкладка меняет текущую, а writeSettings() до
   // readSettings() затёр бы сохранённые настройки.
   connect(analysisTabs, &QTabWidget::currentChanged, this, [this](int) { writeSettings(); });
@@ -2125,7 +2167,7 @@ void MainWindow::createAnalysisDock() {
 // ---- командная строка ----
 void MainWindow::showCliHelpDialog() {
   QDialog dlg(this);
-  dlg.setWindowTitle("Command-line options");
+  dlg.setWindowTitle(tr("Command-line options"));
   dlg.resize(860, 640);
   QVBoxLayout *l = new QVBoxLayout(&dlg);
   QPlainTextEdit *edit = new QPlainTextEdit(Cli::helpText());
@@ -2133,7 +2175,7 @@ void MainWindow::showCliHelpDialog() {
   edit->setFont(monoFont(9));
   edit->setLineWrapMode(QPlainTextEdit::NoWrap);
   l->addWidget(edit);
-  QPushButton *btn = new QPushButton("Close");
+  QPushButton *btn = new QPushButton(tr("Close"));
   connect(btn, &QPushButton::clicked, &dlg, &QDialog::accept);
   l->addWidget(btn, 0, Qt::AlignRight);
   dlg.exec();
@@ -2360,7 +2402,7 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
 
 void MainWindow::findSequenceDialog() {
   bool ok;
-  QString q = QInputDialog::getText(this, "Find Sequence", "Nucleotide query string:", QLineEdit::Normal, "", &ok);
+  QString q = QInputDialog::getText(this, tr("Find Sequence"), tr("Nucleotide query string:"), QLineEdit::Normal, "", &ok);
   if (ok && !q.isEmpty()) {
     if (searchEdit) searchEdit->setText(q);
     contigWidget->findSequence(q, true);
@@ -2414,8 +2456,8 @@ void MainWindow::updatePresetUi() {
   const std::vector<Minimap2::Preset> &list = Minimap2::presets();
   for (size_t i = 0; i < list.size(); ++i) {
     const bool ok = exe.isEmpty() || Minimap2::versionAtLeast(minimap2Version, 2, list[i].minMinor);
-    const QString tip = ok ? QString("minimap2 -x %1").arg(list[i].id)
-                           : QString("Needs minimap2 2.%1 or later (installed: %2)").arg(list[i].minMinor).arg(minimap2Version);
+    const QString tip = ok ? tr("minimap2 -x %1").arg(list[i].id)
+                           : tr("Needs minimap2 2.%1 or later (installed: %2)").arg(list[i].minMinor).arg(minimap2Version);
     if (QStandardItem *item = model ? model->item(static_cast<int>(i)) : nullptr) {
       item->setEnabled(ok);
       item->setToolTip(tip);
@@ -2449,8 +2491,8 @@ void MainWindow::updateAlgorithmAvailability() {
     const AlignmentAlgorithm algo = kAlgorithmNames[i].algo;
     if (!isExternalAlgorithm(algo)) continue;
     const QString name = ExternalTools::info(toolFor(algo)).name;
-    const QString tip = hasRef ? QString("Align the reads to the reference with %1 (external program)").arg(name)
-                               : QString("Load a reference sequence to enable %1").arg(name);
+    const QString tip = hasRef ? tr("Align the reads to the reference with %1 (external program)").arg(name)
+                               : tr("Load a reference sequence to enable %1").arg(name);
     if (QStandardItem *item = model ? model->item(i) : nullptr) {
       item->setEnabled(hasRef);
       item->setToolTip(tip);
@@ -2462,8 +2504,8 @@ void MainWindow::updateAlgorithmAvailability() {
   }
   if (actRemoveRef) {
     actRemoveRef->setEnabled(hasRef);
-    actRemoveRef->setToolTip(hasRef ? QString("Forget the loaded reference: build the contig from the reads again and re-align")
-                                    : QString("No reference is loaded: the contig is built from the reads"));
+    actRemoveRef->setToolTip(hasRef ? tr("Forget the loaded reference: build the contig from the reads again and re-align")
+                                    : tr("No reference is loaded: the contig is built from the reads"));
   }
 }
 
@@ -2505,18 +2547,18 @@ bool MainWindow::chooseRecords(const QString &file, bool fastq, std::vector<bool
   qint64 bases = 0;
   for (int l : lengths) bases += l;
   const double mb = ReadSelection::estimatedBytes(lengths) / (1024.0 * 1024.0);
-  const QString memory = mb >= 1024 ? QString("%1 GB").arg(mb / 1024.0, 0, 'f', 1) : QString("%1 MB").arg(mb, 0, 'f', 0);
+  const QString memory = mb >= 1024 ? tr("%1 GB").arg(mb / 1024.0, 0, 'f', 1) : tr("%1 MB").arg(mb, 0, 'f', 0);
 
   QDialog dlg(this);
-  dlg.setWindowTitle("Large Read Set");
+  dlg.setWindowTitle(tr("Large Read Set"));
   auto *layout = new QVBoxLayout(&dlg);
-  auto *text = new QLabel(QString("<b>%1</b> contains %2 reads (%3 bases). Loading all of them needs about %4 of "
+  auto *text = new QLabel(tr("<b>%1</b> contains %2 reads (%3 bases). Loading all of them needs about %4 of "
                                   "memory and makes the alignment slow.")
                               .arg(name.toHtmlEscaped(), QLocale().toString(total), QLocale().toString(bases), memory), &dlg);
   text->setWordWrap(true);
   layout->addWidget(text);
   auto *row = new QHBoxLayout;
-  row->addWidget(new QLabel("Reads to load:", &dlg));
+  row->addWidget(new QLabel(tr("Reads to load:"), &dlg));
   auto *spin = new QSpinBox(&dlg);
   spin->setRange(1, total);
   spin->setValue(std::min(ReadSelection::kDefaultSample, total));
@@ -2524,15 +2566,15 @@ bool MainWindow::chooseRecords(const QString &file, bool fastq, std::vector<bool
   row->addStretch(1);
   layout->addLayout(row);
   auto *buttons = new QDialogButtonBox(&dlg);
-  QPushButton *all = buttons->addButton("Load All", QDialogButtonBox::AcceptRole);
+  QPushButton *all = buttons->addButton(tr("Load All"), QDialogButtonBox::AcceptRole);
   QPushButton *random = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
   QPushButton *longest = buttons->addButton(QString(), QDialogButtonBox::AcceptRole);
   buttons->addButton(QDialogButtonBox::Cancel);
-  random->setToolTip("A random sample (always the same for the same file), in the original order");
-  longest->setToolTip("The longest reads, in the original order");
+  random->setToolTip(tr("A random sample (always the same for the same file), in the original order"));
+  longest->setToolTip(tr("The longest reads, in the original order"));
   auto relabel = [=]() {
-    random->setText(QString("Random %1").arg(spin->value()));
-    longest->setText(QString("Longest %1").arg(spin->value()));
+    random->setText(tr("Random %1").arg(spin->value()));
+    longest->setText(tr("Longest %1").arg(spin->value()));
   };
   relabel();
   connect(spin, &QSpinBox::valueChanged, &dlg, relabel);
@@ -2574,10 +2616,10 @@ void MainWindow::updateHeteroplasmyActions() {
   if (!actNextPh || !actPrevPh) return;
   const bool on = contigWidget->isHeteroplasmyEnabled();
   const bool found = !contigWidget->phColumnList().empty();
-  const QString why = !on ? QString("Turn on 🔵 Heteroplasmy to find double peaks")
-                    : (!found ? QString("No double peaks found with the current settings") : QString());
+  const QString why = !on ? tr("Turn on 🔵 Heteroplasmy to find double peaks")
+                    : (!found ? tr("No double peaks found with the current settings") : QString());
   actNextPh->setEnabled(on && found);
   actPrevPh->setEnabled(on && found);
-  actNextPh->setToolTip(why.isEmpty() ? QString("Jump to the next double peak (point heteroplasmy)") : why);
-  actPrevPh->setToolTip(why.isEmpty() ? QString("Jump to the previous double peak (point heteroplasmy)") : why);
+  actNextPh->setToolTip(why.isEmpty() ? tr("Jump to the next double peak (point heteroplasmy)") : why);
+  actPrevPh->setToolTip(why.isEmpty() ? tr("Jump to the previous double peak (point heteroplasmy)") : why);
 }

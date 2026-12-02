@@ -77,7 +77,7 @@ std::string latin(const QString &s) { return s.toLatin1().toStdString(); }
 } // namespace
 
 LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
-  setWindowTitle("Lab Calculators");
+  setWindowTitle(tr("Lab Calculators"));
   setObjectName("LabCalcDialog");
   auto *lay = new QVBoxLayout(this);
   tabs = new QTabWidget(this);
@@ -89,49 +89,49 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     auto *form = new QFormLayout(page);
     seqEdit = new QPlainTextEdit(page);
     seqEdit->setObjectName("CalcSequence");
-    seqEdit->setPlaceholderText("Sequence (optional): without it the mass is estimated from the length");
+    seqEdit->setPlaceholderText(tr("Sequence (optional): without it the mass is estimated from the length"));
     seqEdit->setMaximumHeight(70);
-    form->addRow("Sequence:", seqEdit);
+    form->addRow(tr("Sequence:"), seqEdit);
     lengthSpin = spin(page, 1, 1e9, 0, 1000, " nt / bp");
     lengthSpin->setObjectName("CalcLength");
-    lengthSpin->setToolTip("Used when no sequence is entered");
-    form->addRow("Length:", lengthSpin);
+    lengthSpin->setToolTip(tr("Used when no sequence is entered"));
+    form->addRow(tr("Length:"), lengthSpin);
     formCombo = new QComboBox(page);
     formCombo->setObjectName("CalcForm");
-    formCombo->addItems({"Single-stranded DNA", "Double-stranded DNA", "Single-stranded RNA"});
-    form->addRow("Molecule:", formCombo);
+    formCombo->addItems({tr("Single-stranded DNA"), tr("Double-stranded DNA"), tr("Single-stranded RNA")});
+    form->addRow(tr("Molecule:"), formCombo);
     endCombo = new QComboBox(page);
     endCombo->setObjectName("CalcFivePrime");
-    endCombo->addItems({"5'-OH (synthetic oligo)", "5'-phosphate", "5'-triphosphate (transcribed RNA)"});
-    endCombo->setToolTip("Only with a sequence; the estimate from the length assumes 5'-phosphates");
-    form->addRow("5' end:", endCombo);
+    endCombo->addItems({tr("5'-OH (synthetic oligo)"), tr("5'-phosphate"), tr("5'-triphosphate (transcribed RNA)")});
+    endCombo->setToolTip(tr("Only with a sequence; the estimate from the length assumes 5'-phosphates"));
+    form->addRow(tr("5' end:"), endCombo);
     epsMode = new QComboBox(page);
     epsMode->setObjectName("CalcEpsMode");
-    epsMode->addItems({"ε260 by base composition (single strands)", "38 µg per OD (ssDNA; Cavaluzzi & Borer 2004)",
-                       "Average: 50 / 33 / 40 µg per OD (dsDNA / ssDNA / RNA)", "ε260 from the spec sheet"});
+    epsMode->addItems({tr("ε260 by base composition (single strands)"), tr("38 µg per OD (ssDNA; Cavaluzzi & Borer 2004)"),
+                       tr("Average: 50 / 33 / 40 µg per OD (dsDNA / ssDNA / RNA)"), tr("ε260 from the spec sheet")});
     form->addRow("OD260:", epsMode);
     epsSpec = spin(page, 0, 1e9, 0, 0, " L/(mol·cm)");
     epsSpec->setObjectName("CalcEpsSpec");
-    epsSpec->setToolTip("ε260 from the oligonucleotide's spec sheet (nearest-neighbour values are not calculated here)");
-    form->addRow("ε260 from the spec sheet:", epsSpec);
+    epsSpec->setToolTip(tr("ε260 from the oligonucleotide's spec sheet (nearest-neighbour values are not calculated here)"));
+    form->addRow(tr("ε260 from the spec sheet:"), epsSpec);
     auto *amountRow = new QHBoxLayout;
     amountValue = spin(page, 0, 1e15, 3, 1.0);
     amountValue->setObjectName("CalcAmount");
     amountUnit = new QComboBox(page);
     amountUnit->setObjectName("CalcAmountUnit");
-    amountUnit->addItems({"ng", "pmol", "copies"});
+    amountUnit->addItems({"ng", "pmol", tr("copies")});
     amountRow->addWidget(amountValue, 1);
     amountRow->addWidget(amountUnit);
-    form->addRow("Convert:", amountRow);
+    form->addRow(tr("Convert:"), amountRow);
     amountOut = output(page, "CalcAmountOut");
     form->addRow(amountOut);
-    form->addRow(note(page, "Mass: average nucleoside monophosphate masses (as in Biopython and the Thermo Fisher table "
+    form->addRow(note(page, tr("Mass: average nucleoside monophosphate masses (as in Biopython and the Thermo Fisher table "
                             "«DNA and RNA Molecular Weights and Conversions»): Σ NMP − (n − 1)·18.0153; 5'-OH: − 79.9799, "
                             "5'-triphosphate: + 2·79.9799; double strand = both strands; ambiguous bases — the mean. "
                             "From the length: ssDNA 308.95·N + 18.02, dsDNA 617.89·N + 36.03, RNA 321.44·N + 18.02. "
                             "ε260 by composition (ATDBio): DNA (15.4·A + 7.4·C + 11.5·G + 8.7·T)·0.9·1000, RNA with "
-                            "7.2·C and 9.9·U. 1 OD = 10⁶/ε nmol; copies = ng·10⁻⁹·6.02214076·10²³ / M."));
-    tabs->addTab(page, "Amount && Copies");
+                            "7.2·C and 9.9·U. 1 OD = 10⁶/ε nmol; copies = ng·10⁻⁹·6.02214076·10²³ / M.")));
+    tabs->addTab(page, tr("Amount && Copies"));
   }
   // ---- Ligation ----
   {
@@ -141,17 +141,17 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     ligVectorLen = spin(page, 1, 1e9, 0, 3000, " bp");
     ligInsertLen = spin(page, 1, 1e9, 0, 1000, " bp");
     ligRatio = spin(page, 0.01, 1000, 2, 3);
-    ligRatio->setToolTip("Insert : vector molar ratio");
+    ligRatio->setToolTip(tr("Insert : vector molar ratio"));
     ligInsertLen->setObjectName("CalcInsertLength");
-    form->addRow("Vector:", ligVectorNg);
-    form->addRow("Vector length:", ligVectorLen);
-    form->addRow("Insert length:", ligInsertLen);
-    form->addRow("Insert : vector:", ligRatio);
+    form->addRow(tr("Vector:"), ligVectorNg);
+    form->addRow(tr("Vector length:"), ligVectorLen);
+    form->addRow(tr("Insert length:"), ligInsertLen);
+    form->addRow(tr("Insert : vector:"), ligRatio);
     ligOut = output(page, "CalcLigationOut");
     form->addRow(ligOut);
-    form->addRow(note(page, "ng insert = ng vector · (insert length / vector length) · (insert : vector). "
-                            "Use the amounts recommended for your ligase kit."));
-    tabs->addTab(page, "Ligation");
+    form->addRow(note(page, tr("ng insert = ng vector · (insert length / vector length) · (insert : vector). "
+                               "Use the amounts recommended for your ligase kit.")));
+    tabs->addTab(page, tr("Ligation"));
   }
   // ---- Assembly ----
   {
@@ -159,13 +159,13 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     auto *v = new QVBoxLayout(page);
     asmTable = new QTableWidget(0, 7, page);
     asmTable->setObjectName("CalcFragments");
-    asmTable->setHorizontalHeaderLabels({"Fragment", "Length (bp)", "ng/µl", "Vector", "pmol/µl", "pmol", "Volume (µl)"});
+    asmTable->setHorizontalHeaderLabels({tr("Fragment"), tr("Length (bp)"), tr("ng/µl"), tr("Vector"), tr("pmol/µl"), tr("pmol"), tr("Volume (µl)")});
     asmTable->verticalHeader()->setVisible(false);
     asmTable->horizontalHeader()->setStretchLastSection(true);
     v->addWidget(asmTable, 1);
     auto *row = new QHBoxLayout;
-    auto *add = new QPushButton("Add Fragment", page);
-    auto *remove = new QPushButton("Remove", page);
+    auto *add = new QPushButton(tr("Add Fragment"), page);
+    auto *remove = new QPushButton(tr("Remove"), page);
     row->addWidget(add);
     row->addWidget(remove);
     row->addStretch();
@@ -173,21 +173,21 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     auto *form = new QFormLayout;
     asmVectorPmol = spin(page, 0, 100, 3, 0.05, " pmol");
     asmRatio = spin(page, 0.01, 100, 2, 2);
-    form->addRow("Vector:", asmVectorPmol);
-    form->addRow("Insert : vector:", asmRatio);
+    form->addRow(tr("Vector:"), asmVectorPmol);
+    form->addRow(tr("Insert : vector:"), asmRatio);
     v->addLayout(form);
     asmOut = output(page, "CalcAssemblyOut");
     v->addWidget(asmOut);
-    v->addWidget(note(page, "pmol/µl = (ng/µl) · 1000 / (617.89·bp + 36.03); each insert gets the vector amount × the "
-                            "ratio. The defaults are editable numbers, not the recommendations of a particular kit."));
-    connect(add, &QPushButton::clicked, this, [this]() { addFragmentRow(QString("Insert %1").arg(asmTable->rowCount()), 1000, 50, false); recalcAssembly(); });
+    v->addWidget(note(page, tr("pmol/µl = (ng/µl) · 1000 / (617.89·bp + 36.03); each insert gets the vector amount × the "
+                               "ratio. The defaults are editable numbers, not the recommendations of a particular kit.")));
+    connect(add, &QPushButton::clicked, this, [this]() { addFragmentRow(tr("Insert %1").arg(asmTable->rowCount()), 1000, 50, false); recalcAssembly(); });
     connect(remove, &QPushButton::clicked, this, [this]() {
       const int r = asmTable->currentRow();
       if (r >= 0) asmTable->removeRow(r);
       recalcAssembly();
     });
     connect(asmTable, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *) { if (!asmUpdating) recalcAssembly(); });
-    tabs->addTab(page, "Assembly");
+    tabs->addTab(page, tr("Assembly"));
   }
   // ---- Absorbance ----
   {
@@ -201,26 +201,26 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     a230->setSpecialValueText("—");
     absDilution = spin(page, 1, 1e6, 1, 1);
     absType = new QComboBox(page);
-    absType->addItems({"dsDNA (50 µg/ml per A260)", "RNA (40)", "ssDNA (33)", "Other"});
+    absType->addItems({tr("dsDNA (50 µg/ml per A260)"), tr("RNA (40)"), tr("ssDNA (33)"), tr("Other")});
     absFactor = spin(page, 0.1, 1000, 1, LabCalc::kFactorDsDna, " µg/ml");
-    absFactor->setToolTip("The Thermo Fisher reference table gives 37 for ssDNA; NanoDrop software uses 33");
+    absFactor->setToolTip(tr("The Thermo Fisher reference table gives 37 for ssDNA; NanoDrop software uses 33"));
     form->addRow("A260:", a260);
     form->addRow("A280:", a280);
     form->addRow("A230:", a230);
-    form->addRow("Dilution factor:", absDilution);
-    form->addRow("Nucleic acid:", absType);
-    form->addRow("Factor:", absFactor);
+    form->addRow(tr("Dilution factor:"), absDilution);
+    form->addRow(tr("Nucleic acid:"), absType);
+    form->addRow(tr("Factor:"), absFactor);
     absOut = output(page, "CalcAbsorbanceOut");
     form->addRow(absOut);
-    form->addRow(note(page, "Concentration = A260 · factor · dilution (1 cm path). Purity: 260/280 ≈ 1.8 — pure DNA, "
-                            "≈ 2.0 — RNA; 260/230 is usually 2.0–2.2."));
+    form->addRow(note(page, tr("Concentration = A260 · factor · dilution (1 cm path). Purity: 260/280 ≈ 1.8 — pure DNA, "
+                               "≈ 2.0 — RNA; 260/230 is usually 2.0–2.2.")));
     connect(absType, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int i) {
       const double f[] = {LabCalc::kFactorDsDna, LabCalc::kFactorRna, LabCalc::kFactorSsDna};
       if (i >= 0 && i < 3) absFactor->setValue(f[i]);
       absFactor->setEnabled(i == 3);
     });
     absFactor->setEnabled(false);
-    tabs->addTab(page, "Absorbance");
+    tabs->addTab(page, tr("Absorbance"));
   }
   // ---- Dilution & Molarity ----
   {
@@ -229,13 +229,13 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     auto *dForm = new QFormLayout;
     dUnknown = new QComboBox(page);
     dUnknown->setObjectName("CalcDilutionUnknown");
-    dUnknown->addItems({"C1 (stock)", "V1 (stock volume)", "C2 (final)", "V2 (final volume)"});
+    dUnknown->addItems({tr("C1 (stock)"), tr("V1 (stock volume)"), tr("C2 (final)"), tr("V2 (final volume)")});
     dUnknown->setCurrentIndex(1);
     dC1 = spin(page, 0, 1e12, 4, 10);
     dV1 = spin(page, 0, 1e12, 4, 0);
     dC2 = spin(page, 0, 1e12, 4, 1);
     dV2 = spin(page, 0, 1e12, 4, 100);
-    dForm->addRow("Calculate:", dUnknown);
+    dForm->addRow(tr("Calculate:"), dUnknown);
     dForm->addRow("C1:", dC1);
     dForm->addRow("V1:", dV1);
     dForm->addRow("C2:", dC2);
@@ -243,7 +243,7 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     v->addLayout(dForm);
     dOut = output(page, "CalcDilutionOut");
     v->addWidget(dOut);
-    v->addWidget(note(page, "C1·V1 = C2·V2: C1 and C2 in the same units, V1 and V2 in the same units."));
+    v->addWidget(note(page, tr("C1·V1 = C2·V2: C1 and C2 in the same units, V1 and V2 in the same units.")));
     auto *mForm = new QFormLayout;
     auto *concRow = new QHBoxLayout;
     mConc = spin(page, 0, 1e9, 4, 100);
@@ -260,36 +260,36 @@ LabCalcDialog::LabCalcDialog(QWidget *parent) : QDialog(parent) {
     volRow->addWidget(mVol, 1);
     volRow->addWidget(mVolUnit);
     mMw = spin(page, 0, 1e9, 3, 58.44, " g/mol");
-    mForm->addRow("Concentration:", concRow);
-    mForm->addRow("Volume:", volRow);
-    mForm->addRow("Molecular weight:", mMw);
+    mForm->addRow(tr("Concentration:"), concRow);
+    mForm->addRow(tr("Volume:"), volRow);
+    mForm->addRow(tr("Molecular weight:"), mMw);
     v->addLayout(mForm);
     mOut = output(page, "CalcMolarityOut");
     v->addWidget(mOut);
-    v->addWidget(note(page, "Mass to weigh: g = M (mol/l) · V (l) · MW (g/mol)."));
+    v->addWidget(note(page, tr("Mass to weigh: g = M (mol/l) · V (l) · MW (g/mol).")));
     v->addStretch();
     connect(dUnknown, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { recalcDilution(); });
-    tabs->addTab(page, "Dilution && Molarity");
+    tabs->addTab(page, tr("Dilution && Molarity"));
   }
   // ---- OD600 ----
   {
     auto *page = new QWidget(tabs);
     auto *form = new QFormLayout(page);
     od = spin(page, 0, 100, 3, 0.5);
-    odFactor = spin(page, 1, 1e12, 0, LabCalc::kCellsPerOD600, " cells/ml per OD");
+    odFactor = spin(page, 1, 1e12, 0, LabCalc::kCellsPerOD600, tr(" cells/ml per OD"));
     form->addRow("OD600:", od);
-    form->addRow("Cells per OD600:", odFactor);
+    form->addRow(tr("Cells per OD600:"), odFactor);
     odOut = output(page, "CalcOdOut");
     form->addRow(odOut);
-    form->addRow(note(page, "E. coli: about 8·10⁸ cells/ml at OD600 = 1. The factor is approximate and depends on the "
-                            "spectrophotometer and the strain: calibrate it with plate counts."));
+    form->addRow(note(page, tr("E. coli: about 8·10⁸ cells/ml at OD600 = 1. The factor is approximate and depends on the "
+                               "spectrophotometer and the strain: calibrate it with plate counts.")));
     tabs->addTab(page, "OD600");
   }
 
   auto *bottom = new QHBoxLayout;
-  auto *copy = new QPushButton("📋 Copy Results", this);
-  copy->setToolTip("Copy the results of this tab as tab-separated text");
-  auto *close = new QPushButton("Close", this);
+  auto *copy = new QPushButton(tr("📋 Copy Results"), this);
+  copy->setToolTip(tr("Copy the results of this tab as tab-separated text"));
+  auto *close = new QPushButton(tr("Close"), this);
   bottom->addWidget(copy);
   bottom->addStretch();
   bottom->addWidget(close);
@@ -353,30 +353,30 @@ void LabCalcDialog::recalcAmount() {
   epsSpec->setEnabled(epsMode->currentIndex() == 3);
   Rows rows;
   if (n < 0) {
-    showRows(amountOut, amountRows, {}, "The sequence has characters that are not IUPAC nucleotide codes.");
+    showRows(amountOut, amountRows, {}, tr("The sequence has characters that are not IUPAC nucleotide codes."));
     return;
   }
   const double length = bySeq ? n : lengthSpin->value();
   double mw = 0;
   if (bySeq) mw = form == 1 ? LabCalc::duplexMass(s, mol, end) : LabCalc::strandMass(s, mol, end);
   else mw = LabCalc::massFromLength(length, form == 0 ? LabCalc::Form::ssDNA : form == 1 ? LabCalc::Form::dsDNA : LabCalc::Form::ssRNA);
-  rows.emplace_back(bySeq ? QString("Length (from the sequence)") : QString("Length"), QString::number(length, 'f', 0) + (form == 1 ? " bp" : " nt"));
-  rows.emplace_back("Molecular weight", QString::number(mw, 'f', 2) + " g/mol" + (bySeq ? QString() : QStringLiteral(" (estimate)")));
+  rows.emplace_back(bySeq ? tr("Length (from the sequence)") : tr("Length"), QString::number(length, 'f', 0) + (form == 1 ? " bp" : " nt"));
+  rows.emplace_back(tr("Molecular weight"), QString::number(mw, 'f', 2) + " g/mol" + (bySeq ? QString() : tr(" (estimate)")));
   // OD260.
   QString warn;
   double eps = 0, ugOD = 0;
   switch (epsMode->currentIndex()) {
   case 0:
-    if (!bySeq || form == 1) warn = "ε260 by composition needs the sequence of a single strand; choose another OD260 method.";
+    if (!bySeq || form == 1) warn = tr("ε260 by composition needs the sequence of a single strand; choose another OD260 method.");
     else eps = LabCalc::extinction260(s, mol);
     break;
   case 1:
-    if (form != 0) warn = "38 µg per OD applies to single-stranded DNA.";
+    if (form != 0) warn = tr("38 µg per OD applies to single-stranded DNA.");
     else ugOD = LabCalc::kSsDnaUgPerOD;
     break;
   case 2: ugOD = form == 1 ? LabCalc::kFactorDsDna : form == 0 ? LabCalc::kFactorSsDna : LabCalc::kFactorRna; break;
   default:
-    if (epsSpec->value() <= 0) warn = "Enter ε260 from the spec sheet.";
+    if (epsSpec->value() <= 0) warn = tr("Enter ε260 from the spec sheet.");
     else eps = epsSpec->value();
   }
   if (eps <= 0 && ugOD > 0 && mw > 0) eps = 1e6 / (ugOD * 1000.0 / mw);   // мкг в 1 OD → нмоль → ε
@@ -384,7 +384,7 @@ void LabCalcDialog::recalcAmount() {
     const double nmol = LabCalc::nmolPerOD(eps);
     rows.emplace_back("ε260", num(eps, 5) + " L/(mol·cm)");
     rows.emplace_back("1 OD260 =", num(nmol) + " nmol = " + num(LabCalc::ugPerOD(eps, mw)) + " µg");
-    rows.emplace_back("For 100 µM, per OD260", num(LabCalc::ulFor100uM(nmol)) + " µl");
+    rows.emplace_back(tr("For 100 µM, per OD260"), num(LabCalc::ulFor100uM(nmol)) + " µl");
   }
   // Пересчёт количества.
   if (mw > 0) {
@@ -392,17 +392,17 @@ void LabCalcDialog::recalcAmount() {
     double ng = v;
     if (amountUnit->currentIndex() == 1) ng = LabCalc::ngFromPmol(v, mw);
     else if (amountUnit->currentIndex() == 2) ng = LabCalc::ngFromCopies(v, mw);
-    rows.emplace_back("Mass", num(ng) + " ng");
-    rows.emplace_back("Amount", num(LabCalc::pmolFromNg(ng, mw)) + " pmol");
-    rows.emplace_back("Copies (molecules)", num(LabCalc::copiesFromNg(ng, mw)));
+    rows.emplace_back(tr("Mass"), num(ng) + " ng");
+    rows.emplace_back(tr("Amount"), num(LabCalc::pmolFromNg(ng, mw)) + " pmol");
+    rows.emplace_back(tr("Copies (molecules)"), num(LabCalc::copiesFromNg(ng, mw)));
   }
   showRows(amountOut, amountRows, rows, warn);
 }
 
 void LabCalcDialog::recalcLigation() {
   const double ng = LabCalc::ligationInsertNg(ligVectorNg->value(), ligVectorLen->value(), ligInsertLen->value(), ligRatio->value());
-  showRows(ligOut, ligRows, {{"Insert needed", num(ng) + " ng"},
-                             {"Vector : insert by mass", QString("%1 ng : %2 ng").arg(num(ligVectorNg->value()), num(ng))}});
+  showRows(ligOut, ligRows, {{tr("Insert needed"), num(ng) + " ng"},
+                             {tr("Vector : insert by mass"), tr("%1 ng : %2 ng").arg(num(ligVectorNg->value()), num(ng))}});
 }
 
 void LabCalcDialog::addFragmentRow(const QString &name, double length, double ngPerUl, bool vector) {
@@ -446,20 +446,20 @@ void LabCalcDialog::recalcAssembly() {
     if (asmTable->item(r, 6)) asmTable->item(r, 6)->setText(c);
     pmol += am[static_cast<size_t>(r)].pmol;
     volume += am[static_cast<size_t>(r)].volumeUl;
-    rows.emplace_back(QString::fromStdString(frags[static_cast<size_t>(r)].name), QString("%1 pmol in %2 µl").arg(b, c));
+    rows.emplace_back(QString::fromStdString(frags[static_cast<size_t>(r)].name), tr("%1 pmol in %2 µl").arg(b, c));
   }
   asmUpdating = false;
   int vectors = 0;
   for (const LabCalc::Fragment &f : frags) vectors += f.isVector ? 1 : 0;
-  rows.emplace_back("Total", QString("%1 pmol in %2 µl").arg(num(pmol), num(volume)));
-  showRows(asmOut, asmRows, rows, vectors == 1 ? QString() : QStringLiteral("Mark exactly one fragment as the vector."));
+  rows.emplace_back(tr("Total"), tr("%1 pmol in %2 µl").arg(num(pmol), num(volume)));
+  showRows(asmOut, asmRows, rows, vectors == 1 ? QString() : tr("Mark exactly one fragment as the vector."));
 }
 
 void LabCalcDialog::recalcAbsorbance() {
   const double c = LabCalc::concentrationFromA260(a260->value(), absFactor->value(), absDilution->value());
-  Rows rows{{"Concentration", num(c) + " µg/ml (= ng/µl)"}};
-  if (a280->value() > 0) rows.emplace_back("A260/A280", fixed(a260->value() / a280->value(), 2) + "  (≈ 1.8 pure DNA, ≈ 2.0 RNA)");
-  if (a230->value() > 0) rows.emplace_back("A260/A230", fixed(a260->value() / a230->value(), 2) + "  (usually 2.0–2.2)");
+  Rows rows{{tr("Concentration"), num(c) + " µg/ml (= ng/µl)"}};
+  if (a280->value() > 0) rows.emplace_back("A260/A280", fixed(a260->value() / a280->value(), 2) + tr("  (≈ 1.8 pure DNA, ≈ 2.0 RNA)"));
+  if (a230->value() > 0) rows.emplace_back("A260/A230", fixed(a260->value() / a230->value(), 2) + tr("  (usually 2.0–2.2)"));
   showRows(absOut, absRows, rows);
 }
 
@@ -470,7 +470,7 @@ void LabCalcDialog::recalcDilution() {
   double v[4] = {dC1->value(), dV1->value(), dC2->value(), dV2->value()};
   v[unknown] = -1;
   if (!LabCalc::solveDilution(v[0], v[1], v[2], v[3])) {
-    showRows(dOut, dRows, {}, "Fill in the other three values (the divisor must not be 0).");
+    showRows(dOut, dRows, {}, tr("Fill in the other three values (the divisor must not be 0)."));
     return;
   }
   {
@@ -490,11 +490,11 @@ void LabCalcDialog::recalcMolarity() {
   else if (g >= 1e-3) shown = num(g * 1e3) + " mg";
   else if (g >= 1e-6) shown = num(g * 1e6) + " µg";
   else shown = num(g * 1e9) + " ng";
-  showRows(mOut, mRows, {{"Weigh", shown}});
+  showRows(mOut, mRows, {{tr("Weigh"), shown}});
 }
 
 void LabCalcDialog::recalcOd() {
-  showRows(odOut, odRows, {{"Cells", num(LabCalc::cellsPerMl(od->value(), odFactor->value())) + " per ml"}});
+  showRows(odOut, odRows, {{tr("Cells"), num(LabCalc::cellsPerMl(od->value(), odFactor->value())) + tr(" per ml")}});
 }
 
 void LabCalcDialog::setSequence(const QString &seq) {
@@ -574,8 +574,8 @@ void LabCalcDialog::loadSettings() {
     if (f.size() == 4) addFragmentRow(f[0], f[1].toDouble(), f[2].toDouble(), f[3] == QLatin1String("1"));
   }
   if (asmTable->rowCount() == 0) {
-    addFragmentRow("Vector", 5000, 100, true);
-    addFragmentRow("Insert 1", 1000, 50, false);
+    addFragmentRow(tr("Vector"), 5000, 100, true);
+    addFragmentRow(tr("Insert %1").arg(1), 1000, 50, false);
   }
   tabs->setCurrentIndex(std::clamp(st->value(QStringLiteral("tab"), 0).toInt(), 0, tabs->count() - 1));
   st->endGroup();

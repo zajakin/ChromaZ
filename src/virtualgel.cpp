@@ -69,7 +69,7 @@ void GelWidget::paintEvent(QPaintEvent *) {
     p.drawText(QRectF(2, y - 7, leftM - 8, 14), Qt::AlignRight | Qt::AlignVCenter, QString::number(s));
   }
   p.setPen(Qt::black);
-  p.drawText(QRectF(gel.left(), 8, laneW, 14), Qt::AlignHCenter, "Ladder");
+  p.drawText(QRectF(gel.left(), 8, laneW, 14), Qt::AlignHCenter, tr("Ladder"));
 
   // дорожки
   for (size_t i = 0; i < lanes.size(); ++i) {
@@ -108,26 +108,26 @@ struct VirtualGelDialog::Impl {
 VirtualGelDialog::VirtualGelDialog(const QString &seqTitle, int seqLength, std::vector<GelEnzyme> enzymes, QWidget *parent)
     : QDialog(parent), d(new Impl) {
   d->title = seqTitle; d->length = seqLength; d->enzymes = std::move(enzymes);
-  setWindowTitle("Virtual Gel — restriction digest");
+  setWindowTitle(tr("Virtual Gel — restriction digest"));
   resize(980, 640);
 
   auto *root = new QHBoxLayout(this);
 
   auto *left = new QVBoxLayout();
-  left->addWidget(new QLabel(QString("<b>%1</b> — %2 bp<br>Select enzymes (up to %3):").arg(seqTitle).arg(seqLength).arg(kMaxLanes)));
-  d->filter = new QLineEdit(); d->filter->setPlaceholderText("Filter enzymes…"); d->filter->setClearButtonEnabled(true);
+  left->addWidget(new QLabel(tr("<b>%1</b> — %2 bp<br>Select enzymes (up to %3):").arg(seqTitle).arg(seqLength).arg(kMaxLanes)));
+  d->filter = new QLineEdit(); d->filter->setPlaceholderText(tr("Filter enzymes…")); d->filter->setClearButtonEnabled(true);
   left->addWidget(d->filter);
   d->list = new QListWidget();
   d->list->setMinimumWidth(230);
   for (const auto &e : d->enzymes) {
-    auto *it = new QListWidgetItem(QString("%1  (%2 cut%3)").arg(e.name).arg(e.cuts.size()).arg(e.cuts.size() == 1 ? "" : "s"));
+    auto *it = new QListWidgetItem(tr("%1  (%n cut(s))", nullptr, static_cast<int>(e.cuts.size())).arg(e.name));
     it->setFlags(it->flags() | Qt::ItemIsUserCheckable);
     it->setCheckState(e.preselect ? Qt::Checked : Qt::Unchecked);
     d->list->addItem(it);
   }
   left->addWidget(d->list, 1);
-  d->circular = new QCheckBox("Circular molecule (plasmid)");
-  d->uncut = new QCheckBox("Add undigested lane");
+  d->circular = new QCheckBox(tr("Circular molecule (plasmid)"));
+  d->uncut = new QCheckBox(tr("Add undigested lane"));
   left->addWidget(d->circular);
   left->addWidget(d->uncut);
   d->warn = new QLabel(); d->warn->setStyleSheet("color: #a00;"); d->warn->setWordWrap(true);
@@ -143,8 +143,8 @@ VirtualGelDialog::VirtualGelDialog(const QString &seqTitle, int seqLength, std::
   d->report->setMaximumHeight(170);
   right->addWidget(d->report, 1);
   auto *btns = new QHBoxLayout();
-  auto *savePng = new QPushButton("Save gel as PNG…");
-  auto *close = new QPushButton("Close");
+  auto *savePng = new QPushButton(tr("Save gel as PNG…"));
+  auto *close = new QPushButton(tr("Close"));
   btns->addStretch(); btns->addWidget(savePng); btns->addWidget(close);
   right->addLayout(btns);
   root->addLayout(right, 1);
@@ -157,9 +157,9 @@ VirtualGelDialog::VirtualGelDialog(const QString &seqTitle, int seqLength, std::
   });
   connect(close, &QPushButton::clicked, this, &QDialog::accept);
   connect(savePng, &QPushButton::clicked, this, [this]() {
-    QString path = QFileDialog::getSaveFileName(this, "Save gel image", "virtual_gel.png", "PNG (*.png)");
+    QString path = QFileDialog::getSaveFileName(this, tr("Save gel image"), "virtual_gel.png", "PNG (*.png)");
     if (path.isEmpty()) return;
-    if (!d->gel->grab().save(path)) QMessageBox::warning(this, "Virtual Gel", "Could not save:\n" + path);
+    if (!d->gel->grab().save(path)) QMessageBox::warning(this, tr("Virtual Gel"), tr("Could not save:\n%1").arg(path));
   });
   rebuild();
 }
@@ -174,8 +174,8 @@ void VirtualGelDialog::rebuild() {
   int checked = 0;
   const bool circ = d->circular->isChecked();
   if (d->uncut->isChecked()) {
-    lanes.push_back({"Uncut", {d->length}});
-    text += QString("Uncut: %1 bp\n").arg(d->length);
+    lanes.push_back({tr("Uncut"), {d->length}});
+    text += tr("Uncut: %1 bp\n").arg(d->length);
   }
   for (int i = 0; i < d->list->count() && i < (int)d->enzymes.size(); ++i) {
     if (d->list->item(i)->checkState() != Qt::Checked) continue;
@@ -189,9 +189,9 @@ void VirtualGelDialog::rebuild() {
     QStringList cutList;
     std::vector<int> cuts = e.cuts; std::sort(cuts.begin(), cuts.end());
     for (int c : cuts) cutList << QString::number(c);
-    text += QString("%1 (%2 cuts at %3): %4 bp\n").arg(e.name).arg(cuts.size()).arg(cutList.join(", ")).arg(parts.join(", "));
+    text += tr("%1 (%n cut(s) at %2): %3 bp\n", nullptr, static_cast<int>(cuts.size())).arg(e.name, cutList.join(", "), parts.join(", "));
   }
-  d->warn->setText(checked > kMaxLanes ? QString("Only the first %1 selected enzymes are shown.").arg(kMaxLanes) : QString());
+  d->warn->setText(checked > kMaxLanes ? tr("Only the first %1 selected enzymes are shown.").arg(kMaxLanes) : QString());
   d->gel->setLanes(lanes);
-  d->report->setPlainText(text.isEmpty() ? "Select one or more enzymes in the list." : text);
+  d->report->setPlainText(text.isEmpty() ? tr("Select one or more enzymes in the list.") : text);
 }

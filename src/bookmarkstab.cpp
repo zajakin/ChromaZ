@@ -20,23 +20,23 @@ BookmarksTab::BookmarksTab(ContigWidget *c, QWidget *parent) : QWidget(parent), 
   auto *bar = new QHBoxLayout();
   summary = new QLabel(this);
   bar->addWidget(summary, 1);
-  auto *del = new QPushButton("Delete", this);
-  del->setToolTip("Delete the selected bookmarks (Delete)");
+  auto *del = new QPushButton(tr("Delete"), this);
+  del->setToolTip(tr("Delete the selected bookmarks (Delete)"));
   connect(del, &QPushButton::clicked, this, &BookmarksTab::deleteSelected);
   bar->addWidget(del);
   layout->addLayout(bar);
   table = new QTableWidget(this);
   table->setObjectName("BookmarksTable");
   table->setColumnCount(3);
-  table->setHorizontalHeaderLabels({"Position", "Length", "Note"});
+  table->setHorizontalHeaderLabels({tr("Position"), tr("Length"), tr("Note")});
   table->setSelectionBehavior(QAbstractItemView::SelectRows);
   table->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
   table->verticalHeader()->setVisible(false);
   table->horizontalHeader()->setStretchLastSection(true);
   layout->addWidget(table, 1);
-  auto *hint = new QLabel("With a user reference a bookmark follows its reference positions after re-alignment; "
+  auto *hint = new QLabel(tr("With a user reference a bookmark follows its reference positions after re-alignment; "
                           "with the automatic contig it stays in its column and may move. "
-                          "Ctrl+B — set or remove, F2 — note, Ctrl+Alt+→ / ← — next and previous.", this);
+                          "Ctrl+B — set or remove, F2 — note, Ctrl+Alt+→ / ← — next and previous."), this);
   hint->setWordWrap(true);
   hint->setStyleSheet("color: gray;");
   layout->addWidget(hint);
@@ -78,8 +78,8 @@ void BookmarksTab::populate() {
     table->setItem(r, 2, new QTableWidgetItem(b.note));
   }
   table->resizeColumnToContents(0);
-  summary->setText(list.empty() ? QStringLiteral("No bookmarks (Ctrl+B sets one on the selection)")
-                                : QString("%1 bookmark%2").arg(list.size()).arg(list.size() == 1 ? "" : "s"));
+  summary->setText(list.empty() ? tr("No bookmarks (Ctrl+B sets one on the selection)")
+                                : tr("%n bookmark(s)", nullptr, static_cast<int>(list.size())));
   populating = false;
 }
 

@@ -22,6 +22,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 - **Exports**: aligned reads (gapped FASTA), reads as FASTA or FASTQ, the consensus as FASTQ with its quality, edited traces as SCF v3, the selection as a vector PDF or a 300-dpi PNG. Command line: `--export-aligned`, `--export-reads`, `--export-consensus-fastq`, `--export-view-pdf`, `--view-columns`.
 - **Lab calculators**: amount and copies, ligation, assembly, absorbance, dilution and molarity, OD600. The Properties window shows the amount (molecular weight, ε260, ng ↔ pmol ↔ copies) and more protein properties (pI, charge, ε280).
 - **Results & Annotations toolbar**; all toolbars fit in six rows at 1280×800.
+- **Interface in Russian, German, Spanish, Portuguese (Brazil), Latvian, Chinese (Simplified) and Hindi** (Qt Linguist): ChromaZ follows the language of the system, or the language chosen in *View → 🌐 Language* and with the 🌐 button on the *File & Project* toolbar (used after a restart). The standard Qt dialogs are translated too; batch mode, the command-line help and exported files stay in English. New translations are added as `src/translations/chromaz_<language>.ts` (see the README).
 - **Portable ZIP for Windows**: settings, the autosaved session and downloaded programs stay in the `Data` folder next to ChromaZ. Chocolatey package **`chromaz.portable`**.
 - **`SHA256SUMS.txt`** in every release.
 - **Licence information**: the `licenses/` folder and `NOTICE.md` in the packages, *Help → About ChromaZ* with *Third-Party Licenses…* and *About Qt*, and the `copyright` file in the `.deb` package.
@@ -55,6 +56,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 - Only Latin letters go into sequences; FASTA/FASTQ records with the same name are no longer lost; the reference file no longer appears in *Open Recent*; PageUp, PageDown, Home and End scroll the alignment.
 - Trimming or reverse-complementing a read and then cancelling the alignment no longer mixes up its letters and its trace; manual consensus edits survive recalculation; a manual row height is kept.
 - Sequences use the system monospace font on Windows and macOS; the pinned name panel follows scrolling; a selection in an ORF row is treated as protein (BLASTp, copy, properties).
+- Menu items and check boxes with «&» in their names (*Print & Export PDF Report…*, *Sequence & Protein Properties*, *Seed & Extend*, *ORF A & B*) showed it as an underlined shortcut letter; they show «&» now. Numbers in messages agree with their nouns («1 bookmark», «2 bookmarks»).
 - Traces in the PDF report are no longer clipped and the page margins are counted once; SCF v2 files with `sample_size` 0 open; the alanine residue mass is 71.08; a project that cannot be saved reports why.
 
 ## [1.0.2] — 2026-10-24

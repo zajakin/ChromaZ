@@ -38,7 +38,7 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
   const int chartTop = gcTop + gcH + 4, chartBottom = H - qualH - snpH - phH - 4;
   if (cols <= 0 || st.maxDepth <= 0) {
     p.setPen(Qt::gray);
-    p.drawText(rect(), Qt::AlignCenter, "No alignment");
+    p.drawText(rect(), Qt::AlignCenter, tr("No alignment"));
     return;
   }
 
@@ -112,7 +112,7 @@ void MiniMapWidget::paintEvent(QPaintEvent *) {
 
   p.setPen(Qt::black);
   QFont f = font(); f.setPixelSize(9); p.setFont(f);
-  p.drawText(4, chartTop + 9, QString("max depth %1").arg(st.maxDepth));
+  p.drawText(4, chartTop + 9, tr("max depth %1").arg(st.maxDepth));
 }
 
 void MiniMapWidget::mousePressEvent(QMouseEvent *e) {
@@ -125,9 +125,9 @@ void MiniMapWidget::mouseMoveEvent(QMouseEvent *e) {
   int c = columnAt((int)e->position().x());
   const ColumnStats &st = contig->columnStats();
   if (c >= 0 && c < (int)st.depth.size()) {
-    QString q = st.meanQ[c] >= 0 ? QString::number(st.meanQ[c], 'f', 1) : QString("n/a");
-    QString text = QString("Column %1\nDepth: %2\nMean Phred: %3").arg(c + 1).arg(st.depth[c]).arg(q);
-    if (c < (int)st.gc.size() && st.gc[c] >= 0) text += QString("\nGC (50-bp window): %1 %").arg(st.gc[c], 0, 'f', 0);
+    QString q = st.meanQ[c] >= 0 ? QString::number(st.meanQ[c], 'f', 1) : tr("n/a");
+    QString text = tr("Column %1\nDepth: %2\nMean Phred: %3").arg(c + 1).arg(st.depth[c]).arg(q);
+    if (c < (int)st.gc.size() && st.gc[c] >= 0) text += tr("\nGC (50-bp window): %1 %").arg(st.gc[c], 0, 'f', 0);
     QToolTip::showText(e->globalPosition().toPoint(), text, this);
   }
   if (e->buttons() & Qt::LeftButton) { if (c >= 0) contig->centerOnColumn(c); }

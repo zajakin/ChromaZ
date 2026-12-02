@@ -24,14 +24,14 @@ constexpr int kMaxRegion = 1000000000;
 
 QString statusText(const PhReportRow &r, const PhParams &p) {
   switch (r.kind) {
-  case PhReportRow::Call: return QStringLiteral("Double peak");
-  case PhReportRow::NoCalls: return QStringLiteral("No double peaks");
+  case PhReportRow::Call: return PhReportDialog::tr("Double peak");
+  case PhReportRow::NoCalls: return PhReportDialog::tr("No double peaks");
   case PhReportRow::LowQuality:
-    return QString("Skipped: mean quality %1 < %2").arg(r.meanQuality, 0, 'f', 1).arg(p.minMeanQuality, 0, 'f', 1);
-  case PhReportRow::NoTrace: return QStringLiteral("Skipped: no chromatogram");
-  case PhReportRow::OutsideRegion: return QStringLiteral("Skipped: the read does not cover the region");
-  case PhReportRow::NotAligned: return QStringLiteral("Skipped: not aligned yet");
-  case PhReportRow::NotInContig: return QStringLiteral("Skipped: not in the contig");
+    return PhReportDialog::tr("Skipped: mean quality %1 < %2").arg(r.meanQuality, 0, 'f', 1).arg(p.minMeanQuality, 0, 'f', 1);
+  case PhReportRow::NoTrace: return PhReportDialog::tr("Skipped: no chromatogram");
+  case PhReportRow::OutsideRegion: return PhReportDialog::tr("Skipped: the read does not cover the region");
+  case PhReportRow::NotAligned: return PhReportDialog::tr("Skipped: not aligned yet");
+  case PhReportRow::NotInContig: return PhReportDialog::tr("Skipped: not in the contig");
   }
   return QString();
 }
@@ -60,10 +60,10 @@ QTableWidgetItem *numberItem(double value, int decimals = 0, bool show = true) {
 
 PhSettingsDialog::PhSettingsDialog(bool enabled, const PhParams &params, int regionStart, int regionEnd, QWidget *parent)
     : QDialog(parent) {
-  setWindowTitle("Point Heteroplasmy Settings");
+  setWindowTitle(tr("Point Heteroplasmy Settings"));
   auto *layout = new QVBoxLayout(this);
 
-  enableBox = new QCheckBox("Find and highlight double peaks (point heteroplasmy)", this);
+  enableBox = new QCheckBox(tr("Find and highlight double peaks (point heteroplasmy)"), this);
   enableBox->setChecked(enabled);
   layout->addWidget(enableBox);
 
@@ -72,40 +72,41 @@ PhSettingsDialog::PhSettingsDialog(bool enabled, const PhParams &params, int reg
   mrSpin->setRange(1.0, 100.0);
   mrSpin->setDecimals(1);
   mrSpin->setSuffix(" %");
-  mrSpin->setToolTip("MR: a base is reported when its secondary peak is at least this percentage of the main peak.");
-  form->addRow("Main ratio (MR):", mrSpin);
+  mrSpin->setToolTip(tr("MR: a base is reported when its secondary peak is at least this percentage of the main peak."));
+  form->addRow(tr("Main ratio (MR):"), mrSpin);
 
   srSpin = new QDoubleSpinBox(this);
   srSpin->setRange(0.01, 100.0);
   srSpin->setDecimals(2);
   srSpin->setSingleStep(0.05);
-  srSpin->setToolTip("SR: secondary peaks of the three neighbouring bases on each side must not exceed SR × the "
-                     "secondary peak, so that a real double peak stands out of the background noise. 100 turns this filter off.");
-  form->addRow("Secondary ratio (SR):", srSpin);
+  srSpin->setToolTip(tr("SR: secondary peaks of the three neighbouring bases on each side must not exceed SR × the "
+                     "secondary peak, so that a real double peak stands out of the background noise. 100 turns this filter off."));
+  form->addRow(tr("Secondary ratio (SR):"), srSpin);
 
   aqSpin = new QDoubleSpinBox(this);
   aqSpin->setRange(0.0, 99.0);
   aqSpin->setDecimals(1);
-  aqSpin->setToolTip("AQ: reads whose mean Phred quality in the analysed region is lower are skipped "
-                     "(reads without quality values are always analysed). 0 turns this filter off.");
-  form->addRow("Minimum mean quality (AQ):", aqSpin);
+  aqSpin->setToolTip(tr("AQ: reads whose mean Phred quality in the analysed region is lower are skipped "
+                     "(reads without quality values are always analysed). 0 turns this filter off."));
+  form->addRow(tr("Minimum mean quality (AQ):"), aqSpin);
 
   startSpin = new QSpinBox(this);
   startSpin->setRange(0, kMaxRegion);
-  startSpin->setSpecialValueText("start of each read");
-  startSpin->setToolTip("First reference position to analyse (1-based, gaps not counted); 0 — no limit.");
-  form->addRow("Region from:", startSpin);
+  startSpin->setSpecialValueText(tr("start of each read"));
+  startSpin->setToolTip(tr("First reference position to analyse (1-based, gaps not counted); 0 — no limit."));
+  form->addRow(tr("Region from:"), startSpin);
 
   endSpin = new QSpinBox(this);
   endSpin->setRange(0, kMaxRegion);
-  endSpin->setSpecialValueText("end of each read");
-  endSpin->setToolTip("Last reference position to analyse (1-based, gaps not counted); 0 — no limit.");
-  form->addRow("Region to:", endSpin);
+  endSpin->setSpecialValueText(tr("end of each read"));
+  endSpin->setToolTip(tr("Last reference position to analyse (1-based, gaps not counted); 0 — no limit."));
+  form->addRow(tr("Region to:"), endSpin);
   layout->addLayout(form);
 
-  auto *note = new QLabel("Method: PHFinder (Suárez Menéndez et al., PeerJ 2023, "
-                          "<a href=\"https://doi.org/10.7717/peerj.16028\">doi:10.7717/peerj.16028</a>). "
-                          "Defaults MR 20 %, SR 0.4, AQ 40. The region is kept for this session only.", this);
+  auto *note = new QLabel(tr("Method: PHFinder (Suárez Menéndez et al., PeerJ 2023, %1). "
+                             "Defaults MR 20 %, SR 0.4, AQ 40. The region is kept for this session only.")
+                              .arg(QStringLiteral("<a href=\"https://doi.org/10.7717/peerj.16028\">doi:10.7717/peerj.16028</a>")),
+                          this);
   note->setWordWrap(true);
   note->setOpenExternalLinks(true);
   layout->addWidget(note);
@@ -146,7 +147,7 @@ int PhSettingsDialog::regionEnd() const { return endSpin->value(); }
 // Отчёт
 
 PhReportDialog::PhReportDialog(ContigWidget *c, QWidget *parent) : QDialog(parent), contig(c) {
-  setWindowTitle("Point Heteroplasmy Report");
+  setWindowTitle(tr("Point Heteroplasmy Report"));
   resize(1000, 420);
   auto *layout = new QVBoxLayout(this);
 
@@ -156,13 +157,13 @@ PhReportDialog::PhReportDialog(ContigWidget *c, QWidget *parent) : QDialog(paren
 
   table = new QTableWidget(this);
   table->setColumnCount(13);
-  table->setHorizontalHeaderLabels({"Track", "Strand", "Ref pos", "Column", "Read base", "Called", "Main", "Secondary",
-                                    "Ratio %", "Main height", "Secondary height", "Mean Q", "Status"});
+  table->setHorizontalHeaderLabels({tr("Track"), tr("Strand"), tr("Ref pos"), tr("Column"), tr("Read base"), tr("Called"), tr("Main"), tr("Secondary"),
+                                    tr("Ratio %"), tr("Main height"), tr("Secondary height"), tr("Mean Q"), tr("Status")});
   table->setSelectionBehavior(QAbstractItemView::SelectRows);
   table->setSelectionMode(QAbstractItemView::SingleSelection);
   table->verticalHeader()->setVisible(false);
   table->horizontalHeader()->setStretchLastSection(true);
-  table->setToolTip("Double-click a double peak to show it in the alignment");
+  table->setToolTip(tr("Double-click a double peak to show it in the alignment"));
   layout->addWidget(table);
   connect(table, &QTableWidget::cellDoubleClicked, this, [this](int row, int) {
     const QTableWidgetItem *first = table->item(row, 0);
@@ -174,8 +175,8 @@ PhReportDialog::PhReportDialog(ContigWidget *c, QWidget *parent) : QDialog(paren
   });
 
   auto *buttons = new QHBoxLayout;
-  auto *exportBtn = new QPushButton("💾 Export TSV...", this);
-  auto *closeBtn = new QPushButton("Close", this);
+  auto *exportBtn = new QPushButton(tr("💾 Export TSV..."), this);
+  auto *closeBtn = new QPushButton(tr("Close"), this);
   buttons->addWidget(exportBtn);
   buttons->addStretch(1);
   buttons->addWidget(closeBtn);
@@ -224,27 +225,26 @@ void PhReportDialog::refresh() {
   table->setSortingEnabled(true);
   table->resizeColumnsToContents();
 
-  QString text = QString("%1 double peak(s) in %2 of %3 analysed read(s). MR %4 %, SR %5, AQ %6")
-                     .arg(calls).arg(readsWithCalls.size()).arg(analysedReads.size())
-                     .arg(p.mainRatioPct, 0, 'f', 1).arg(p.secondaryRatio, 0, 'f', 2).arg(p.minMeanQuality, 0, 'f', 1);
-  if (contig->heteroplasmyRegionStart() > 0 || contig->heteroplasmyRegionEnd() > 0) {
-    text += QString(", region %1–%2")
-                .arg(contig->heteroplasmyRegionStart() > 0 ? QString::number(contig->heteroplasmyRegionStart()) : QString("start"))
-                .arg(contig->heteroplasmyRegionEnd() > 0 ? QString::number(contig->heteroplasmyRegionEnd()) : QString("end"));
-  }
+  QString text = tr("%n double peak(s)", nullptr, calls) +
+                 tr(" in %1 of %n analysed read(s)", nullptr, static_cast<int>(analysedReads.size())).arg(readsWithCalls.size()) +
+                 tr(". MR %1 %, SR %2, AQ %3").arg(p.mainRatioPct, 0, 'f', 1).arg(p.secondaryRatio, 0, 'f', 2).arg(p.minMeanQuality, 0, 'f', 1);
+  const int from = contig->heteroplasmyRegionStart(), to = contig->heteroplasmyRegionEnd();
+  if (from > 0 && to > 0) text += tr(", region %1–%2").arg(from).arg(to);
+  else if (from > 0) text += tr(", region from %1").arg(from);
+  else if (to > 0) text += tr(", region up to %1").arg(to);
   text += ".";
-  if (!contig->isHeteroplasmyEnabled()) text += " Highlighting in the alignment is off (🔵 Heteroplasmy).";
+  if (!contig->isHeteroplasmyEnabled()) text += tr(" Highlighting in the alignment is off (🔵 Heteroplasmy).");
   summary->setText(text);
 }
 
 void PhReportDialog::exportTsv() {
   const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
-  const QString path = QFileDialog::getSaveFileName(this, "Export Heteroplasmy Report", QDir(dir).filePath("heteroplasmy.tsv"),
-                                                    "Tab-separated values (*.tsv);;All files (*)");
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Heteroplasmy Report"), QDir(dir).filePath("heteroplasmy.tsv"),
+                                                    tr("Tab-separated values (*.tsv);;All files (*)"));
   if (path.isEmpty()) return;
   QSaveFile file(path);
   const QByteArray data = phReportTsv(rows).toUtf8();
   if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
-    QMessageBox::warning(this, "Export Heteroplasmy Report", "Could not write " + path + ": " + file.errorString());
+    QMessageBox::warning(this, tr("Export Heteroplasmy Report"), tr("Could not write %1: %2").arg(path, file.errorString()));
   }
 }

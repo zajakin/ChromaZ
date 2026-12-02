@@ -10,6 +10,13 @@
 #include <QStandardPaths>
 #include <algorithm>
 
+namespace {
+// Сообщения для окна (контекст перевода Primer3); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(Primer3)
+};
+} // namespace
+
 namespace Primer3 {
 namespace {
 
@@ -292,7 +299,7 @@ bool run(const Tool &tool, const std::vector<Tags> &records, const std::atomic<b
   if (error) error->clear();
   if (out) out->clear();
   auto fail = [error](const QString &why) { if (error) *error = why; return false; };
-  if (!tool.found()) return fail(QStringLiteral("Primer3 (primer3_core and its primer3_config folder) was not found."));
+  if (!tool.found()) return fail(Text::tr("Primer3 (primer3_core and its primer3_config folder) was not found."));
   if (records.empty()) return true;
   // Каталог параметров — относительным путём от рабочего каталога (ASCII не зависит от кодировки
   // путей в Windows); имя не ASCII — полным путём.
@@ -308,7 +315,7 @@ bool run(const Tool &tool, const std::vector<Tags> &records, const std::atomic<b
   if (ascii && hasParent) p.setWorkingDirectory(parent.absolutePath());
   p.start(tool.program, {QStringLiteral("--strict_tags")});
   if (!p.waitForStarted(30000))
-    return fail(QString("Primer3 could not be started (%1): %2").arg(QDir::toNativeSeparators(tool.program), p.errorString()));
+    return fail(Text::tr("Primer3 could not be started (%1): %2").arg(QDir::toNativeSeparators(tool.program), p.errorString()));
   QElapsedTimer timer;
   timer.start();
   auto timedOut = [&]() { return timeoutMs > 0 && timer.elapsed() > timeoutMs; };
@@ -325,7 +332,7 @@ bool run(const Tool &tool, const std::vector<Tags> &records, const std::atomic<b
     if (timedOut()) {
       p.kill();
       p.waitForFinished(5000);
-      return fail(QString("Primer3 did not finish within %1 s.").arg(timeoutMs / 1000));
+      return fail(Text::tr("Primer3 did not finish within %1 s.").arg(timeoutMs / 1000));
     }
     p.waitForFinished(100);
     stdoutData += p.readAllStandardOutput();
@@ -337,11 +344,11 @@ bool run(const Tool &tool, const std::vector<Tags> &records, const std::atomic<b
   const bool recordError = std::any_of(recs.begin(), recs.end(), [](const Record &r) { return !r.error.isEmpty(); });
   const QString details = ToolIO::stderrSummary(p.readAllStandardError());
   const QString tail = details.isEmpty() ? QStringLiteral(".") : QStringLiteral(":\n") + details;
-  if (p.exitStatus() != QProcess::NormalExit) return fail(QStringLiteral("Primer3 stopped unexpectedly") + tail);
+  if (p.exitStatus() != QProcess::NormalExit) return fail(Text::tr("Primer3 stopped unexpectedly") + tail);
   if (!recordError) {
-    if (p.exitCode() != 0) return fail(QString("Primer3 failed (exit code %1)").arg(p.exitCode()) + tail);
+    if (p.exitCode() != 0) return fail(Text::tr("Primer3 failed (exit code %1)").arg(p.exitCode()) + tail);
     if (recs.size() != records.size())
-      return fail(QString("Primer3 returned %1 of %2 results").arg(recs.size()).arg(records.size()) + tail);
+      return fail(Text::tr("Primer3 returned %1 of %2 results").arg(recs.size()).arg(records.size()) + tail);
   }
   if (out) *out = std::move(recs);
   return true;
@@ -395,12 +402,12 @@ Tags sequencingTags(const Common &c, const std::vector<std::pair<int, int>> &tar
 }
 
 QString checkProblem(const QString &primer) {
-  if (primer.isEmpty()) return QStringLiteral("the primer has no sequence");
-  if (primer.size() > kMaxPrimerLength) return QString("Primer3 checks primers of up to %1 nt").arg(kMaxPrimerLength);
+  if (primer.isEmpty()) return Text::tr("the primer has no sequence");
+  if (primer.size() > kMaxPrimerLength) return Text::tr("Primer3 checks primers of up to %1 nt").arg(kMaxPrimerLength);
   for (QChar c : primer) {
     const QChar u = c.toUpper();
     if (u != QLatin1Char('A') && u != QLatin1Char('C') && u != QLatin1Char('G') && u != QLatin1Char('T') && u != QLatin1Char('N'))
-      return QStringLiteral("Primer3 checks only primers of A, C, G, T and N (no other IUPAC codes)");
+      return Text::tr("Primer3 checks only primers of A, C, G, T and N (no other IUPAC codes)");
   }
   return QString();
 }

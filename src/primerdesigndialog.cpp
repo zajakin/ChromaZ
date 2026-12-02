@@ -47,42 +47,44 @@ QString range1(const Primer3::Oligo &o) {   // «10–29» с 1
   return o.start < 0 ? QStringLiteral("—") : QString("%1–%2").arg(o.start + 1).arg(o.start + o.length);
 }
 
-const char *kTmTip =
+const char *kTmTip = QT_TRANSLATE_NOOP(
+    "PrimerDesignDialog",
     "Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; "
-    "Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ's Tm of the same primer.";
-const char *kThTip =
+    "Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ's Tm of the same primer.");
+const char *kThTip = QT_TRANSLATE_NOOP(
+    "PrimerDesignDialog",
     "Melting temperature of the predicted structure (Primer3 *_TH values): the lower, the better; "
-    "well below the annealing temperature is safe.";
+    "well below the annealing temperature is safe.");
 
 } // namespace
 
 PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent)
     : QDialog(parent), contig(c), hooks(std::move(h)) {
-  setWindowTitle("Design Primers (Primer3)");
+  setWindowTitle(tr("Design Primers (Primer3)"));
   setObjectName("PrimerDesignDialog");
   auto *lay = new QVBoxLayout(this);
 
   auto *form = new QFormLayout;
   templateCombo = new QComboBox(this);
   templateCombo->setObjectName("PrimerTemplate");
-  templateCombo->setToolTip("The consensus (bases below Q20 are avoided) or the loaded reference, without gaps");
-  form->addRow("Template:", templateCombo);
+  templateCombo->setToolTip(tr("The consensus (bases below Q20 are avoided) or the loaded reference, without gaps"));
+  form->addRow(tr("Template:"), templateCombo);
   modeCombo = new QComboBox(this);
   modeCombo->setObjectName("PrimerTask");
-  modeCombo->addItem("PCR primers around the target", Pcr);
-  modeCombo->addItem("Sequencing primers to cover the target", Sequencing);
-  modeCombo->addItem("Check library primers", Check);
-  form->addRow("Task:", modeCombo);
+  modeCombo->addItem(tr("PCR primers around the target"), Pcr);
+  modeCombo->addItem(tr("Sequencing primers to cover the target"), Sequencing);
+  modeCombo->addItem(tr("Check library primers"), Check);
+  form->addRow(tr("Task:"), modeCombo);
   auto *targetRow = new QHBoxLayout;
   targetEdit = new QLineEdit(this);
   targetEdit->setObjectName("PrimerTarget");
-  targetEdit->setPlaceholderText("e.g. 120-480; several for sequencing: 1-120, 860-1230");
-  targetEdit->setToolTip("Positions in the template without gaps, from 1");
-  selectionBtn = new QPushButton("Use Selection", this);
-  selectionBtn->setToolTip("Take the target from the selection in the alignment");
+  targetEdit->setPlaceholderText(tr("e.g. 120-480; several for sequencing: 1-120, 860-1230"));
+  targetEdit->setToolTip(tr("Positions in the template without gaps, from 1"));
+  selectionBtn = new QPushButton(tr("Use Selection"), this);
+  selectionBtn->setToolTip(tr("Take the target from the selection in the alignment"));
   targetRow->addWidget(targetEdit, 1);
   targetRow->addWidget(selectionBtn);
-  form->addRow("Target:", targetRow);
+  form->addRow(tr("Target:"), targetRow);
   lay->addLayout(form);
 
   options = new QStackedWidget(this);
@@ -92,23 +94,23 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   auto productSpin = [pcrBox](const QString &tip) {
     auto *s = new QSpinBox(pcrBox);
     s->setRange(0, 100000);
-    s->setSpecialValueText("auto");
+    s->setSpecialValueText(tr("auto"));
     s->setSuffix(" bp");
     s->setToolTip(tip);
     return s;
   };
-  productMin = productSpin("auto: the target length + 40");
-  productMax = productSpin("auto: the target length + 400");
+  productMin = productSpin(tr("auto: the target length + 40"));
+  productMax = productSpin(tr("auto: the target length + 400"));
   auto *prodRow = new QHBoxLayout;
   prodRow->addWidget(productMin);
-  prodRow->addWidget(new QLabel("to", pcrBox));
+  prodRow->addWidget(new QLabel(tr("to"), pcrBox));
   prodRow->addWidget(productMax);
   prodRow->addStretch();
-  pcrForm->addRow("Product size:", prodRow);
+  pcrForm->addRow(tr("Product size:"), prodRow);
   pairCount = new QSpinBox(pcrBox);
   pairCount->setRange(1, 20);
   pairCount->setValue(5);
-  pcrForm->addRow("Pairs to return:", pairCount);
+  pcrForm->addRow(tr("Pairs to return:"), pairCount);
   options->addWidget(pcrBox);
 
   auto *seqBox = new QWidget(options);
@@ -118,9 +120,9 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   readLength->setRange(100, 2000);
   readLength->setValue(500);
   readLength->setSuffix(" bp");
-  readLength->setToolTip("Distance between primers on the same strand (PRIMER_SEQUENCING_SPACING); the first 50 bases "
-                         "after a primer are not counted");
-  seqForm->addRow("Usable read length:", readLength);
+  readLength->setToolTip(tr("Distance between primers on the same strand (PRIMER_SEQUENCING_SPACING); the first 50 bases "
+                         "after a primer are not counted"));
+  seqForm->addRow(tr("Usable read length:"), readLength);
   options->addWidget(seqBox);
 
   auto *chkBox = new QWidget(options);
@@ -145,12 +147,13 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   sizeOpt = intSpin(20);
   sizeMax = intSpin(25);
   auto *sizeRow = new QHBoxLayout;
-  for (auto [label, spin] : {std::pair<const char *, QSpinBox *>{"min", sizeMin}, {"opt", sizeOpt}, {"max", sizeMax}}) {
-    sizeRow->addWidget(new QLabel(label, sharedBox));
+  for (auto [label, spin] : {std::pair<const char *, QSpinBox *>{QT_TR_NOOP("min"), sizeMin}, {QT_TR_NOOP("opt"), sizeOpt},
+                             {QT_TR_NOOP("max"), sizeMax}}) {
+    sizeRow->addWidget(new QLabel(tr(label), sharedBox));
     sizeRow->addWidget(spin);
   }
   sizeRow->addStretch();
-  sharedForm->addRow("Primer length (nt):", sizeRow);
+  sharedForm->addRow(tr("Primer length (nt):"), sizeRow);
   auto tmSpin = [this](double value) {
     auto *s = new QDoubleSpinBox(sharedBox);
     s->setRange(30.0, 90.0);
@@ -163,18 +166,19 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   tmOpt = tmSpin(60.0);
   tmMax = tmSpin(63.0);
   auto *tmRow = new QHBoxLayout;
-  for (auto [label, spin] : {std::pair<const char *, QDoubleSpinBox *>{"min", tmMin}, {"opt", tmOpt}, {"max", tmMax}}) {
-    tmRow->addWidget(new QLabel(label, sharedBox));
+  for (auto [label, spin] : {std::pair<const char *, QDoubleSpinBox *>{QT_TR_NOOP("min"), tmMin}, {QT_TR_NOOP("opt"), tmOpt},
+                             {QT_TR_NOOP("max"), tmMax}}) {
+    tmRow->addWidget(new QLabel(tr(label), sharedBox));
     tmRow->addWidget(spin);
   }
   tmRow->addStretch();
-  sharedForm->addRow("Primer Tm:", tmRow);
+  sharedForm->addRow(tr("Primer Tm:"), tmRow);
   lay->addWidget(sharedBox);
 
   auto *condRow = new QHBoxLayout;
   condLabel = new QLabel(this);
   condLabel->setWordWrap(true);
-  auto *tmBtn = new QPushButton("🌡 Tm Conditions...", this);
+  auto *tmBtn = new QPushButton(tr("🌡 Tm Conditions..."), this);
   condRow->addWidget(condLabel, 1);
   condRow->addWidget(tmBtn);
   lay->addLayout(condRow);
@@ -183,7 +187,7 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   runBtn = new QPushButton(this);
   runBtn->setObjectName("PrimerRun");
   runBtn->setDefault(true);
-  cancelBtn = new QPushButton("Cancel", this);
+  cancelBtn = new QPushButton(tr("Cancel"), this);
   cancelBtn->setEnabled(false);
   status = new QLabel(this);
   status->setObjectName("PrimerStatus");
@@ -200,14 +204,14 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->verticalHeader()->setVisible(false);
   table->setMinimumHeight(160);
-  table->setToolTip("Select rows to see the primers as dashed arrows in the «Primer sites» row");
+  table->setToolTip(tr("Select rows to see the primers as dashed arrows in the «Primer sites» row"));
   lay->addWidget(table, 1);
 
   auto *bottom = new QHBoxLayout;
-  addBtn = new QPushButton("🎯 Add to Library", this);
-  addBtn->setToolTip("Add the selected primers (all, when no row is selected) to the primer library as «<name>_F1», «<name>_R1», …");
-  copyBtn = new QPushButton("📋 Copy Table", this);
-  auto *closeBtn = new QPushButton("Close", this);
+  addBtn = new QPushButton(tr("🎯 Add to Library"), this);
+  addBtn->setToolTip(tr("Add the selected primers (all, when no row is selected) to the primer library as «<name>_F1», «<name>_R1», …"));
+  copyBtn = new QPushButton(tr("📋 Copy Table"), this);
+  auto *closeBtn = new QPushButton(tr("Close"), this);
   bottom->addWidget(addBtn);
   bottom->addWidget(copyBtn);
   bottom->addStretch();
@@ -216,7 +220,7 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
 
   connect(modeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { updateModeUi(); });
   connect(selectionBtn, &QPushButton::clicked, this, [this]() {
-    if (!useSelection()) status->setText("Select a region in the alignment first.");
+    if (!useSelection()) status->setText(tr("Select a region in the alignment first."));
   });
   connect(tmBtn, &QPushButton::clicked, this, [this]() {
     if (hooks.showTmConditions) hooks.showTmConditions();
@@ -225,7 +229,7 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   connect(runBtn, &QPushButton::clicked, this, &PrimerDesignDialog::startDesign);
   connect(cancelBtn, &QPushButton::clicked, this, [this]() {
     if (job) job->cancel = true;
-    status->setText("Cancelling…");
+    status->setText(tr("Cancelling…"));
   });
   connect(table, &QTableWidget::itemSelectionChanged, this, &PrimerDesignDialog::updatePreview);
   connect(addBtn, &QPushButton::clicked, this, &PrimerDesignDialog::addSelectedToLibrary);
@@ -271,8 +275,8 @@ void PrimerDesignDialog::refreshTemplates() {
     QSignalBlocker block(templateCombo);
     templateCombo->clear();
     const QString cons = contig->templateSequence(1), ref = contig->templateSequence(0);
-    if (!cons.isEmpty()) templateCombo->addItem(QString("Consensus (%1 bp)").arg(QLocale().toString(cons.size())), 1);
-    if (!ref.isEmpty()) templateCombo->addItem(QString("Reference (%1 bp)").arg(QLocale().toString(ref.size())), 0);
+    if (!cons.isEmpty()) templateCombo->addItem(tr("Consensus (%1 bp)").arg(QLocale().toString(cons.size())), 1);
+    if (!ref.isEmpty()) templateCombo->addItem(tr("Reference (%1 bp)").arg(QLocale().toString(ref.size())), 0);
     const int idx = templateCombo->findData(cur);
     templateCombo->setCurrentIndex(idx >= 0 ? idx : 0);
   }
@@ -285,26 +289,25 @@ void PrimerDesignDialog::updateModeUi() {
   sharedBox->setVisible(m != Check);
   targetEdit->setEnabled(m != Check);
   selectionBtn->setEnabled(m != Check);
-  runBtn->setText(m == Check ? "🔍 Check" : "🛠 Design");
+  runBtn->setText(m == Check ? tr("🔍 Check") : tr("🛠 Design"));
   runBtn->setEnabled(!isRunning() && (templateCombo->count() > 0 || m == Check));
   if (m == Check) {
     const size_t sel = hooks.selectedLibraryPrimers ? hooks.selectedLibraryPrimers().size() : 0;
     int shown = 0;
     for (const Primer &p : contig->primers()) if (p.show) ++shown;
-    checkInfo->setText(sel > 0 ? QString("Checks the %1 primer%2 selected on the «Primers» tab: Tm, GC, self-dimers, hairpin "
-                                         "and 3' end stability; sites are counted on the template.")
-                                     .arg(sel).arg(sel == 1 ? "" : "s")
-                               : QString("No primers are selected on the «Primers» tab: all %1 shown primers of the library "
-                                         "will be checked (Tm, GC, self-dimers, hairpin, 3' end stability, sites on the template).")
-                                     .arg(shown));
+    checkInfo->setText(sel > 0 ? tr("Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin "
+                                    "and 3' end stability; sites are counted on the template.", nullptr, static_cast<int>(sel))
+                               : tr("No primers are selected on the «Primers» tab: all %n shown primer(s) of the library "
+                                    "will be checked (Tm, GC, self-dimers, hairpin, 3' end stability, sites on the template).",
+                                    nullptr, shown));
   }
 }
 
 void PrimerDesignDialog::updateConditions() {
   const TmConditions &tc = contig->tmConditions();
-  condLabel->setText(QString("Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures "
+  condLabel->setText(tr("Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures "
                              "are calculated by Primer3.").arg(tc.naMM).arg(tc.mgMM).arg(tc.primerNM));
-  condLabel->setToolTip(kTmTip);
+  condLabel->setToolTip(tr(kTmTip));
 }
 
 bool PrimerDesignDialog::useSelection() {
@@ -336,13 +339,13 @@ std::vector<std::pair<int, int>> PrimerDesignDialog::targets(QString *error) con
   for (const QString &tok : text.split(sep, Qt::SkipEmptyParts)) {
     const QRegularExpressionMatch m = item.match(tok);
     if (!m.hasMatch()) {
-      if (error) *error = QString("Cannot read the target «%1»: use ranges like 120-480.").arg(tok);
+      if (error) *error = tr("Cannot read the target «%1»: use ranges like 120-480.").arg(tok);
       return {};
     }
     int a = m.captured(1).toInt(), b = m.captured(2).isEmpty() ? a : m.captured(2).toInt();
     if (a > b) std::swap(a, b);
     if (a < 1 || b > L) {
-      if (error) *error = QString("The target %1-%2 is outside the template (1-%3).").arg(a).arg(b).arg(L);
+      if (error) *error = tr("The target %1-%2 is outside the template (1-%3).").arg(a).arg(b).arg(L);
       return {};
     }
     out.emplace_back(a - 1, b - a + 1);
@@ -373,7 +376,7 @@ void PrimerDesignDialog::startDesign() {
     const std::vector<Primer> &lib = contig->primers();
     if (sel.empty())
       for (size_t i = 0; i < lib.size(); ++i) if (lib[i].show) sel.push_back(static_cast<int>(i));
-    if (sel.empty()) { status->setText("The primer library has no shown primers to check."); return; }
+    if (sel.empty()) { status->setText(tr("The primer library has no shown primers to check.")); return; }
     for (int i : sel) {
       if (i < 0 || i >= static_cast<int>(lib.size())) continue;
       CheckItem it;
@@ -388,14 +391,14 @@ void PrimerDesignDialog::startDesign() {
       j->checkItems.push_back(it);
     }
   } else {
-    if (src < 0) { status->setText("There is no template: align reads or load a reference first."); return; }
+    if (src < 0) { status->setText(tr("There is no template: align reads or load a reference first.")); return; }
     QString why;
     const std::vector<std::pair<int, int>> tg = targets(&why);
     if (!why.isEmpty() || tg.empty()) {
-      status->setText(why.isEmpty() ? QStringLiteral("Enter a target (for example 120-480) or use the selection.") : why);
+      status->setText(why.isEmpty() ? tr("Enter a target (for example 120-480) or use the selection.") : why);
       return;
     }
-    if (m == Pcr && tg.size() != 1) { status->setText("PCR primers are designed around one target: enter a single range."); return; }
+    if (m == Pcr && tg.size() != 1) { status->setText(tr("PCR primers are designed around one target: enter a single range.")); return; }
     Primer3::Common c;
     c.name = j->base;
     c.templ = j->templ;
@@ -415,11 +418,11 @@ void PrimerDesignDialog::startDesign() {
   if (!j->records.empty()) {
     j->tool = hooks.locate ? hooks.locate() : Primer3::locate();
     if (!j->tool.found()) {
-      QMessageBox box(QMessageBox::Information, "Design Primers", "Primer3 was not found.", QMessageBox::NoButton, this);
-      box.setInformativeText("Primer3 (GPL-2.0-or-later) is a separate program that ChromaZ runs but does not include. "
+      QMessageBox box(QMessageBox::Information, tr("Design Primers"), tr("Primer3 was not found."), QMessageBox::NoButton, this);
+      box.setInformativeText(tr("Primer3 (GPL-2.0-or-later) is a separate program that ChromaZ runs but does not include. "
                              "Linux: sudo apt install primer3; macOS: brew install primer3; Windows: download it in "
-                             "Alignment → External Tools, or choose its folder there.");
-      QPushButton *open = box.addButton("External Tools...", QMessageBox::AcceptRole);
+                             "Alignment → External Tools, or choose its folder there."));
+      QPushButton *open = box.addButton(tr("External Tools..."), QMessageBox::AcceptRole);
       box.addButton(QMessageBox::Close);
       box.exec();
       if (box.clickedButton() == open && hooks.showExternalTools) hooks.showExternalTools();
@@ -434,7 +437,7 @@ void PrimerDesignDialog::startDesign() {
     return;
   }
   cancelBtn->setEnabled(true);
-  status->setText("Running Primer3…");
+  status->setText(tr("Running Primer3…"));
   worker = QThread::create([j]() { j->ok = Primer3::run(j->tool, j->records, j->cancel, &j->out, &j->error); });
   connect(worker, &QThread::finished, this, &PrimerDesignDialog::onFinished);
   worker->start();
@@ -451,7 +454,7 @@ void PrimerDesignDialog::onFinished() {
   cancelBtn->setEnabled(false);
   runBtn->setEnabled(templateCombo->count() > 0 || mode() == Check);
   if (!j) return;
-  if (j->cancel.load()) { status->setText("Cancelled."); emit designFinished(false); return; }
+  if (j->cancel.load()) { status->setText(tr("Cancelled.")); emit designFinished(false); return; }
   if (!j->ok) { status->setText(j->error); emit designFinished(false); return; }
   records = std::move(j->out);
   checkItems = j->checkItems;
@@ -485,7 +488,7 @@ void PrimerDesignDialog::clearResults(const QString &message) {
 void PrimerDesignDialog::onTemplateChanged() {
   refreshTemplates();
   if (resultSource >= 0 && contig->templateSequence(resultSource) != resultTemplate)
-    clearResults("The template has changed: run the design again.");
+    clearResults(tr("The template has changed: run the design again."));
 }
 
 void PrimerDesignDialog::showResults() {
@@ -495,13 +498,15 @@ void PrimerDesignDialog::showResults() {
   const Primer3::Record *rec = records.empty() ? nullptr : &records.front();
   QStringList headers;
   int tmCol = -1, thFrom = -1, thTo = -1;
+  QList<int> seqCols;   // колонки с последовательностями (моноширинный шрифт)
   std::vector<QStringList> cells;
   std::vector<QString> tips;
   QStringList notes;
   if (resultMode == Pcr) {
-    headers = {"#", "Left primer (5'→3')", "Right primer (5'→3')", "Tm L / R (°C)", "GC L / R (%)", "Product (bp)",
-               "Dimers L / R / pair (°C)", "Hairpins L / R (°C)", "Penalty"};
+    headers = {"#", tr("Left primer (5'→3')"), tr("Right primer (5'→3')"), tr("Tm L / R (°C)"), tr("GC L / R (%)"), tr("Product (bp)"),
+               tr("Dimers L / R / pair (°C)"), tr("Hairpins L / R (°C)"), tr("Penalty")};
     tmCol = 3; thFrom = 6; thTo = 7;
+    seqCols = {1, 2};
     if (rec) {
       for (size_t k = 0; k < rec->pairs.size(); ++k) {
         const Primer3::Pair &p = rec->pairs[k];
@@ -511,7 +516,7 @@ void PrimerDesignDialog::showResults() {
                          f1(std::max(p.left.selfAny, p.left.selfEnd)) + " / " + f1(std::max(p.right.selfAny, p.right.selfEnd)) +
                              " / " + f1(std::max(p.complAny, p.complEnd)),
                          f1(p.left.hairpin) + " / " + f1(p.right.hairpin), QString::number(p.penalty, 'f', 2)});
-        tips.push_back(QString("Left %1 (+), right %2 (−); product %3 bp, product Tm %4 °C\n"
+        tips.push_back(tr("Left %1 (+), right %2 (−); product %3 bp, product Tm %4 °C\n"
                                "Self-dimers L any %5 / 3' %6, R any %7 / 3' %8; pair any %9 / 3' %10 °C\n"
                                "3' end ΔG L %11, R %12 kcal/mol; penalties L %13, R %14")
                            .arg(range1(p.left), range1(p.right)).arg(p.productSize).arg(f1(p.productTm))
@@ -524,12 +529,14 @@ void PrimerDesignDialog::showResults() {
         r.number = static_cast<int>(k) + 1;
         rowRefs.push_back(r);
       }
-      notes << (rec->pairs.empty() ? QStringLiteral("Primer3 found no primer pairs.")
-                                   : QString("%1 primer pair%2 (best first).").arg(rec->pairs.size()).arg(rec->pairs.size() == 1 ? "" : "s"));
+      notes << (rec->pairs.empty() ? tr("Primer3 found no primer pairs.")
+                                   : tr("%n primer pair(s) (best first).", nullptr, static_cast<int>(rec->pairs.size())));
     }
   } else if (resultMode == Sequencing) {
-    headers = {"#", "Primer (5'→3')", "Strand", "Position", "Tm (°C)", "GC (%)", "Dimers any / 3' (°C)", "Hairpin (°C)", "Penalty"};
+    headers = {"#", tr("Primer (5'→3')"), tr("Strand"), tr("Position"), tr("Tm (°C)"), tr("GC (%)"), tr("Dimers any / 3' (°C)"),
+               tr("Hairpin (°C)"), tr("Penalty")};
     tmCol = 4; thFrom = 6; thTo = 7;
+    seqCols = {1};
     if (rec) {
       std::vector<RowRef> refs;
       for (size_t i = 0; i < rec->lefts.size(); ++i) { RowRef r; r.oligo = static_cast<int>(i); refs.push_back(r); }
@@ -546,20 +553,21 @@ void PrimerDesignDialog::showResults() {
         cells.push_back({QString("%1%2").arg(r.right ? "R" : "F").arg(r.number), o.seq, r.right ? "−" : "+", range1(o),
                          f1(o.tm), QString::number(o.gc, 'f', 0), f1(o.selfAny) + " / " + f1(o.selfEnd), f1(o.hairpin),
                          QString::number(o.penalty, 'f', 2)});
-        tips.push_back(QString("Reads %1 from %2; 3' end ΔG %3 kcal/mol")
-                           .arg(QString(r.right ? "leftwards (reverse strand)" : "rightwards (forward strand)"),
+        tips.push_back(tr("Reads %1 from %2; 3' end ΔG %3 kcal/mol")
+                           .arg(r.right ? tr("leftwards (reverse strand)") : tr("rightwards (forward strand)"),
                                 QString::number(r.right ? o.start + 1 : o.start + o.length))
                            .arg(QString::number(o.endStability, 'f', 2)));
         rowRefs.push_back(r);
       }
-      notes << (refs.empty() ? QStringLiteral("Primer3 found no sequencing primers.")
-                             : QString("%1 sequencing primer%2 (forward reads rightwards, reverse leftwards).")
-                                   .arg(refs.size()).arg(refs.size() == 1 ? "" : "s"));
+      notes << (refs.empty() ? tr("Primer3 found no sequencing primers.")
+                             : tr("%n sequencing primer(s) (forward reads rightwards, reverse leftwards).", nullptr,
+                                  static_cast<int>(refs.size())));
     }
   } else {
-    headers = {"Primer", "Sequence (5'→3')", "Tm (°C)", "GC (%)", "Dimers any / 3' (°C)", "Hairpin (°C)",
-               "3' end ΔG (kcal/mol)", "Sites", "Notes"};
+    headers = {tr("Primer"), tr("Sequence (5'→3')"), tr("Tm (°C)"), tr("GC (%)"), tr("Dimers any / 3' (°C)"), tr("Hairpin (°C)"),
+               tr("3' end ΔG (kcal/mol)"), tr("Sites"), tr("Notes")};
     tmCol = 2; thFrom = 4; thTo = 5;
+    seqCols = {1};
     int checked = 0, skipped = 0;
     for (size_t i = 0; i < checkItems.size(); ++i) {
       const CheckItem &it = checkItems[i];
@@ -567,9 +575,9 @@ void PrimerDesignDialog::showResults() {
       const Primer3::Record *r = it.record >= 0 && it.record < static_cast<int>(records.size()) ? &records[static_cast<size_t>(it.record)] : nullptr;
       if (!it.problem.isEmpty() || !r || !r->error.isEmpty() || r->lefts.empty()) {
         const QString why = !it.problem.isEmpty() ? it.problem
-                            : !r ? QStringLiteral("not checked (Primer3 stopped earlier)")
-                            : !r->error.isEmpty() ? QStringLiteral("Primer3: ") + r->error
-                                                  : QStringLiteral("no result");
+                            : !r ? tr("not checked (Primer3 stopped earlier)")
+                            : !r->error.isEmpty() ? tr("Primer3: %1").arg(r->error)
+                                                  : tr("no result");
         cells.push_back({it.name, it.seq, "—", "—", "—", "—", "—", sites, why});
         ++skipped;
       } else {
@@ -583,29 +591,32 @@ void PrimerDesignDialog::showResults() {
       ref.check = static_cast<int>(i);
       rowRefs.push_back(ref);
     }
-    notes << QString("%1 primer%2 checked").arg(checked).arg(checked == 1 ? "" : "s")
-                 + (skipped ? QString(", %1 not checked (see Notes)").arg(skipped) : QString()) + QStringLiteral(".");
-    if (resultSource >= 0) notes << QString("Sites: binding sites on the %1 (up to 2 mismatches, the last 8 bases exact).")
-                                        .arg(resultSource == 0 ? "reference" : "consensus");
+    notes << tr("%n primer(s) checked", nullptr, checked) + (skipped ? tr(", %n not checked (see Notes)", nullptr, skipped) : QString()) +
+                 QStringLiteral(".");
+    if (resultSource == 0) notes << tr("Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).");
+    else if (resultSource == 1) notes << tr("Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).");
   }
   if (rec && resultMode != Check) {
-    if (!rec->error.isEmpty()) notes.prepend(QStringLiteral("Primer3: ") + rec->error);
+    if (!rec->error.isEmpty()) notes.prepend(tr("Primer3: %1").arg(rec->error));
     if (rowRefs.empty() && !rec->explain.isEmpty()) notes << rec->explain.join(QStringLiteral("; "));
   }
   for (const Primer3::Record &r : records)
-    for (const QString &w : r.warnings) if (!notes.contains(QStringLiteral("Warning: ") + w)) notes << QStringLiteral("Warning: ") + w;
+    for (const QString &w : r.warnings) {
+      const QString note = tr("Warning: %1").arg(w);
+      if (!notes.contains(note)) notes << note;
+    }
 
   table->setColumnCount(headers.size());
   table->setHorizontalHeaderLabels(headers);
-  if (tmCol >= 0 && table->horizontalHeaderItem(tmCol)) table->horizontalHeaderItem(tmCol)->setToolTip(kTmTip);
+  if (tmCol >= 0 && table->horizontalHeaderItem(tmCol)) table->horizontalHeaderItem(tmCol)->setToolTip(tr(kTmTip));
   for (int c = thFrom; c >= 0 && c <= thTo; ++c)
-    if (table->horizontalHeaderItem(c)) table->horizontalHeaderItem(c)->setToolTip(kThTip);
+    if (table->horizontalHeaderItem(c)) table->horizontalHeaderItem(c)->setToolTip(tr(kThTip));
   table->setRowCount(static_cast<int>(cells.size()));
   for (size_t r = 0; r < cells.size(); ++r) {
     for (int c = 0; c < cells[r].size(); ++c) {
       auto *item = new QTableWidgetItem(cells[r][c]);
       if (!tips[r].isEmpty()) item->setToolTip(tips[r]);
-      if (headers[c].contains(QStringLiteral("5'→3'"))) item->setFont(QFont(QStringLiteral("Monospace")));
+      if (seqCols.contains(c)) item->setFont(QFont(QStringLiteral("Monospace")));
       table->setItem(static_cast<int>(r), c, item);
     }
   }
@@ -680,29 +691,29 @@ void PrimerDesignDialog::addSelectedToLibrary() {
     taken.insert(u);
     return u;
   };
-  const QString where = resultSource == 0 ? QStringLiteral("reference") : QStringLiteral("consensus");
+  const QString where = resultSource == 0 ? tr("reference") : tr("consensus");
   std::vector<Primer> add;
   auto make = [&](const Primer3::Oligo &o, const QString &suffix, const QString &what) {
     Primer p;
     p.name = unique(resultBase + QLatin1Char('_') + suffix);
     p.seq = o.seq;
-    p.note = QString("Primer3 %1, %2 %3 (%4), Tm %5 °C").arg(what, where, range1(o), QString(o.reverse ? "−" : "+"), f1(o.tm));
+    p.note = tr("Primer3 %1, %2 %3 (%4), Tm %5 °C").arg(what, where, range1(o), QString(o.reverse ? "−" : "+"), f1(o.tm));
     add.push_back(p);
   };
   for (int row : rows) {
     const RowRef &r = rowRefs[static_cast<size_t>(row)];
     if (resultMode == Pcr && r.pair >= 0 && r.pair < static_cast<int>(records.front().pairs.size())) {
       const Primer3::Pair &p = records.front().pairs[static_cast<size_t>(r.pair)];
-      const QString what = QString("PCR pair %1, product %2 bp").arg(r.number).arg(p.productSize);
+      const QString what = tr("PCR pair %1, product %2 bp").arg(r.number).arg(p.productSize);
       make(p.left, QString("F%1").arg(r.number), what);
       make(p.right, QString("R%1").arg(r.number), what);
     } else if (const Primer3::Oligo *o = oligoForRow(row)) {
-      make(*o, QString("%1%2").arg(r.right ? "R" : "F").arg(r.number), QStringLiteral("sequencing primer"));
+      make(*o, QString("%1%2").arg(r.right ? "R" : "F").arg(r.number), tr("sequencing primer"));
     }
   }
   const int n = hooks.addToLibrary ? hooks.addToLibrary(add) : 0;
-  status->setText(n > 0 ? QString("%1 primer%2 added to the library (%3).").arg(n).arg(n == 1 ? "" : "s").arg(add.front().name + (n > 1 ? QStringLiteral(", …") : QString()))
-                        : QStringLiteral("These primers are already in the library."));
+  status->setText(n > 0 ? tr("%n primer(s) added to the library (%1).", nullptr, n).arg(add.front().name + (n > 1 ? QStringLiteral(", …") : QString()))
+                        : tr("These primers are already in the library."));
 }
 
 void PrimerDesignDialog::copyTable() {
@@ -716,7 +727,7 @@ void PrimerDesignDialog::copyTable() {
     lines << row.join(QLatin1Char('\t'));
   }
   QApplication::clipboard()->setText(lines.join(QLatin1Char('\n')) + QLatin1Char('\n'));
-  status->setText(QString("%1 rows copied as tab-separated text.").arg(table->rowCount()));
+  status->setText(tr("%n row(s) copied as tab-separated text.", nullptr, table->rowCount()));
 }
 
 void PrimerDesignDialog::closeEvent(QCloseEvent *event) {

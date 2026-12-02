@@ -93,6 +93,17 @@ struct CursorGuard {
   ~CursorGuard() { QGuiApplication::restoreOverrideCursor(); }
 };
 
+// Причины, по которым TmCalc (модуль без Qt) не считает Tm: здесь — только чтобы lupdate взял их в
+// перевод; переводятся в окне свойств последовательности (tr(r.reason.c_str())).
+[[maybe_unused]] const char *const kTmReasons[] = {
+    QT_TRANSLATE_NOOP("ContigWidget", "sequence is too short"),
+    QT_TRANSLATE_NOOP("ContigWidget", "only unambiguous A/C/G/T bases are supported"),
+    QT_TRANSLATE_NOOP("ContigWidget", "primer concentration is not set"),
+    QT_TRANSLATE_NOOP("ContigWidget", "salt concentration is not set"),
+    QT_TRANSLATE_NOOP("ContigWidget", "unsupported dinucleotide"),
+    QT_TRANSLATE_NOOP("ContigWidget", "thermodynamic model is not applicable"),
+};
+
 // Гетероплазмия — циан: отличается от жёлтого (совпадение), персикового (SNP) и синего
 // (выделение, линия наведения).
 const QColor kPhMain(0, 188, 212);
@@ -503,32 +514,32 @@ void ContigWidget::loadRestrictionEnzymes() {
 
 void ContigWidget::showEnzymeSelectionDialog() {
   if (restrictionEnzymes.empty()) {
-    QMessageBox::information(this, "Restriction Enzymes", "No restriction enzymes loaded in database.");
+    QMessageBox::information(this, tr("Restriction Enzymes"), tr("No restriction enzymes loaded in database."));
     return;
   }
 
   QDialog dialog(this);
-  dialog.setWindowTitle("Select Restriction Enzymes to Display");
+  dialog.setWindowTitle(tr("Select Restriction Enzymes to Display"));
   dialog.resize(640, 660);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
 
   QHBoxLayout *searchLayout = new QHBoxLayout();
-  searchLayout->addWidget(new QLabel("🔍 Filter:"));
+  searchLayout->addWidget(new QLabel(tr("🔍 Filter:")));
   QLineEdit *filterEdit = new QLineEdit(&dialog);
-  filterEdit->setPlaceholderText("Type enzyme name or alias (e.g. EcoRI, PsiI, BamHI)...");
+  filterEdit->setPlaceholderText(tr("Type enzyme name or alias (e.g. EcoRI, PsiI, BamHI)..."));
   filterEdit->setClearButtonEnabled(true);
   searchLayout->addWidget(filterEdit);
   // Подборки (шаг 6.11): число разрезов — в консенсусе или в пользовательском референсе.
-  searchLayout->addWidget(new QLabel(" Count sites in:"));
+  searchLayout->addWidget(new QLabel(tr(" Count sites in:")));
   QComboBox *countIn = new QComboBox(&dialog);
   countIn->setObjectName("EnzymeCountIn");
-  countIn->addItem("Consensus", 1);
-  if (hasUserReference()) countIn->addItem("Reference", 0);
+  countIn->addItem(tr("Consensus"), 1);
+  if (hasUserReference()) countIn->addItem(tr("Reference"), 0);
   searchLayout->addWidget(countIn);
   layout->addLayout(searchLayout);
 
   QStandardItemModel model(0, 3, &dialog);
-  model.setHorizontalHeaderLabels({"Enzyme", "Site", "Sites"});
+  model.setHorizontalHeaderLabels({tr("Enzyme"), tr("Site"), tr("Sites")});
   for (size_t i = 0; i < restrictionEnzymes.size(); ++i) {
     const auto &enz = restrictionEnzymes[i];
     QStandardItem *item = new QStandardItem(enz.name);
@@ -584,7 +595,7 @@ void ContigWidget::showEnzymeSelectionDialog() {
     for (int r = 0; r < model.rowCount(); ++r) {
       if (model.item(r)->checkState() == Qt::Checked) active++;
     }
-    lblCount->setText(QString("Selected: <b>%1</b> / %2 enzymes").arg(active).arg(model.rowCount()));
+    lblCount->setText(tr("Selected: <b>%1</b> / %2 enzymes").arg(active).arg(model.rowCount()));
   };
   updateCounter();
   connect(&model, &QStandardItemModel::itemChanged, updateCounter);
@@ -595,9 +606,9 @@ void ContigWidget::showEnzymeSelectionDialog() {
       model.item(r)->setCheckState(keep(model.item(r)->data(Qt::UserRole).toInt()) ? Qt::Checked : Qt::Unchecked);
   };
   QHBoxLayout *actionBtns = new QHBoxLayout();
-  QPushButton *btnSelectAll = new QPushButton("Check All");
-  QPushButton *btnDeselectAll = new QPushButton("Uncheck All");
-  QPushButton *btnInvert = new QPushButton("Invert");
+  QPushButton *btnSelectAll = new QPushButton(tr("Check All"));
+  QPushButton *btnDeselectAll = new QPushButton(tr("Uncheck All"));
+  QPushButton *btnInvert = new QPushButton(tr("Invert"));
   connect(btnSelectAll, &QPushButton::clicked, [&]() { checkWhere([](int) { return true; }); });
   connect(btnDeselectAll, &QPushButton::clicked, [&]() { checkWhere([](int) { return false; }); });
   connect(btnInvert, &QPushButton::clicked, [&]() {
@@ -613,11 +624,11 @@ void ContigWidget::showEnzymeSelectionDialog() {
 
   // Подборки по числу разрезов; «Site ≥ 6 bp» сужает уже отмеченные (с «Unique cutters» — unique 6+ cutters).
   QHBoxLayout *cutterBtns = new QHBoxLayout();
-  QPushButton *btnUnique = new QPushButton("Unique cutters");
-  QPushButton *btnTwo = new QPushButton("Two cutters");
-  QPushButton *btnNone = new QPushButton("Non-cutters");
-  QPushButton *btnSix = new QPushButton("Site ≥ 6 bp");
-  btnSix->setToolTip("Keep only the checked enzymes whose site has at least 6 defined bases (after «Unique cutters»: unique 6+ cutters)");
+  QPushButton *btnUnique = new QPushButton(tr("Unique cutters"));
+  QPushButton *btnTwo = new QPushButton(tr("Two cutters"));
+  QPushButton *btnNone = new QPushButton(tr("Non-cutters"));
+  QPushButton *btnSix = new QPushButton(tr("Site ≥ 6 bp"));
+  btnSix->setToolTip(tr("Keep only the checked enzymes whose site has at least 6 defined bases (after «Unique cutters»: unique 6+ cutters)"));
   connect(btnUnique, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 1; }); });
   connect(btnTwo, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 2; }); });
   connect(btnNone, &QPushButton::clicked, [&]() { checkWhere([&](int i) { return cutCount[static_cast<size_t>(i)] == 0; }); });
@@ -636,19 +647,19 @@ void ContigWidget::showEnzymeSelectionDialog() {
   std::unique_ptr<QSettings> setsHolder = AppPaths::settings();
   QVariantMap sets = setsHolder->value("enzymeSets").toMap();
   QHBoxLayout *setRow = new QHBoxLayout();
-  setRow->addWidget(new QLabel("Set:"));
+  setRow->addWidget(new QLabel(tr("Set:")));
   QComboBox *setCombo = new QComboBox(&dialog);
   setCombo->setObjectName("EnzymeSetCombo");
   auto fillSets = [&]() {
     const QSignalBlocker block(setCombo);
     setCombo->clear();
-    setCombo->addItem("— choose a saved set —");
+    setCombo->addItem(tr("— choose a saved set —"));
     for (auto it = sets.begin(); it != sets.end(); ++it) setCombo->addItem(it.key());
   };
   fillSets();
   setRow->addWidget(setCombo, 1);
-  QPushButton *btnSaveSet = new QPushButton("Save as...");
-  QPushButton *btnDeleteSet = new QPushButton("Delete");
+  QPushButton *btnSaveSet = new QPushButton(tr("Save as..."));
+  QPushButton *btnDeleteSet = new QPushButton(tr("Delete"));
   setRow->addWidget(btnSaveSet);
   setRow->addWidget(btnDeleteSet);
   layout->addLayout(setRow);
@@ -659,7 +670,7 @@ void ContigWidget::showEnzymeSelectionDialog() {
   });
   connect(btnSaveSet, &QPushButton::clicked, &dialog, [&]() {
     bool ok = false;
-    const QString name = QInputDialog::getText(&dialog, "Save Enzyme Set", "Name of the set:", QLineEdit::Normal,
+    const QString name = QInputDialog::getText(&dialog, tr("Save Enzyme Set"), tr("Name of the set:"), QLineEdit::Normal,
                                                setCombo->currentIndex() > 0 ? setCombo->currentText() : QString(), &ok).trimmed();
     if (!ok || name.isEmpty()) return;
     QStringList names;
@@ -681,8 +692,8 @@ void ContigWidget::showEnzymeSelectionDialog() {
   });
 
   QHBoxLayout *dlgBtns = new QHBoxLayout();
-  QPushButton *btnOk = new QPushButton("Apply");
-  QPushButton *btnCancel = new QPushButton("Cancel");
+  QPushButton *btnOk = new QPushButton(tr("Apply"));
+  QPushButton *btnCancel = new QPushButton(tr("Cancel"));
   btnOk->setDefault(true);
   dlgBtns->addStretch();
   dlgBtns->addWidget(btnCancel);
@@ -1297,11 +1308,11 @@ void ContigWidget::showSequenceProperties() {
 
 void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnly, const QString &source) {
   if (seq.isEmpty()) return;
-  const QString proteinSource = source.isEmpty() ? QStringLiteral("selected ORF") : source;
+  const QString proteinSource = source.isEmpty() ? tr("selected ORF") : source;
 
   QDialog dialog(this);
   bool openCalculators = false;   // «Open in Calculators»: окно калькуляторов — после закрытия этого
-  dialog.setWindowTitle("Sequence & Protein Properties");
+  dialog.setWindowTitle(tr("Sequence & Protein Properties"));
   dialog.resize(800, 650);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
   QTabWidget *tabs = new QTabWidget();
@@ -1320,7 +1331,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
   const double tmGc = TmCalc::gcFormula(seqStd);
 
   QLabel *lblNucSummary = new QLabel(
-    QString("<b>Length:</b> %1 bp &nbsp;&nbsp;|&nbsp;&nbsp; "
+    tr("<b>Length:</b> %1 bp &nbsp;&nbsp;|&nbsp;&nbsp; "
             "<b>GC Content:</b> %2% &nbsp;&nbsp;|&nbsp;&nbsp; "
             "<b>AT Content:</b> %3%")
     .arg(totalLen).arg(gcPercent, 0, 'f', 1).arg(atPercent, 0, 'f', 1));
@@ -1328,7 +1339,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
   nl->addWidget(lblNucSummary);
 
   QLabel *lblTm = new QLabel(
-    QString("<b>Tm, Wallace rule:</b> %1 °C <span style='color:gray'>(2·(A+T) + 4·(G+C); intended for &lt; 14 nt)</span><br>"
+    tr("<b>Tm, Wallace rule:</b> %1 °C <span style='color:gray'>(2·(A+T) + 4·(G+C); intended for &lt; 14 nt)</span><br>"
             "<b>Tm, GC formula:</b> %2 °C <span style='color:gray'>(64.9 + 41·(G+C − 16.4)/N; intended for ≥ 14 nt)</span>")
     .arg(tmWallace, 0, 'f', 1).arg(tmGc, 0, 'f', 1));
   lblTm->setTextFormat(Qt::RichText);
@@ -1336,18 +1347,18 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
 
   // Количество (шаг 6.17): масса одно- и двухцепочечной формы, ε260, нмоль и мкг в 1 OD, нг ↔ пмоль ↔ копии.
   {
-    QGroupBox *amountBox = new QGroupBox("Amount");
+    QGroupBox *amountBox = new QGroupBox(tr("Amount"));
     QFormLayout *af = new QFormLayout(amountBox);
     QComboBox *endBox = new QComboBox();
     endBox->setObjectName("PropsFivePrime");
-    endBox->addItems({"5'-OH (synthetic oligo)", "5'-phosphate", "5'-triphosphate (transcribed RNA)"});
-    QPushButton *calcBtn = new QPushButton("🧮 Open in Calculators");
-    calcBtn->setToolTip("Open the Lab Calculators with this sequence (dilution, ligation, assembly, absorbance…)");
+    endBox->addItems({tr("5'-OH (synthetic oligo)"), tr("5'-phosphate"), tr("5'-triphosphate (transcribed RNA)")});
+    QPushButton *calcBtn = new QPushButton(tr("🧮 Open in Calculators"));
+    calcBtn->setToolTip(tr("Open the Lab Calculators with this sequence (dilution, ligation, assembly, absorbance…)"));
     QHBoxLayout *endRow = new QHBoxLayout();
     endRow->addWidget(endBox);
     endRow->addStretch();
     endRow->addWidget(calcBtn);
-    af->addRow("5' end:", endRow);
+    af->addRow(tr("5' end:"), endRow);
     QLabel *amountLbl = new QLabel();
     amountLbl->setObjectName("PropsAmount");
     amountLbl->setTextFormat(Qt::RichText);
@@ -1360,15 +1371,15 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
       const LabCalc::Molecule mol = rna ? LabCalc::Molecule::RNA : LabCalc::Molecule::DNA;
       const double ssMw = LabCalc::strandMass(seqLatin, mol, end), dsMw = LabCalc::duplexMass(seqLatin, mol, end);
       if (ssMw <= 0 || dsMw <= 0) {
-        amountLbl->setText("Not available: the selection has characters other than IUPAC nucleotide codes.");
+        amountLbl->setText(tr("Not available: the selection has characters other than IUPAC nucleotide codes."));
         return;
       }
       const double eps = LabCalc::extinction260(seqLatin, mol), nmol = LabCalc::nmolPerOD(eps);
       auto g4 = [](double v) { return QString::number(v, 'g', 4); };
-      amountLbl->setText(QString("<b>Molecular weight:</b> single strand %1 g/mol, double strand %2 g/mol<br>"
+      amountLbl->setText(tr("<b>Molecular weight:</b> single strand %1 g/mol, double strand %2 g/mol<br>"
                                  "<b>ε260</b> (single strand, by base composition): %3 L/(mol·cm); 1 OD260 = %4 nmol = %5 µg")
                              .arg(ssMw, 0, 'f', 2).arg(dsMw, 0, 'f', 2).arg(eps, 0, 'f', 0).arg(g4(nmol), g4(LabCalc::ugPerOD(eps, ssMw)))
-                         + QString("<br><b>1 ng</b> = %1 pmol = %2 copies (single strand); %3 pmol = %4 copies (double strand)")
+                         + tr("<br><b>1 ng</b> = %1 pmol = %2 copies (single strand); %3 pmol = %4 copies (double strand)")
                                .arg(g4(LabCalc::pmolFromNg(1.0, ssMw)), g4(LabCalc::copiesFromNg(1.0, ssMw)),
                                     g4(LabCalc::pmolFromNg(1.0, dsMw)), g4(LabCalc::copiesFromNg(1.0, dsMw))));
     };
@@ -1378,7 +1389,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
     nl->addWidget(amountBox);
   }
               
-              nl->addWidget(new QLabel("<b>Nucleotide Sequence (with 1-based coordinates):</b>"));
+              nl->addWidget(new QLabel(tr("<b>Nucleotide Sequence (with 1-based coordinates):</b>")));
               QPlainTextEdit *txtNucSeq = new QPlainTextEdit();
               txtNucSeq->setReadOnly(true);
               txtNucSeq->setFont(monoFont(9));
@@ -1387,7 +1398,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               nl->addWidget(txtNucSeq);
 
               // Уточнённая Tm по методу ближайших соседей — после ввода концентраций соли и праймера.
-              QGroupBox *nnBox = new QGroupBox("Nearest-neighbor Tm (SantaLucia 1998): enter salt and primer concentrations");
+              QGroupBox *nnBox = new QGroupBox(tr("Nearest-neighbor Tm (SantaLucia 1998): enter salt and primer concentrations"));
               QFormLayout *nnForm = new QFormLayout(nnBox);
               auto makeSpin = [](double maxV, int decimals, const QString &suffix) {
                 QDoubleSpinBox *sp = new QDoubleSpinBox();
@@ -1405,28 +1416,29 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               spNa->setValue(tmCond.naMM);
               spMg->setValue(tmCond.mgMM);
               spPrimer->setValue(tmCond.primerNM);
-              nnForm->addRow("Na⁺ / K⁺ concentration:", spNa);
-              nnForm->addRow("Mg²⁺ concentration (optional):", spMg);
-              nnForm->addRow("Primer concentration:", spPrimer);
-              QLabel *lblNN = new QLabel("Enter Na⁺ (or Mg²⁺) and primer concentrations to calculate.");
+              nnForm->addRow(tr("Na⁺ / K⁺ concentration:"), spNa);
+              nnForm->addRow(tr("Mg²⁺ concentration (optional):"), spMg);
+              nnForm->addRow(tr("Primer concentration:"), spPrimer);
+              QLabel *lblNN = new QLabel(tr("Enter Na⁺ (or Mg²⁺) and primer concentrations to calculate."));
               lblNN->setTextFormat(Qt::RichText);
               lblNN->setWordWrap(true);
               nnForm->addRow(lblNN);
               auto updateNN = [spNa, spMg, spPrimer, lblNN, seqStd]() {
                 const double na = spNa->value(), mg = spMg->value(), pr = spPrimer->value();
                 if ((na <= 0.0 && mg <= 0.0) || pr <= 0.0) {
-                  lblNN->setText("Enter Na⁺ (or Mg²⁺) and primer concentrations to calculate.");
+                  lblNN->setText(tr("Enter Na⁺ (or Mg²⁺) and primer concentrations to calculate."));
                   return;
                 }
                 TmCalc::NNResult r = TmCalc::nearestNeighbor(seqStd, na, mg, pr);
                 if (!r.valid) {
-                  lblNN->setText("<span style='color:#a00'>Not available: " + QString::fromStdString(r.reason) + "</span>");
+                  lblNN->setText(QStringLiteral("<span style='color:#a00'>%1</span>")
+                                     .arg(tr("Not available: %1").arg(tr(r.reason.c_str())).toHtmlEscaped()));
                   return;
                 }
                 QString notes;
-                if (r.selfComplementary) notes += "<br><i>Self-complementary sequence (symmetry correction applied).</i>";
-                if (seqStd.size() > 60) notes += "<br><i>The nearest-neighbor model is reliable for oligonucleotides up to about 60 nt.</i>";
-                lblNN->setText(QString("<b>Tm (nearest-neighbor): %1 °C</b><br>"
+                if (r.selfComplementary) notes += tr("<br><i>Self-complementary sequence (symmetry correction applied).</i>");
+                if (seqStd.size() > 60) notes += tr("<br><i>The nearest-neighbor model is reliable for oligonucleotides up to about 60 nt.</i>");
+                lblNN->setText(tr("<b>Tm (nearest-neighbor): %1 °C</b><br>"
                                        "ΔH = %2 kcal/mol, ΔS = %3 cal/(K·mol) (salt-corrected), ΔG(37 °C) = %4 kcal/mol<br>"
                                        "Monovalent-equivalent cation concentration: %5 mM%6")
                                .arg(r.tm, 0, 'f', 1).arg(r.deltaH, 0, 'f', 1).arg(r.deltaS, 0, 'f', 1)
@@ -1453,7 +1465,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                 gcValues.push_back(double(localGC) / (end - start + 1) * 100.0);
               }
               
-              nl->addWidget(new QLabel(QString("<b>GC Content Profile</b> (Sliding window: %1 bp, baseline: 50%):").arg(winGC)));
+              nl->addWidget(new QLabel(tr("<b>GC Content Profile</b> (Sliding window: %1 bp, baseline: 50%):").arg(winGC)));
               
               QScrollArea *saNuc = new QScrollArea();
               saNuc->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -1473,7 +1485,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               
               saNuc->setWidget(gcGraph);
               nl->addWidget(saNuc);
-              tabs->addTab(nucTab, "🧬 Nucleotide Properties");
+              tabs->addTab(nucTab, tr("🧬 Nucleotide Properties"));
   }
 
               QWidget *protTab = new QWidget();
@@ -1492,7 +1504,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
               const double totalMW = ProteinProps::molecularWeight(aaSeq);
               
               QLabel *lblProtSummary = new QLabel(
-                QString("<b>Translated Length:</b> %1 aa &nbsp;&nbsp;|&nbsp;&nbsp; "
+                tr("<b>Translated Length:</b> %1 aa &nbsp;&nbsp;|&nbsp;&nbsp; "
                           "<b>Molecular Weight:</b> %2 Da (~%3 kDa)")
                 .arg(aaSeq.length())
                 .arg(totalMW, 0, 'f', 2)
@@ -1507,7 +1519,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                             for (const auto &[aa, n] : LabCalc::composition(aaStd))
                               comp << QString("%1 %2 (%3 %)").arg(QChar(aa)).arg(n).arg(100.0 * n / std::max<qsizetype>(1, aaSeq.size()), 0, 'f', 1);
                             QLabel *lblProtCalc = new QLabel(
-                                QString("<b>pI:</b> %1 &nbsp;|&nbsp; <b>Charge at pH 7:</b> %2 <span style='color:gray'>(Bjellqvist pK values, "
+                                tr("<b>pI:</b> %1 &nbsp;|&nbsp; <b>Charge at pH 7:</b> %2 <span style='color:gray'>(Bjellqvist pK values, "
                                         "as ExPASy Compute pI/Mw)</span><br><b>ε280:</b> %3 L/(mol·cm) with all Cys in cystines, %4 with "
                                         "all Cys reduced &nbsp;|&nbsp; <b>Abs 0.1 % (1 g/l):</b> %5 / %6 "
                                         "<span style='color:gray'>(Trp 5500, Tyr 1490, cystine 125; Pace et al. 1995)</span>")
@@ -1515,7 +1527,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                                     .arg(LabCalc::chargeAtPh(aaStd, 7.0), 0, 'f', 2)
                                     .arg(e.cystines, 0, 'f', 0).arg(e.reduced, 0, 'f', 0)
                                     .arg(LabCalc::abs01(e.cystines, totalMW), 0, 'f', 3).arg(LabCalc::abs01(e.reduced, totalMW), 0, 'f', 3)
-                                + QStringLiteral("<br><b>Composition:</b> ") + comp.join(QStringLiteral(", ")));
+                                + tr("<br><b>Composition:</b> ") + comp.join(QStringLiteral(", ")));
                             lblProtCalc->setObjectName("PropsProtein");
                             lblProtCalc->setTextFormat(Qt::RichText);
                             lblProtCalc->setWordWrap(true);
@@ -1523,8 +1535,8 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                             pl->addWidget(lblProtCalc);
                           }
                           
-                          pl->addWidget(new QLabel(proteinOnly ? QString("<b>Protein Sequence (%1, N- to C-terminus, with coordinates):</b>").arg(proteinSource.toHtmlEscaped())
-                                                    : "<b>Translated Protein Sequence (Frame +1, with coordinates):</b>"));
+                          pl->addWidget(new QLabel(proteinOnly ? tr("<b>Protein Sequence (%1, N- to C-terminus, with coordinates):</b>").arg(proteinSource.toHtmlEscaped())
+                                                    : tr("<b>Translated Protein Sequence (Frame +1, with coordinates):</b>")));
                           QPlainTextEdit *txtProtSeq = new QPlainTextEdit();
                           txtProtSeq->setReadOnly(true);
                           txtProtSeq->setFont(monoFont(9));
@@ -1546,7 +1558,7 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                             kdValues.push_back(sum / (end - start + 1));
                           }
                           
-                          pl->addWidget(new QLabel(QString("<b>Kyte-Doolittle Hydrophobicity Profile</b> (Window: %1 aa, neutral: 0.0):").arg(winKD)));
+                          pl->addWidget(new QLabel(tr("<b>Kyte-Doolittle Hydrophobicity Profile</b> (Window: %1 aa, neutral: 0.0):").arg(winKD)));
                           
                           QScrollArea *saProt = new QScrollArea();
                           saProt->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -1560,13 +1572,13 @@ void ContigWidget::showSequencePropertiesFor(const QString &seq, bool proteinOnl
                           kdGraph->maxV = 4.5;
                           kdGraph->baselineVal = 0.0;
                           kdGraph->showBaseline = true;
-                          kdGraph->topLabel = "▲ Hydrophobic";
-                          kdGraph->bottomLabel = "▼ Hydrophilic";
+                          kdGraph->topLabel = tr("▲ Hydrophobic");
+                          kdGraph->bottomLabel = tr("▼ Hydrophilic");
                           kdGraph->updateDimensions(740);
                           
                           saProt->setWidget(kdGraph);
                           pl->addWidget(saProt);
-                          tabs->addTab(protTab, proteinOnly ? QString("🧪 Protein Properties (%1)").arg(proteinSource) : "🧪 Protein Properties (Frame +1)");
+                          tabs->addTab(protTab, proteinOnly ? tr("🧪 Protein Properties (%1)").arg(proteinSource) : tr("🧪 Protein Properties (Frame +1)"));
                           
                           layout->addWidget(tabs);
                           dialog.exec();
@@ -1599,9 +1611,9 @@ bool ContigWidget::exportConsensusGenBank(const QString &filePath) {
       ++transferred;
     }
   if (transferred + skipped > 0)
-    emit statusMessage(skipped > 0 ? QString("GenBank: %1 reference features transferred, %2 only partly covered by the consensus were skipped")
+    emit statusMessage(skipped > 0 ? tr("GenBank: %1 reference features transferred, %2 only partly covered by the consensus were skipped")
                                          .arg(transferred).arg(skipped)
-                                   : QString("GenBank: %1 reference features transferred").arg(transferred));
+                                   : tr("GenBank: %1 reference features transferred").arg(transferred));
   
   if (!restrictionEnzymes.empty()) {
     for (const auto& enz : restrictionEnzymes) {
@@ -1628,22 +1640,22 @@ bool ContigWidget::exportConsensusGenBank(const QString &filePath) {
 }
 
 void ContigWidget::exportConsensusGenBankPrompt() {
-  QString filePath = QFileDialog::getSaveFileName(this, "Export GenBank File", "ChromaZ_Consensus.gbk", "GenBank Files (*.gb *.gbk);;All Files (*)");
+  QString filePath = QFileDialog::getSaveFileName(this, tr("Export GenBank File"), "ChromaZ_Consensus.gbk", tr("GenBank Files (*.gb *.gbk);;All Files (*)"));
   if (!filePath.isEmpty() && !exportConsensusGenBank(filePath)) {
-    QMessageBox::warning(this, "Export GenBank", "Nothing was exported: there is no consensus sequence or the file could not be written:\n" + filePath);
+    QMessageBox::warning(this, tr("Export GenBank"), tr("Nothing was exported: there is no consensus sequence or the file could not be written:\n") + filePath);
   }
 }
 
 void ContigWidget::showPrintExportDialog() {
   QDialog dialog(this);
-  dialog.setWindowTitle("Print & Export Alignment Report");
+  dialog.setWindowTitle(tr("Print & Export Alignment Report"));
   dialog.resize(520, 420);
   QVBoxLayout *layout = new QVBoxLayout(&dialog);
   
-  QGroupBox *grpDest = new QGroupBox("Output Target");
+  QGroupBox *grpDest = new QGroupBox(tr("Output Target"));
   QVBoxLayout *destLayout = new QVBoxLayout(grpDest);
-  QRadioButton *rbPdf = new QRadioButton("Save as PDF Document (*.pdf)");
-  QRadioButton *rbPrinter = new QRadioButton("Send to System / Physical Printer");
+  QRadioButton *rbPdf = new QRadioButton(tr("Save as PDF Document (*.pdf)"));
+  QRadioButton *rbPrinter = new QRadioButton(tr("Send to System / Physical Printer"));
   rbPdf->setChecked(true);
   destLayout->addWidget(rbPdf);
   
@@ -1653,7 +1665,7 @@ void ContigWidget::showPrintExportDialog() {
   if (docsDir.isEmpty()) docsDir = QDir::homePath();
   QHBoxLayout *pdfPathLayout = new QHBoxLayout();
   QLineEdit *txtPdfPath = new QLineEdit(QDir::toNativeSeparators(QDir(docsDir).filePath("ChromaZ_Alignment.pdf")));
-  QPushButton *btnBrowse = new QPushButton("Browse...");
+  QPushButton *btnBrowse = new QPushButton(tr("Browse..."));
   pdfPathLayout->addWidget(txtPdfPath);
   pdfPathLayout->addWidget(btnBrowse);
   destLayout->addLayout(pdfPathLayout);
@@ -1661,19 +1673,19 @@ void ContigWidget::showPrintExportDialog() {
   layout->addWidget(grpDest);
   
   connect(btnBrowse, &QPushButton::clicked, &dialog, [this, txtPdfPath]() {
-    QString p = QFileDialog::getSaveFileName(this, "Export PDF Report", txtPdfPath->text(), "PDF Files (*.pdf)");
+    QString p = QFileDialog::getSaveFileName(this, tr("Export PDF Report"), txtPdfPath->text(), tr("PDF Files (*.pdf)"));
     if (!p.isEmpty()) txtPdfPath->setText(p);
   });
   connect(rbPdf, &QRadioButton::toggled, txtPdfPath, &QWidget::setEnabled);
   connect(rbPdf, &QRadioButton::toggled, btnBrowse, &QWidget::setEnabled);
   
-  QGroupBox *grpOpts = new QGroupBox("Included Content");
+  QGroupBox *grpOpts = new QGroupBox(tr("Included Content"));
   QVBoxLayout *optsLayout = new QVBoxLayout(grpOpts);
-  QCheckBox *cbTraces = new QCheckBox("Print chromatogram peak curves (Traces)");
-  QCheckBox *cbQuality = new QCheckBox("Print Phred quality bars");
-  QCheckBox *cbOrf = new QCheckBox("Print translated amino acid frames (ORF A & B)");
-  QCheckBox *cbRef = new QCheckBox("Include Reference sequence");
-  QCheckBox *cbCons = new QCheckBox("Include Consensus sequence");
+  QCheckBox *cbTraces = new QCheckBox(tr("Print chromatogram peak curves (Traces)"));
+  QCheckBox *cbQuality = new QCheckBox(tr("Print Phred quality bars"));
+  QCheckBox *cbOrf = new QCheckBox(tr("Print translated amino acid frames (ORF A && B)"));
+  QCheckBox *cbRef = new QCheckBox(tr("Include Reference sequence"));
+  QCheckBox *cbCons = new QCheckBox(tr("Include Consensus sequence"));
   
   cbTraces->setChecked(true);
   cbQuality->setChecked(true);
@@ -1688,7 +1700,7 @@ void ContigWidget::showPrintExportDialog() {
   optsLayout->addWidget(cbCons);
   
   QHBoxLayout *bpLayout = new QHBoxLayout();
-  bpLayout->addWidget(new QLabel("Bases per line / block:"));
+  bpLayout->addWidget(new QLabel(tr("Bases per line / block:")));
   QSpinBox *spinBases = new QSpinBox();
   spinBases->setRange(30, 200);
   spinBases->setValue(60);
@@ -1697,8 +1709,8 @@ void ContigWidget::showPrintExportDialog() {
   optsLayout->addLayout(bpLayout);
   
   QHBoxLayout *presetLayout = new QHBoxLayout();
-  QPushButton *btnFull = new QPushButton("Full Report (Traces + ORFs)");
-  QPushButton *btnCompact = new QPushButton("Sequences Only (Compact)");
+  QPushButton *btnFull = new QPushButton(tr("Full Report (Traces + ORFs)"));
+  QPushButton *btnCompact = new QPushButton(tr("Sequences Only (Compact)"));
   presetLayout->addWidget(btnFull);
   presetLayout->addWidget(btnCompact);
   optsLayout->addLayout(presetLayout);
@@ -1717,8 +1729,8 @@ void ContigWidget::showPrintExportDialog() {
   });
   
   QHBoxLayout *btnBox = new QHBoxLayout();
-  QPushButton *btnOk = new QPushButton("Print / Export");
-  QPushButton *btnCancel = new QPushButton("Cancel");
+  QPushButton *btnOk = new QPushButton(tr("Print / Export"));
+  QPushButton *btnCancel = new QPushButton(tr("Cancel"));
   btnOk->setDefault(true);
   btnBox->addStretch();
   btnBox->addWidget(btnCancel);
@@ -1743,23 +1755,23 @@ void ContigWidget::showPrintExportDialog() {
     opt.outputType = PrintExportOptions::PdfFile;
     opt.pdfPath = QDir::fromNativeSeparators(txtPdfPath->text().trimmed());
     if (opt.pdfPath.isEmpty()) {
-      QMessageBox::warning(this, "Export PDF Report", "Enter a file name for the PDF report.");
+      QMessageBox::warning(this, tr("Export PDF Report"), tr("Enter a file name for the PDF report."));
       return;
     }
     if (QFileInfo(opt.pdfPath).isRelative()) opt.pdfPath = QDir(docsDir).filePath(opt.pdfPath);
     if (!exportPdfReportWith(opt)) {
-      QMessageBox::warning(this, "Export PDF Report",
-                           "The PDF report could not be written to:\n" + QDir::toNativeSeparators(opt.pdfPath) +
-                           "\nCheck that the folder exists and is writable, and that the file is not open in another program.");
+      QMessageBox::warning(this, tr("Export PDF Report"),
+                           tr("The PDF report could not be written to:\n") + QDir::toNativeSeparators(opt.pdfPath) +
+                           tr("\nCheck that the folder exists and is writable, and that the file is not open in another program."));
       return;
     }
-    QMessageBox::information(this, "Export Completed", "PDF report successfully generated:\n" + QDir::toNativeSeparators(opt.pdfPath));
+    QMessageBox::information(this, tr("Export Completed"), tr("PDF report successfully generated:\n") + QDir::toNativeSeparators(opt.pdfPath));
   } else {
     opt.outputType = PrintExportOptions::SystemPrinter;
     QPrinter printer(QPrinter::HighResolution);
     QPrintDialog pDialog(&printer, this);
     if (pDialog.exec() == QDialog::Accepted && !renderAlignmentToDevice(&printer, opt)) {
-      QMessageBox::warning(this, "Print", "The report could not be sent to the printer.");
+      QMessageBox::warning(this, tr("Print"), tr("The report could not be sent to the printer."));
     }
   }
 }
@@ -1859,7 +1871,7 @@ bool ContigWidget::renderAlignmentToDevice(QPagedPaintDevice *device, const Prin
     painter.setFont(blockHeaderFont);
     painter.setPen(Qt::black);
     painter.drawText(pageLeft, currentY + fmTitle.ascent(),
-                     QString("Block %1 (Bases %2 - %3)").arg(b + 1).arg(startCol + 1).arg(endCol));
+                     tr("Block %1 (Bases %2 - %3)").arg(b + 1).arg(startCol + 1).arg(endCol));
     currentY += hTitle;
     
     if (opt.includeRef && !referenceSeq.isEmpty()) {
@@ -2171,11 +2183,11 @@ ContigWidget::TrimReport ContigWidget::trimTracks(const Trimming::Settings &st, 
 }
 
 QString ContigWidget::trimReportText(const TrimReport &rep, const Trimming::Settings &st) {
-  QString how = st.mode == Trimming::Settings::Mott ? QString("Mott, error limit %1").arg(st.errorLimit)
-                                                     : QString("Phred < %1").arg(st.minPhred);
-  QString msg = QString("Quality trimming (%1): %2 of %3 reads trimmed").arg(how).arg(rep.trimmed).arg(rep.withQuality);
+  QString how = st.mode == Trimming::Settings::Mott ? tr("Mott, error limit %1").arg(st.errorLimit)
+                                                     : tr("Phred < %1").arg(st.minPhred);
+  QString msg = tr("Quality trimming (%1): %2 of %3 reads trimmed").arg(how).arg(rep.trimmed).arg(rep.withQuality);
   if (!rep.tooShort.isEmpty())
-    msg += QString("; kept whole (would be shorter than %1 bases): %2").arg(st.minLength).arg(rep.tooShort.join(", "));
+    msg += tr("; kept whole (would be shorter than %1 bases): %2").arg(st.minLength).arg(rep.tooShort.join(", "));
   return msg;
 }
 
@@ -2355,12 +2367,12 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   // QSaveFile пишет во временный файл и подменяет целевой только при успехе: сбой посреди записи
   // не повредит уже существующий проект.
   QSaveFile file(filePath);
-  if (!file.open(QIODevice::WriteOnly)) return fail("The file could not be opened for writing: " + file.errorString());
+  if (!file.open(QIODevice::WriteOnly)) return fail(tr("The file could not be opened for writing: %1").arg(file.errorString()));
 
   const QByteArray json = QJsonDocument(root).toJson(QJsonDocument::Compact);
   if (static_cast<quint64>(json.size()) > ProjectIO::MaxUncompressedProjectBytes) {
     file.cancelWriting();
-    return fail(QString("The project is too large to save: %1 MB of data, the limit is %2 MB. "
+    return fail(tr("The project is too large to save: %1 MB of data, the limit is %2 MB. "
                         "Remove some reads (for example, those not included in the contig) and try again.")
                   .arg(json.size() / (1024.0 * 1024.0), 0, 'f', 0)
                   .arg(ProjectIO::MaxUncompressedProjectBytes / (1024 * 1024)));
@@ -2368,16 +2380,16 @@ bool ContigWidget::saveProject(const QString &filePath, int compressionLevel, QS
   const QByteArray packed = ProjectIO::pack(json, std::clamp(compressionLevel, 0, 9));
   if (packed.isEmpty() || packed.size() > ProjectIO::MaxProjectFileBytes) {
     file.cancelWriting();
-    return fail("The project data could not be compressed within the size limit.");
+    return fail(tr("The project data could not be compressed within the size limit."));
   }
   if (file.write(packed) != packed.size()) {
     const QString why = file.errorString();
     file.cancelWriting();
-    return fail("Writing failed: " + why);
+    return fail(tr("Writing failed: %1").arg(why));
   }
   // Флаг "изменено" здесь не сбрасывается: так сохраняется и автосохранение сессии.
   // Сбрасывает его MainWindow после явного сохранения пользователем.
-  if (!file.commit()) return fail("The file could not be saved: " + file.errorString());
+  if (!file.commit()) return fail(tr("The file could not be saved: %1").arg(file.errorString()));
   return true;
 }
 
@@ -2837,11 +2849,11 @@ bool TrackHeteroplasmy::hasHitAt(int column) const {
 // Дополнение к подписи трека: число попаданий или почему рид не анализировался.
 static QString phLabelSuffix(const TrackHeteroplasmy &ph) {
   switch (ph.state) {
-  case TrackHeteroplasmy::Analysed: return QString(" · PH: %1").arg(ph.hits.size());
-  case TrackHeteroplasmy::LowQuality: return QString(" · PH: low Q (%1)").arg(qRound(ph.meanQuality));
-  case TrackHeteroplasmy::OutsideRegion: return QStringLiteral(" · PH: outside region");
-  case TrackHeteroplasmy::NoTrace: return QStringLiteral(" · PH: no trace");
-  case TrackHeteroplasmy::NotAligned: return QStringLiteral(" · PH: not aligned");
+  case TrackHeteroplasmy::Analysed: return ContigWidget::tr(" · PH: %1").arg(ph.hits.size());
+  case TrackHeteroplasmy::LowQuality: return ContigWidget::tr(" · PH: low Q (%1)").arg(qRound(ph.meanQuality));
+  case TrackHeteroplasmy::OutsideRegion: return ContigWidget::tr(" · PH: outside region");
+  case TrackHeteroplasmy::NoTrace: return ContigWidget::tr(" · PH: no trace");
+  case TrackHeteroplasmy::NotAligned: return ContigWidget::tr(" · PH: not aligned");
   case TrackHeteroplasmy::NotInContig:
   case TrackHeteroplasmy::Off: break;
   }
@@ -3462,11 +3474,11 @@ void ContigWidget::showVirtualGelDialog() {
   QString seq = consensusSeq.toUpper();
   seq.remove('-').remove(' ');
   if (seq.isEmpty()) {
-    QMessageBox::information(this, "Virtual Gel", "There is no consensus sequence yet. Open and align reads first.");
+    QMessageBox::information(this, tr("Virtual Gel"), tr("There is no consensus sequence yet. Open and align reads first."));
     return;
   }
   if (restrictionEnzymes.empty()) {
-    QMessageBox::information(this, "Virtual Gel", "No restriction enzymes loaded in the database.");
+    QMessageBox::information(this, tr("Virtual Gel"), tr("No restriction enzymes loaded in the database."));
     return;
   }
 
@@ -3483,7 +3495,7 @@ void ContigWidget::showVirtualGelDialog() {
     }
   }
   if (list.empty()) {
-    QMessageBox::information(this, "Virtual Gel", "None of the loaded enzymes cuts the consensus sequence.");
+    QMessageBox::information(this, tr("Virtual Gel"), tr("None of the loaded enzymes cuts the consensus sequence."));
     return;
   }
   // Если отмечено слишком много ферментов (по умолчанию включены все), не отмечаем ни одного.
@@ -3491,7 +3503,7 @@ void ContigWidget::showVirtualGelDialog() {
   for (const auto &e : list) if (e.preselect) ++pre;
   if (pre > 8) for (auto &e : list) e.preselect = false;
 
-  VirtualGelDialog dlg("Consensus", seq.length(), std::move(list), this);
+  VirtualGelDialog dlg(tr("Consensus"), seq.length(), std::move(list), this);
   // Кольцевой референс (GenBank), консенсус покрывает не меньше 99 % его оснований — плазмида.
   if (referenceCircular && hasUserReference()) {
     int refBases = 0, covered = 0;
@@ -3820,7 +3832,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
         }
         path.closeSubpath();
         painter.fillPath(path, col);
-        const QString label = QString("%1 %2 aa%3").arg(Orfs::frameName(o.frame)).arg(o.aaLength).arg(o.hasStop ? "" : ", partial");
+        const QString label = tr("%1 %2 aa%3").arg(Orfs::frameName(o.frame)).arg(o.aaLength).arg(o.hasStop ? QString() : tr(", partial"));
         if (!oc.overflow[i] && fm.horizontalAdvance(label) + 10 < x1 - x0) {
           painter.setPen(QColor(Qt::white));
           painter.drawText(QRectF(x0, top, x1 - x0, h), Qt::AlignCenter, label);
@@ -3849,9 +3861,12 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     if (t == (size_t)numIn && numIn < (int)tracks.size()) {
       int sepY = currentY + 15;
       painter.setPen(QPen(Qt::red, 2, Qt::SolidLine)); painter.drawLine(0, sepY, width(), sepY);
-      painter.fillRect(scrollX + leftMarginWidth + 10, sepY - 12, 480, 24, Qt::white);
       painter.setPen(Qt::red); QFont sepFont("SansSerif", 9, QFont::Bold); painter.setFont(sepFont);
-      painter.drawText(scrollX + leftMarginWidth + 15, sepY + 4, QString("⛔ Sequences below not included in contig (Identity < %1%)").arg(minIdentityThreshold, 0, 'f', 1));
+      const QString sepText = tr("⛔ Sequences below not included in contig (Identity < %1%)").arg(minIdentityThreshold, 0, 'f', 1);
+      // Подложка — по ширине надписи (перевод может быть длиннее английского текста).
+      const int sepTextWidth = std::max(480, painter.fontMetrics().horizontalAdvance(sepText) + 25);
+      painter.fillRect(scrollX + leftMarginWidth + 10, sepY - 12, sepTextWidth, 24, Qt::white);
+      painter.drawText(scrollX + leftMarginWidth + 15, sepY + 4, sepText);
       currentY += 35;
     }
     
@@ -3997,34 +4012,34 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     switch (row.kind) {
     case HeaderRow::Sequence:
       painter.setFont(seqFont);
-      if (row.source == 0) { painter.setPen(Qt::darkGreen); painter.drawText(scrollX + 10, row.baseline, isAutoReference ? "CONTIG (Auto):" : "REF (FASTA):"); }
-      else { painter.setPen(QColor(156, 39, 176)); painter.drawText(scrollX + 10, row.baseline, "CONSENSUS:"); }
+      if (row.source == 0) { painter.setPen(Qt::darkGreen); painter.drawText(scrollX + 10, row.baseline, isAutoReference ? tr("CONTIG (Auto):") : tr("REF (FASTA):")); }
+      else { painter.setPen(QColor(156, 39, 176)); painter.drawText(scrollX + 10, row.baseline, tr("CONSENSUS:")); }
       break;
     case HeaderRow::Features:
       if (row.lane == 0) {
         painter.setFont(QFont("SansSerif", 7));
         painter.setPen(QColor(Qt::darkGray));
-        painter.drawText(scrollX + 10, row.baseline, "FEATURES:");
+        painter.drawText(scrollX + 10, row.baseline, tr("FEATURES:"));
       }
       break;
     case HeaderRow::PrimerSites:
       if (row.lane == 0 || (previewLaneCount > 0 && row.lane == libraryPrimerLanes())) {
         painter.setFont(QFont("SansSerif", 7));
         painter.setPen(QColor(0x00, 0x89, 0x7B));
-        painter.drawText(scrollX + 10, row.baseline, row.lane < libraryPrimerLanes() ? "PRIMERS:" : "PRIMER3:");
+        painter.drawText(scrollX + 10, row.baseline, row.lane < libraryPrimerLanes() ? tr("PRIMERS:") : QStringLiteral("PRIMER3:"));
       }
       break;
     case HeaderRow::OrfArrows:
       if (row.lane == 0) {
         painter.setFont(QFont("SansSerif", 7));
         painter.setPen(QColor(Qt::darkGray));
-        painter.drawText(scrollX + 10, row.baseline, row.source == 0 ? "ORFs (ref):" : "ORFs (cons):");
+        painter.drawText(scrollX + 10, row.baseline, row.source == 0 ? tr("ORFs (ref):") : tr("ORFs (cons):"));
       }
       break;
     case HeaderRow::OrfLetters:
       painter.setFont(QFont("SansSerif", 7));
       painter.setPen(row.frame < 3 ? QColor(Qt::darkGray) : QColor(230, 81, 0));
-      painter.drawText(scrollX + 10, row.baseline, QString("ORF %1 %2%3:").arg(row.source == 0 ? 'A' : 'B')
+      painter.drawText(scrollX + 10, row.baseline, tr("ORF %1 %2%3:").arg(row.source == 0 ? 'A' : 'B')
                                                        .arg(row.frame < 3 ? '+' : '-').arg(row.frame % 3 + 1));
       break;
     }
@@ -4035,7 +4050,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     int tY = getTrackY(t); QRect nameRect(scrollX + 10, tY, leftMarginWidth - 25, trackHeight - 5);
     painter.setFont(labelFont); painter.setPen(tracks[t].inContig ? Qt::darkBlue : Qt::red);
     QString rcMark = tracks[t].alignment.isReverseComplement ? " [RC]" : "";
-    const QString identityText = tracks[t].placedUnaligned ? QStringLiteral("not aligned")
+    const QString identityText = tracks[t].placedUnaligned ? tr("not aligned")
                                                            : QString("%1%").arg(tracks[t].alignment.identity, 0, 'f', 1);
     QString labelText = QString("%1%2 (%3)").arg(tracks[t].fileName, rcMark, identityText);
     labelText += phLabelSuffix(tracks[t].ph);
@@ -4075,14 +4090,14 @@ bool ContigWidget::event(QEvent *e) {
     e->ignore();
     return true;
   }
-  const AlignedTrack &tr = tracks[static_cast<size_t>(t)];
-  QStringList lines{QDir::toNativeSeparators(tr.filePath)};
-  if (tr.placedUnaligned) lines << QStringLiteral("Not aligned to the reference (placed without gaps at its start)");
-  else lines << QString("Identity %1%%2").arg(tr.alignment.identity, 0, 'f', 1)
-                    .arg(tr.alignment.isReverseComplement ? QStringLiteral(", reverse complement") : QString());
-  if (!tr.inContig) lines << QStringLiteral("Not included in the contig");
-  if (tr.clippedBeyondReference > 0)
-    lines << QString("%1 bases beyond the reference end were clipped").arg(tr.clippedBeyondReference);
+  const AlignedTrack &track = tracks[static_cast<size_t>(t)];
+  QStringList lines{QDir::toNativeSeparators(track.filePath)};
+  if (track.placedUnaligned) lines << tr("Not aligned to the reference (placed without gaps at its start)");
+  else lines << tr("Identity %1%%2").arg(track.alignment.identity, 0, 'f', 1)
+                    .arg(track.alignment.isReverseComplement ? tr(", reverse complement") : QString());
+  if (!track.inContig) lines << tr("Not included in the contig");
+  if (track.clippedBeyondReference > 0)
+    lines << tr("%1 bases beyond the reference end were clipped").arg(track.clippedBeyondReference);
   QToolTip::showText(he->globalPos(), lines.join(QLatin1Char('\n')), this);
   return true;
 }
@@ -4290,9 +4305,9 @@ void ContigWidget::copySelectionAsImageToClipboard() {
   const int imgWidth = static_cast<int>(numCols * scaleX) + leftMarginWidth;
   const int imgHeight = getTrackY(tracks.size()) + 20;
   if (imgWidth > 32767 || imgHeight > 32767) {
-    QMessageBox::warning(this, "Copy Selection as Image",
-                         "The selection is too large to copy as an image at this zoom level.\n"
-                         "Zoom out or select fewer columns and try again.");
+    QMessageBox::warning(this, tr("Copy Selection as Image"),
+                         tr("The selection is too large to copy as an image at this zoom level.\n"
+                         "Zoom out or select fewer columns and try again."));
     return;
   }
 
@@ -4332,35 +4347,35 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   if (featureIdx >= 0) {
     const SeqFeature &f = referenceFeatures[static_cast<size_t>(featureIdx)];
     menu.addSection(QString("🏷 %1 (%2)").arg(f.name, f.type));
-    connect(menu.addAction("Select Feature"), &QAction::triggered, this, [this, featureIdx]() { selectFeature(featureIdx); });
-    connect(menu.addAction("📋 Copy Feature Sequence"), &QAction::triggered, this, [this, featureIdx]() { copyFeatureSequence(featureIdx); });
-    connect(menu.addAction("🧪 Translate Feature"), &QAction::triggered, this, [this, featureIdx]() { translateFeature(featureIdx); });
+    connect(menu.addAction(tr("Select Feature")), &QAction::triggered, this, [this, featureIdx]() { selectFeature(featureIdx); });
+    connect(menu.addAction(tr("📋 Copy Feature Sequence")), &QAction::triggered, this, [this, featureIdx]() { copyFeatureSequence(featureIdx); });
+    connect(menu.addAction(tr("🧪 Translate Feature")), &QAction::triggered, this, [this, featureIdx]() { translateFeature(featureIdx); });
     menu.addSeparator();
   }
-  QAction *copyAct = menu.addAction("📋 Copy Sequence (Ctrl+C)");
+  QAction *copyAct = menu.addAction(tr("📋 Copy Sequence (Ctrl+C)"));
   connect(copyAct, &QAction::triggered, this, &ContigWidget::copySelectedToClipboard);
-  QAction *copyImgAct = menu.addAction("🖼 Copy Selection as Image");
+  QAction *copyImgAct = menu.addAction(tr("🖼 Copy Selection as Image"));
   connect(copyImgAct, &QAction::triggered, this, &ContigWidget::copySelectionAsImageToClipboard);
-  connect(menu.addAction("📄 Export Selection as PDF..."), &QAction::triggered, this, &ContigWidget::exportSelectionPdfDialog);
-  connect(menu.addAction("🖼 Export Selection as PNG (300 dpi)..."), &QAction::triggered, this, &ContigWidget::exportSelectionPngDialog);
+  connect(menu.addAction(tr("📄 Export Selection as PDF...")), &QAction::triggered, this, &ContigWidget::exportSelectionPdfDialog);
+  connect(menu.addAction(tr("🖼 Export Selection as PNG (300 dpi)...")), &QAction::triggered, this, &ContigWidget::exportSelectionPngDialog);
   
   menu.addSeparator();
   
   if (selTrack >= SEL_CONSENSUS || selTrack == SEL_REF || selTrack >= 0) {
-    QAction *blastAct = menu.addAction(isOrfSelection() ? "🔍 Send to NCBI BLASTp" : "🔍 Send to NCBI BLASTn");
+    QAction *blastAct = menu.addAction(isOrfSelection() ? tr("🔍 Send to NCBI BLASTp") : tr("🔍 Send to NCBI BLASTn"));
     connect(blastAct, &QAction::triggered, this, &ContigWidget::openInNcbiBlast);
-    QAction *propAct = menu.addAction("📊 Sequence & Protein Properties");
+    QAction *propAct = menu.addAction(tr("📊 Sequence && Protein Properties"));
     connect(propAct, &QAction::triggered, this, &ContigWidget::showSequenceProperties);
-    connect(menu.addAction("🛠 Design Primers..."), &QAction::triggered, this, &ContigWidget::designPrimersRequested);
+    connect(menu.addAction(tr("🛠 Design Primers...")), &QAction::triggered, this, &ContigWidget::designPrimersRequested);
     menu.addSeparator();
   }
   
-  QAction *readAct = menu.addAction("🔊 Read Sequence Aloud");
+  QAction *readAct = menu.addAction(tr("🔊 Read Sequence Aloud"));
   connect(readAct, &QAction::triggered, this, &ContigWidget::readSelectionAloud);
-  QAction *stopReadAct = menu.addAction("🔇 Stop Reading");
+  QAction *stopReadAct = menu.addAction(tr("🔇 Stop Reading"));
   connect(stopReadAct, &QAction::triggered, this, &ContigWidget::stopReading);
   
-  QMenu *voiceMenu = menu.addMenu("🎙 Voice");
+  QMenu *voiceMenu = menu.addMenu(tr("🎙 Voice"));
   if (tts) {
     const auto voices = tts->availableVoices();
     for (const QVoice &v : voices) {
@@ -4372,16 +4387,16 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
     }
   }
   
-  QMenu *speedMenu = menu.addMenu("⏱ Speech Speed");
+  QMenu *speedMenu = menu.addMenu(tr("⏱ Speech Speed"));
   struct SpeedPreset { QString label; double rate; };
   const std::vector<SpeedPreset> speeds = {
-    {"0.5x (Very Slow)", -1.0},
-    {"0.75x (Slow)", -0.5},
-    {"1.0x (Normal)", 0.0},
-    {"1.25x (Fast)", 0.25},
-    {"1.5x (Faster)", 0.5},
-    {"1.75x (Very Fast)", 0.75},
-    {"2.0x (Double Speed)", 1.0}
+    {tr("0.5x (Very Slow)"), -1.0},
+    {tr("0.75x (Slow)"), -0.5},
+    {tr("1.0x (Normal)"), 0.0},
+    {tr("1.25x (Fast)"), 0.25},
+    {tr("1.5x (Faster)"), 0.5},
+    {tr("1.75x (Very Fast)"), 0.75},
+    {tr("2.0x (Double Speed)"), 1.0}
   };
   for (const auto &sp : speeds) {
     QAction *spAct = speedMenu->addAction(sp.label);
@@ -4391,27 +4406,27 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
   }
   
   menu.addSeparator();
-  QAction *printAct = menu.addAction("🖨 Print & Export PDF Report...");
+  QAction *printAct = menu.addAction(tr("🖨 Print && Export PDF Report..."));
   connect(printAct, &QAction::triggered, this, &ContigWidget::showPrintExportDialog);
   
-  QAction *genBankAct = menu.addAction("📥 Export Annotated GenBank (.gbk)...");
+  QAction *genBankAct = menu.addAction(tr("📥 Export Annotated GenBank (.gbk)..."));
   connect(genBankAct, &QAction::triggered, this, &ContigWidget::exportConsensusGenBankPrompt);
   
-  QAction *resSitesAct = menu.addAction(showRestrictionSites ? "👁 Hide Restriction Sites" : "👁 Show Restriction Sites");
+  QAction *resSitesAct = menu.addAction(showRestrictionSites ? tr("👁 Hide Restriction Sites") : tr("👁 Show Restriction Sites"));
   connect(resSitesAct, &QAction::triggered, this, [this]() { toggleRestrictionSites(!showRestrictionSites); });
   
-  QAction *chooseResAct = menu.addAction("⚙ Select Enzymes to Display...");
+  QAction *chooseResAct = menu.addAction(tr("⚙ Select Enzymes to Display..."));
   connect(chooseResAct, &QAction::triggered, this, &ContigWidget::showEnzymeSelectionDialog);
-  QAction *gelAct = menu.addAction("🧫 Virtual Gel...");
+  QAction *gelAct = menu.addAction(tr("🧫 Virtual Gel..."));
   connect(gelAct, &QAction::triggered, this, &ContigWidget::showVirtualGelDialog);
   
-  QAction *trimVecAct = menu.addAction("✂️ Trim Vector Primers (M13/T7/SP6)");
+  QAction *trimVecAct = menu.addAction(tr("✂️ Trim Vector Primers (M13/T7/SP6)"));
   connect(trimVecAct, &QAction::triggered, this, &ContigWidget::trimVectors);
   
   int t = getTrackFromY(event->pos().y());
   if (t >= 0 && t < (int)tracks.size()) {
     menu.addSeparator();
-    QString rcTitle = tracks[t].alignment.isReverseComplement ? "🔄 Revert to Forward Strand" : "🔄 Convert to Reverse Complement";
+    QString rcTitle = tracks[t].alignment.isReverseComplement ? tr("🔄 Revert to Forward Strand") : tr("🔄 Convert to Reverse Complement");
     QAction *toggleRCAct = menu.addAction(rcTitle);
     connect(toggleRCAct, &QAction::triggered, this, [this, t]() {
       if (t < 0 || t >= static_cast<int>(tracks.size())) return;
@@ -4422,7 +4437,7 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
       calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
       suppressUndo = true; runAlignment(); suppressUndo = false;
     });
-    QAction *deleteTrackAct = menu.addAction("❌ Delete Track");
+    QAction *deleteTrackAct = menu.addAction(tr("❌ Delete Track"));
     connect(deleteTrackAct, &QAction::triggered, this, [this, t]() {
       if (t >= 0 && t < (int)tracks.size()) { pushUndoState(); tracks.erase(tracks.begin() + t); calculateConsensusAndSNPs(); fitToWindowHeight(); updateLayoutGeometry(); update(); }
     });
@@ -4494,7 +4509,7 @@ QString ContigWidget::featureTooltip(const SeqFeature &f) const {
   QStringList parts;
   int length = 0;
   for (const SeqFeature::Part &p : f.parts) { parts << QString("%1..%2").arg(p.start + 1).arg(p.end); length += p.end - p.start; }
-  lines << QString("%1%2%3 (%4 strand), %5 bp").arg(f.partial5 && !f.reverse ? "<" : "", parts.join(", "),
+  lines << tr("%1%2%3 (%4 strand), %5 bp").arg(f.partial5 && !f.reverse ? "<" : "", parts.join(", "),
                                                     f.partial3 && !f.reverse ? ">" : "", f.reverse ? "−" : "+").arg(length);
   if (f.reverse && (f.partial5 || f.partial3)) lines << QStringLiteral("partial");
   int shown = 0;
@@ -4536,7 +4551,7 @@ void ContigWidget::translateFeature(int index) {
   // CDS — с /codon_start и /transl_table; остальные признаки — с первого основания, текущий код.
   const QString protein = GeneticCode::translate(SeqFeatures::featureSequence(f, refCoords().ungapped),
                                                  cds ? f.codonStart - 1 : 0, cds ? featureTable(f) : translationTable);
-  showSequencePropertiesFor(protein, true, QString("feature %1").arg(f.name));
+  showSequencePropertiesFor(protein, true, tr("feature %1").arg(f.name));
 }
 
 // Признак референса в координатах консенсуса; false — какая-то часть покрыта консенсусом не целиком.
@@ -4758,12 +4773,12 @@ QString ContigWidget::primerSiteTooltip(const PrimerSite &s) const {
   if (s.primer < 0 || s.primer >= static_cast<int>(primerLibrary.size())) return {};
   const Primer &p = primerLibrary[static_cast<size_t>(s.primer)];
   QStringList lines;
-  lines << p.name << QString("5'-%1-3' (%2 nt)").arg(p.seq).arg(p.seq.size());
-  lines << QString("%1 %2..%3, %4 strand").arg(primerSiteCache.source == 0 ? "Reference" : "Consensus")
+  lines << p.name << tr("5'-%1-3' (%2 nt)").arg(p.seq).arg(p.seq.size());
+  lines << tr("%1 %2..%3, %4 strand").arg(primerSiteCache.source == 0 ? tr("Reference") : tr("Consensus"))
                .arg(s.start + 1).arg(s.end).arg(s.reverse ? "−" : "+");
-  lines << (s.mismatches.empty() ? QStringLiteral("Exact match") : QString("%1 mismatch%2").arg(s.mismatches.size()).arg(s.mismatches.size() == 1 ? "" : "es"));
+  lines << (s.mismatches.empty() ? tr("Exact match") : tr("%n mismatch(es)", nullptr, static_cast<int>(s.mismatches.size())));
   const double tm = primerTm(s.primer);
-  if (!std::isnan(tm)) lines << QString("Tm %1 °C (Na⁺ %2 mM, Mg²⁺ %3 mM, primer %4 nM)").arg(tm, 0, 'f', 1)
+  if (!std::isnan(tm)) lines << tr("Tm %1 °C (Na⁺ %2 mM, Mg²⁺ %3 mM, primer %4 nM)").arg(tm, 0, 'f', 1)
                                     .arg(tmCond.naMM).arg(tmCond.mgMM).arg(tmCond.primerNM);
   if (!p.note.isEmpty()) lines << p.note;
   return lines.join(QLatin1Char('\n'));
@@ -4877,10 +4892,11 @@ bool ContigWidget::orfAt(int x, int y, int &source, int &index) const {
 
 QString ContigWidget::orfTooltip(int source, const Orfs::Orf &o) const {
   const QString protein = Orfs::orfProtein(orfCache[source].seq, o, translationTable);
-  return QString("ORF %1 on the %2\n%3..%4 (%5 strand)\n%6 aa%7, %8 kDa")
-      .arg(Orfs::frameName(o.frame), source == 0 ? QStringLiteral("reference") : QStringLiteral("consensus"))
+  const QString text = source == 0 ? tr("ORF %1 on the reference\n%2..%3 (%4 strand)\n%5 aa%6, %7 kDa")
+                                    : tr("ORF %1 on the consensus\n%2..%3 (%4 strand)\n%5 aa%6, %7 kDa");
+  return text.arg(Orfs::frameName(o.frame))
       .arg(o.start + 1).arg(o.end).arg(o.reverse ? "−" : "+").arg(o.aaLength)
-      .arg(o.hasStop ? QString() : QStringLiteral(", partial (no stop codon before the end)"))
+      .arg(o.hasStop ? QString() : tr(", partial (no stop codon before the end)"))
       .arg(ProteinProps::molecularWeight(protein) / 1000.0, 0, 'f', 1);
 }
 
@@ -4917,13 +4933,13 @@ bool ContigWidget::goToPosition(const QString &text, QString *error) {
   QString t = text.trimmed();
   t.remove(QLatin1Char(',')).remove(QLatin1Char(' '));
   auto fail = [&](const QString &why) { if (error) *error = why; return false; };
-  if (t.isEmpty()) return fail(QStringLiteral("Enter a position, a column (c1234) or a feature name."));
+  if (t.isEmpty()) return fail(tr("Enter a position, a column (c1234) or a feature name."));
   int col = -1, row = SEL_CONSENSUS;
   bool ok = false;
   if ((t.startsWith(QLatin1Char('c')) || t.startsWith(QLatin1Char('C'))) && t.size() > 1) {
     const int n = t.mid(1).toInt(&ok);
     if (ok) {
-      if (n < 1 || n > getMaxCols()) return fail(QString("Column %1 is outside the alignment (1–%2).").arg(n).arg(getMaxCols()));
+      if (n < 1 || n > getMaxCols()) return fail(tr("Column %1 is outside the alignment (1–%2).").arg(n).arg(getMaxCols()));
       col = n - 1;
       row = hasUserReference() ? SEL_REF : SEL_CONSENSUS;
     }
@@ -4934,7 +4950,8 @@ bool ContigWidget::goToPosition(const QString &text, QString *error) {
       const bool onRef = hasUserReference();
       const SeqCoords &sc = onRef ? refCoords() : consCoords();
       if (n < 1 || n > sc.length())
-        return fail(QString("Position %1 is outside the %2 (1–%3).").arg(n).arg(onRef ? "reference" : "consensus").arg(sc.length()));
+        return fail((onRef ? tr("Position %1 is outside the reference (1–%2).") : tr("Position %1 is outside the consensus (1–%2)."))
+                        .arg(n).arg(sc.length()));
       col = sc.colOf(n);
       row = onRef ? SEL_REF : SEL_CONSENSUS;
     }
@@ -4946,7 +4963,7 @@ bool ContigWidget::goToPosition(const QString &text, QString *error) {
         centerOnColumn(selStartCol);
         return true;
       }
-    return fail(QString("«%1» is neither a position nor a feature of the reference.").arg(text.trimmed()));
+    return fail(tr("«%1» is neither a position nor a feature of the reference.").arg(text.trimmed()));
   }
   selTrack = row;
   selStartCol = selEndCol = col;
@@ -4981,8 +4998,8 @@ int ContigWidget::bookmarkAt(int column) const {
 }
 
 QString ContigWidget::bookmarkPosition(const Bookmark &b) const {
-  if (b.refPos >= 0) return b.refEnd > b.refPos ? QString("Ref %1..%2").arg(b.refPos).arg(b.refEnd) : QString("Ref %1").arg(b.refPos);
-  return b.length > 1 ? QString("col %1..%2").arg(b.col + 1).arg(b.col + b.length) : QString("col %1").arg(b.col + 1);
+  if (b.refPos >= 0) return b.refEnd > b.refPos ? tr("Ref %1..%2").arg(b.refPos).arg(b.refEnd) : tr("Ref %1").arg(b.refPos);
+  return b.length > 1 ? tr("col %1..%2").arg(b.col + 1).arg(b.col + b.length) : tr("col %1").arg(b.col + 1);
 }
 
 bool ContigWidget::addBookmark(int c0, int c1, const QString &note) {
@@ -5003,7 +5020,7 @@ bool ContigWidget::addBookmark(int c0, int c1, const QString &note) {
   bookmarks.insert(it, b);
   update();
   emit bookmarksChanged();
-  emit statusMessage(QString("Bookmark added: %1").arg(bookmarkPosition(b)));
+  emit statusMessage(tr("Bookmark added: %1").arg(bookmarkPosition(b)));
   return true;
 }
 
@@ -5015,7 +5032,7 @@ void ContigWidget::removeBookmark(int index) {
   currentBookmark = -1;
   update();
   emit bookmarksChanged();
-  emit statusMessage(QString("Bookmark removed: %1").arg(pos));
+  emit statusMessage(tr("Bookmark removed: %1").arg(pos));
 }
 
 void ContigWidget::setBookmarkNote(int index, const QString &note) {
@@ -5029,7 +5046,7 @@ void ContigWidget::toggleBookmark() {
   int c0 = -1, c1 = -1;
   if (selTrack != SEL_NONE && selStartCol >= 0 && selEndCol >= 0) { c0 = std::min(selStartCol, selEndCol); c1 = std::max(selStartCol, selEndCol); }
   else if (hoverCol >= 0) c0 = c1 = hoverCol;
-  if (c0 < 0) { emit statusMessage(QStringLiteral("Select a range (or point at a column) to set a bookmark")); return; }
+  if (c0 < 0) { emit statusMessage(tr("Select a range (or point at a column) to set a bookmark")); return; }
   const int existing = bookmarkAt(c0);
   if (existing >= 0) removeBookmark(existing);
   else addBookmark(c0, c1);
@@ -5039,9 +5056,9 @@ void ContigWidget::editBookmarkNote() {
   int index = -1;
   if (selStartCol >= 0) index = bookmarkAt(std::min(selStartCol, std::max(0, selEndCol)));
   if (index < 0) index = currentBookmark;
-  if (index < 0 || index >= static_cast<int>(bookmarks.size())) { emit statusMessage(QStringLiteral("No bookmark here")); return; }
+  if (index < 0 || index >= static_cast<int>(bookmarks.size())) { emit statusMessage(tr("No bookmark here")); return; }
   bool ok = false;
-  const QString note = QInputDialog::getText(this, "Bookmark Note", bookmarkPosition(bookmarks[static_cast<size_t>(index)]) + ":",
+  const QString note = QInputDialog::getText(this, tr("Bookmark Note"), bookmarkPosition(bookmarks[static_cast<size_t>(index)]) + ":",
                                              QLineEdit::Normal, bookmarks[static_cast<size_t>(index)].note, &ok);
   if (ok) setBookmarkNote(index, note);
 }
@@ -5056,12 +5073,12 @@ void ContigWidget::gotoBookmark(int index) {
   isSelecting = false;
   centerOnColumn(b.col);
   update();
-  emit statusMessage(QString("Bookmark %1 of %2: %3%4").arg(index + 1).arg(bookmarks.size()).arg(bookmarkPosition(b))
+  emit statusMessage(tr("Bookmark %1 of %2: %3%4").arg(index + 1).arg(bookmarks.size()).arg(bookmarkPosition(b))
                          .arg(b.note.isEmpty() ? QString() : " — " + b.note));
 }
 
 void ContigWidget::nextBookmark() {
-  if (bookmarks.empty()) { emit statusMessage(QStringLiteral("No bookmarks")); return; }
+  if (bookmarks.empty()) { emit statusMessage(tr("No bookmarks")); return; }
   const int from = selStartCol >= 0 ? selStartCol : -1;
   int next = 0;
   for (int i = 0; i < static_cast<int>(bookmarks.size()); ++i) if (bookmarks[static_cast<size_t>(i)].col > from) { next = i; break; }
@@ -5070,7 +5087,7 @@ void ContigWidget::nextBookmark() {
 }
 
 void ContigWidget::prevBookmark() {
-  if (bookmarks.empty()) { emit statusMessage(QStringLiteral("No bookmarks")); return; }
+  if (bookmarks.empty()) { emit statusMessage(tr("No bookmarks")); return; }
   const int from = selStartCol >= 0 ? selStartCol : std::numeric_limits<int>::max();
   int prev = static_cast<int>(bookmarks.size()) - 1;
   for (int i = static_cast<int>(bookmarks.size()) - 1; i >= 0; --i) if (bookmarks[static_cast<size_t>(i)].col < from) { prev = i; break; }
@@ -5127,7 +5144,7 @@ bool ContigWidget::exportReads(const QString &path, bool fastq, bool asAligned, 
     }
     recs.push_back(std::move(r));
   }
-  if (warning) *warning = (fastq && withoutQuality > 0) ? QString("%1 of %2 reads have no quality values: Q20 written").arg(withoutQuality).arg(tracks.size()) : QString();
+  if (warning) *warning = (fastq && withoutQuality > 0) ? tr("%1 of %2 reads have no quality values: Q20 written").arg(withoutQuality).arg(tracks.size()) : QString();
   return SeqExport::writeFile(path, (fastq ? SeqExport::fastq(recs) : SeqExport::fasta(recs)).toUtf8());
 }
 
@@ -5213,7 +5230,7 @@ bool ContigWidget::exportFragmentPdf(const QString &path, int c0, int c1, int on
   writer.setPageSize(QPageSize(QSizeF(wPt, hPt), QPageSize::Point, QString(), QPageSize::ExactMatch));
   writer.setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Point);
   QPainter painter;
-  if (!painter.begin(&writer)) { if (error) *error = QStringLiteral("The PDF file could not be opened for writing."); return false; }
+  if (!painter.begin(&writer)) { if (error) *error = tr("The PDF file could not be opened for writing."); return false; }
   painter.scale(scale, scale);
   paintFragment(painter, c0, c1, onlyTrack);
   painter.end();
@@ -5229,11 +5246,11 @@ bool ContigWidget::exportFragmentPng(const QString &path, int c0, int c1, int on
   const double scale = dpi / 96.0;
   const QSize out(static_cast<int>(std::ceil(px.width() * scale)), static_cast<int>(std::ceil(px.height() * scale)));
   if (out.width() > 32767 || out.height() > 32767) {
-    if (error) *error = QString("The image would be %1 × %2 pixels; select fewer columns or zoom out.").arg(out.width()).arg(out.height());
+    if (error) *error = tr("The image would be %1 × %2 pixels; select fewer columns or zoom out.").arg(out.width()).arg(out.height());
     return false;
   }
   QImage img(out, QImage::Format_ARGB32);
-  if (img.isNull()) { if (error) *error = QStringLiteral("Not enough memory for the image."); return false; }
+  if (img.isNull()) { if (error) *error = tr("Not enough memory for the image."); return false; }
   img.fill(Qt::white);
   img.setDotsPerMeterX(static_cast<int>(std::lround(dpi / 0.0254)));
   img.setDotsPerMeterY(static_cast<int>(std::lround(dpi / 0.0254)));
@@ -5241,28 +5258,28 @@ bool ContigWidget::exportFragmentPng(const QString &path, int c0, int c1, int on
   painter.scale(scale, scale);
   paintFragment(painter, c0, c1, onlyTrack);
   painter.end();
-  if (!img.save(path)) { if (error) *error = QStringLiteral("The PNG file could not be written."); return false; }
+  if (!img.save(path)) { if (error) *error = tr("The PNG file could not be written."); return false; }
   return true;
 }
 
 // Файл и флажок «Only the selected read» (доступен, когда выделение — в риде).
 bool ContigWidget::selectionExportDialog(bool pdf, QString &path, bool &onlyRead) {
   QDialog dlg(this);
-  dlg.setWindowTitle(pdf ? "Export Selection as PDF" : "Export Selection as PNG (300 dpi)");
+  dlg.setWindowTitle(pdf ? tr("Export Selection as PDF") : tr("Export Selection as PNG (300 dpi)"));
   auto *form = new QFormLayout(&dlg);
   auto *row = new QHBoxLayout();
   auto *edit = new QLineEdit(QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
                                  .filePath(pdf ? "ChromaZ_selection.pdf" : "ChromaZ_selection.png"), &dlg);
-  auto *browse = new QPushButton("Browse...", &dlg);
+  auto *browse = new QPushButton(tr("Browse..."), &dlg);
   row->addWidget(edit, 1);
   row->addWidget(browse);
-  form->addRow("File:", row);
-  auto *only = new QCheckBox("Only the selected read (header rows and this read)", &dlg);
+  form->addRow(tr("File:"), row);
+  auto *only = new QCheckBox(tr("Only the selected read (header rows and this read)"), &dlg);
   only->setEnabled(selTrack >= 0 && selTrack < static_cast<int>(tracks.size()));
   form->addRow(only);
   const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
-  auto *hint = new QLabel(hasSel ? QString("Columns %1–%2").arg(std::min(selStartCol, selEndCol) + 1).arg(std::max(selStartCol, selEndCol) + 1)
-                                 : QStringLiteral("No selection: the whole alignment"), &dlg);
+  auto *hint = new QLabel(hasSel ? tr("Columns %1–%2").arg(std::min(selStartCol, selEndCol) + 1).arg(std::max(selStartCol, selEndCol) + 1)
+                                 : tr("No selection: the whole alignment"), &dlg);
   form->addRow(hint);
   auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
   form->addRow(box);
@@ -5285,7 +5302,7 @@ void ContigWidget::exportSelectionPdfDialog() {
   const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
   const int c0 = hasSel ? std::min(selStartCol, selEndCol) : 0, c1 = hasSel ? std::max(selStartCol, selEndCol) : getMaxCols() - 1;
   QString why;
-  if (!exportFragmentPdf(path, c0, c1, onlyRead ? selTrack : -1, &why)) QMessageBox::warning(this, "Export Selection as PDF", why + "\n" + path);
+  if (!exportFragmentPdf(path, c0, c1, onlyRead ? selTrack : -1, &why)) QMessageBox::warning(this, tr("Export Selection as PDF"), why + "\n" + path);
   else emit statusMessage("PDF written: " + QDir::toNativeSeparators(path));
 }
 
@@ -5296,6 +5313,6 @@ void ContigWidget::exportSelectionPngDialog() {
   const bool hasSel = selStartCol >= 0 && selEndCol >= 0;
   const int c0 = hasSel ? std::min(selStartCol, selEndCol) : 0, c1 = hasSel ? std::max(selStartCol, selEndCol) : getMaxCols() - 1;
   QString why;
-  if (!exportFragmentPng(path, c0, c1, onlyRead ? selTrack : -1, 300.0, &why)) QMessageBox::warning(this, "Export Selection as PNG", why + "\n" + path);
+  if (!exportFragmentPng(path, c0, c1, onlyRead ? selTrack : -1, 300.0, &why)) QMessageBox::warning(this, tr("Export Selection as PNG"), why + "\n" + path);
   else emit statusMessage("PNG (300 dpi) written: " + QDir::toNativeSeparators(path));
 }

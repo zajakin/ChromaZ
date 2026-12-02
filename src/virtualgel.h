@@ -20,6 +20,7 @@ struct GelLane {
 
 // Рисует гель: лестница слева, дорожки с фрагментами, логарифмическая шкала подвижности.
 class GelWidget : public QWidget {
+  Q_OBJECT
 public:
   explicit GelWidget(QWidget *parent = nullptr);
   void setLanes(const std::vector<GelLane> &l);
@@ -33,6 +34,7 @@ private:
 };
 
 class VirtualGelDialog : public QDialog {
+  Q_OBJECT
 public:
   VirtualGelDialog(const QString &seqTitle, int seqLength, std::vector<GelEnzyme> enzymes, QWidget *parent = nullptr);
   ~VirtualGelDialog() override;

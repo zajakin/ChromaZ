@@ -61,6 +61,7 @@ jobs:
         apt-get update
         apt-get install -y qt6-base-dev qt6-base-dev-tools libqt6widgets6 libqt6gui6 libqt6core6 \
                            qt6-speech-dev qt6-speech-speechd-plugin speech-dispatcher libqt6printsupport6 \
+                           qt6-l10n-tools qt6-translations-l10n \
                            cmake make build-essential librsvg2-bin ca-certificates
         # Внешние программы — только для тестов (в пакет не входят): без них тесты Bowtie 2, minimap2 и
         # Primer3 пропускаются.
@@ -68,7 +69,7 @@ jobs:
 
         rsvg-convert -f png -w 256 -h 256 src/app.svg -o chromaz.png
 
-        cmake -B build-linux -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="$VER"
+        cmake -B build-linux -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="$VER" -DCHROMAZ_REQUIRE_TRANSLATIONS=ON
         cmake --build build-linux -j$(nproc)
         QT_QPA_PLATFORM=offscreen ctest --test-dir build-linux --output-on-failure
 
@@ -206,7 +207,7 @@ jobs:
 
     - name: Configure CMake
       run: |
-        cmake -B build -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="${{ env.APP_VERSION }}"
+        cmake -B build -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="${{ env.APP_VERSION }}" -DCHROMAZ_REQUIRE_TRANSLATIONS=ON
 
     - name: Build ChromaZ
       run: |
@@ -400,6 +401,7 @@ jobs:
           -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
           -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
           -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+          -DCHROMAZ_REQUIRE_TRANSLATIONS=ON \
           -DAPP_VERSION="${{ env.APP_VERSION }}"
 
     - name: Build ChromaZ

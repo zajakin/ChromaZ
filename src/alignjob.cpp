@@ -1,3 +1,4 @@
+#include <QCoreApplication>
 #include "alignjob.h"
 #include "msa.h"
 #include "ab1parser.h"
@@ -14,6 +15,13 @@
 #include <thread>
 
 namespace {
+// Сообщения для окна (контекст перевода AlignJob); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(AlignJob)
+};
+} // namespace
+
+namespace {
 
 std::string cleanSeq(const QString &raw) {
   std::string in = raw.toStdString(), out;
@@ -24,9 +32,10 @@ std::string cleanSeq(const QString &raw) {
 
 QString fromStd(const std::string &s) { return QString::fromStdString(s); }
 
-const char *kOutOfMemory =
+const char *kOutOfMemory = QT_TRANSLATE_NOOP(
+    "AlignJob",
     "Not enough memory for the alignment. Use the Wavefront (WFA) algorithm, Bowtie 2 or minimap2 "
-    "(they need a loaded reference), a shorter reference, or fewer threads.";
+    "(they need a loaded reference), a shorter reference, or fewer threads.");
 
 // Число потоков по умолчанию: не больше 8 — каждый держит свои матрицы динамического
 // программирования. Явное значение (поле Threads / --threads) ограничивается только бюджетом памяти.
@@ -73,22 +82,23 @@ bool parallelFor(int n, int threads, const std::atomic<bool> &cancel, const std:
     for (auto &th : pool) th.join();
   }
   if (failed.load() && error) {
-    *error = outOfMemory ? QString::fromLatin1(kOutOfMemory)
-                         : QString("Alignment failed: %1").arg(QString::fromLocal8Bit(what));
+    if (outOfMemory) *error = QCoreApplication::translate("AlignJob", kOutOfMemory);
+    else *error = Text::tr("Alignment failed: %1").arg(QString::fromLocal8Bit(what));
   }
   return !failed.load();
 }
 
+// Названия — те же, что в меню алгоритмов главного окна (общий перевод, контекст MainWindow).
 QString algorithmName(AlignmentAlgorithm a) {
   switch (a) {
-  case AlignmentAlgorithm::OverlapCAP3:     return "Overlap (CAP3-style)";
-  case AlignmentAlgorithm::AffineGapBlock:  return "Gotoh (Affine)";
+  case AlignmentAlgorithm::OverlapCAP3:     return QCoreApplication::translate("MainWindow", "Overlap (CAP3-style)");
+  case AlignmentAlgorithm::AffineGapBlock:  return QCoreApplication::translate("MainWindow", "Gotoh (Affine)");
   case AlignmentAlgorithm::NeedlemanWunsch: return "Needleman-Wunsch";
   case AlignmentAlgorithm::SmithWaterman:   return "Smith-Waterman";
-  case AlignmentAlgorithm::BlastSeedExtend: return "Seed & Extend (BLAST-like)";
-  case AlignmentAlgorithm::BandedGlobal:    return "Banded DP";
+  case AlignmentAlgorithm::BlastSeedExtend: return QCoreApplication::translate("MainWindow", "Seed & Extend (BLAST-like)");
+  case AlignmentAlgorithm::BandedGlobal:    return QCoreApplication::translate("MainWindow", "Banded DP");
   case AlignmentAlgorithm::Wavefront:       return "Wavefront (WFA)";
-  case AlignmentAlgorithm::InternalClustal: return "Clustal-style";
+  case AlignmentAlgorithm::InternalClustal: return QCoreApplication::translate("MainWindow", "Clustal-style");
   case AlignmentAlgorithm::Bowtie2:         return "Bowtie 2";
   case AlignmentAlgorithm::Minimap2:        return "minimap2";
   }
@@ -108,7 +118,7 @@ int threadsWithinBudget(AlignmentAlgorithm algo, qint64 refLen, qint64 maxReadLe
   if (per <= 0.0) return T;
   if (per > kAlignMemoryBudgetBytes) {
     if (error) {
-      *error = QString("The %1 algorithm needs about %2 of memory to align one read here (reference %3 bp, "
+      *error = Text::tr("The %1 algorithm needs about %2 of memory to align one read here (reference %3 bp, "
                        "longest read %4 bp), more than the %5 limit. Use the Wavefront (WFA) algorithm, "
                        "Bowtie 2 or minimap2 (they need a loaded reference), or a shorter reference.")
                  .arg(algorithmName(algo), formatBytes(per)).arg(refLen).arg(maxReadLen)
@@ -329,25 +339,25 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
   const QString name = algorithmName(in.algo);
   const QString ref = in.reference;
   if (ref.isEmpty()) {
-    out.error = QString("%1 aligns reads to a reference sequence: load one first (Load Reference).").arg(name);
+    out.error = Text::tr("%1 aligns reads to a reference sequence: load one first (Load Reference).").arg(name);
     return out;
   }
   const Bowtie2::Tools tools{in.bowtie2Align, in.bowtie2Build};
   if (bowtie ? !tools.found() : in.minimap2.isEmpty()) {
-    out.error = QString("%1 was not found. Install it (Alignment → External Tools…) or choose another algorithm.").arg(name);
+    out.error = Text::tr("%1 was not found. Install it (Alignment → External Tools…) or choose another algorithm.").arg(name);
     return out;
   }
   if (!bowtie) {
     // minimap2: версия не ниже 2.19, у пресета может быть свой минимум (lr:hq — 2.27).
     const QString ver = Minimap2::version(in.minimap2);
     if (!Minimap2::versionAtLeast(ver, 2, Minimap2::kMinMinor)) {
-      out.error = QString("minimap2 %1 is too old: version 2.%2 or later is needed — update minimap2.")
-                      .arg(ver.isEmpty() ? QStringLiteral("(unknown version)") : ver).arg(Minimap2::kMinMinor);
+      out.error = Text::tr("minimap2 %1 is too old: version 2.%2 or later is needed — update minimap2.")
+                      .arg(ver.isEmpty() ? Text::tr("(unknown version)") : ver).arg(Minimap2::kMinMinor);
       return out;
     }
     for (const Minimap2::Preset &p : Minimap2::presets()) {
       if (p.id == in.minimap2Preset && !Minimap2::versionAtLeast(ver, 2, p.minMinor)) {
-        out.error = QString("The %1 preset needs minimap2 2.%2 or later (installed: %3).").arg(p.id).arg(p.minMinor).arg(ver);
+        out.error = Text::tr("The %1 preset needs minimap2 2.%2 or later (installed: %3).").arg(p.id).arg(p.minMinor).arg(ver);
         return out;
       }
     }
@@ -394,7 +404,7 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
   }
   if (!ran) {
     if (cancel.load()) { out.cancelled = true; return out; }
-    out.error = err.isEmpty() ? QString("%1 failed.").arg(name) : err;
+    out.error = err.isEmpty() ? Text::tr("%1 failed.").arg(name) : err;
     return out;
   }
 
@@ -471,8 +481,8 @@ AlignJobOutput runExternalJob(const AlignJobInput &in, const std::vector<QString
   out.reference = ref;
   out.autoReference = false;
   const QString who = bowtie ? name : QString("%1 (%2)").arg(name, in.minimap2Preset);
-  out.info = QString("%1: %2 aligned, %3 not aligned").arg(who).arg(aligned).arg(notAligned);
-  if (clippedReads > 0) out.info += QString("; %1 long read(s) clipped at the reference ends").arg(clippedReads);
+  out.info = Text::tr("%1: %2 aligned, %3 not aligned").arg(who).arg(aligned).arg(notAligned);
+  if (clippedReads > 0) out.info += Text::tr("; %n long read(s) clipped at the reference ends", nullptr, clippedReads);
   return out;
 }
 
@@ -513,12 +523,12 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
   std::atomic<int> done{0};
   int total = nonEmpty * (1 + rounds) + (int)voters.size() + (msaMode ? nonEmpty * (1 + rounds) : 0);
   auto tick = [&](const QString &stage) { int d = ++done; if (progress) progress(std::min(d, total), total, stage); };
-  auto stageMsg = [&](const char *s) { if (progress) progress(done.load(), total, QString::fromLatin1(s)); };
+  auto stageMsg = [&](const QString &s) { if (progress) progress(done.load(), total, s); };
 
   QString jobError;               // причина сбоя (не отмены) — заполняется ниже
   auto finishStopped = [&]() {
     if (cancel.load()) { out.cancelled = true; return out; }
-    out.error = jobError.isEmpty() ? QString("Alignment failed.") : jobError;
+    out.error = jobError.isEmpty() ? Text::tr("Alignment failed.") : jobError;
     return out;
   };
 
@@ -532,7 +542,8 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
     if (!in.autoRC || in.tracks[seedIdx].fixedOrientation) {
       if (in.tracks[seedIdx].fixedRC) seed = Ab1Parser::reverseComplement(seed);
     } else if (!voters.empty()) {
-      stageMsg("Choosing seed orientation");
+      const QString seedStage = Text::tr("Choosing seed orientation");
+      stageMsg(seedStage);
       const int T = threadsWithinBudget(in.algo, seed.length(), maxReadLen, in.threads, &jobError);
       if (T == 0) return finishStopped();
       std::atomic<int> fwdVotes{0}, revVotes{0};
@@ -542,7 +553,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
         AlignmentResult f = AlignmentEngine::alignSemiGlobal(seed, read, in.algo, AlignmentEngine::RcMode::ForceForward);
         AlignmentResult r = AlignmentEngine::alignSemiGlobal(seed, Ab1Parser::reverseComplement(read), in.algo, AlignmentEngine::RcMode::ForceForward);
         if (r.score > f.score) ++revVotes; else ++fwdVotes;
-        tick("Choosing seed orientation");
+        tick(seedStage);
       }, &jobError);
       if (!ok || cancel.load()) return finishStopped();
       if (revVotes > fwdVotes) seed = Ab1Parser::reverseComplement(seed);
@@ -558,7 +569,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
     const int T = threadsWithinBudget(in.algo, reference.length(), maxReadLen, in.threads, &jobError);
     if (T == 0) return false;
     if (T < resolveThreads(in.threads) && T < nonEmpty)
-      out.info = QString("threads limited to %1 to fit the memory budget").arg(T);
+      out.info = Text::tr("threads limited to %1 to fit the memory budget").arg(T);
     std::vector<QString> oriented(n);
     bool ok = parallelFor(n, T, cancel, [&](int i) {
       AlignJobTrackOut &o = out.tracks[i];
@@ -580,11 +591,11 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
       std::vector<int> idx;
       std::vector<std::string> rows{reference.toStdString()};
       for (int i = 0; i < n; ++i) if (out.tracks[i].valid) { idx.push_back(i); rows.push_back(oriented[i].toStdString()); }
-      stageMsg("Progressive multiple alignment");
+      stageMsg(Text::tr("Progressive multiple alignment"));
       auto cancelFn = [&]() { return cancel.load(); };
       std::vector<std::string> msa = Msa::progressiveAlign(rows, cancelFn);
       if (cancel.load()) return false;
-      if (msa.empty()) { jobError = "The progressive multiple alignment failed."; return false; }
+      if (msa.empty()) { jobError = Text::tr("The progressive multiple alignment failed."); return false; }
       const std::string &r0 = msa[0];
       for (size_t k = 0; k < idx.size(); ++k) {
         const std::string &rk = msa[k + 1];
@@ -609,7 +620,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
     return true;
   };
 
-  if (!alignAll(ref, "Aligning reads")) return finishStopped();
+  if (!alignAll(ref, Text::tr("Aligning reads"))) return finishStopped();
 
   // ---- итеративное уточнение: консенсус становится новым референсом
   for (int round = 0; round < rounds; ++round) {
@@ -619,7 +630,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
     QString cons = consensusFromMaster(m, consVoters);
     if (cons.isEmpty() || cons == ref) break;
     ref = cons;
-    if (!alignAll(ref, QString("Refining consensus (round %1)").arg(round + 1))) return finishStopped();
+    if (!alignAll(ref, Text::tr("Refining consensus (round %1)").arg(round + 1))) return finishStopped();
     out.refineRounds = round + 1;
   }
 
@@ -636,11 +647,11 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
     return runAlignJobImpl(in, cancel, progress);
   } catch (const std::bad_alloc &) {
     AlignJobOutput out;
-    out.error = QString::fromLatin1(kOutOfMemory);
+    out.error = QCoreApplication::translate("AlignJob", kOutOfMemory);
     return out;
   } catch (const std::exception &e) {
     AlignJobOutput out;
-    out.error = QString("Alignment failed: %1").arg(QString::fromLocal8Bit(e.what()));
+    out.error = Text::tr("Alignment failed: %1").arg(QString::fromLocal8Bit(e.what()));
     return out;
   }
 }

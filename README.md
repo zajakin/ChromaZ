@@ -146,7 +146,11 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 * **`.ChromaZ` projects**: reads, traces, orientations, gaps and edits, the reference with its annotations, bookmarks and the consensus mode — zlib-compressed JSON, saved atomically; older plain-JSON projects still open (older ChromaZ versions cannot open the compressed format).
 
 ### 🧰 Toolbars
-At first launch six toolbar rows show every button even in a 1280×800 window: *File & Project*; *Alignment & Assembly*; *View & Zoom*; *Edit & Navigation* with *Text-to-Speech Controls*; *Analysis & Tools*; *Results & Annotations* (🗂 Analysis Panel, 🏷 Features, 📋 Differences, 🎯 Primers, 🛠 Design Primers…, ➡ ORFs, 🔖 Bookmark). Related actions share one button with an arrow menu; menus repeat the buttons. Right-click a toolbar to hide or show toolbars.
+At first launch six toolbar rows show every button even in a 1280×800 window (in every interface language): *File & Project*; *Alignment & Assembly*; *View & Zoom*; *Edit & Navigation* with *Text-to-Speech Controls*; *Analysis & Tools*; *Results & Annotations* (🗂 Analysis Panel, 🏷 Features, 📋 Differences, 🎯 Primers, 🛠 Design Primers…, ➡ ORFs, 🔖 Bookmark). Related actions share one button with an arrow menu; menus repeat the buttons. Right-click a toolbar to hide or show toolbars.
+
+### 🌐 Interface Language
+* **English, Russian, German, Spanish, Portuguese (Brazil), Latvian, Chinese (Simplified) and Hindi**. By default ChromaZ follows the language of the system; *View → 🌐 Language* and the **🌐** button on the *File & Project* toolbar choose another one, which is used after a restart. The standard Qt dialogs and buttons are translated too (Qt has no Hindi translation, so they stay in English there).
+* Batch mode (`--quit`), the command-line help and the exported files (FASTA, GenBank, TSV, SCF) are always in English, so scripts and other programs read them the same way.
 
 ---
 
@@ -262,6 +266,7 @@ ChromaZ nanopore.fastq -r plasmid.fasta -a minimap2 --max-reads 300 --export-fas
 * C++17 compiler (GCC 11+, Clang 14+, MSVC 2019+)
 * CMake 3.16+
 * Qt 6 with the `Core`, `Gui`, `Widgets`, `Test`, `TextToSpeech` and `PrintSupport` modules
+* Qt Linguist tools (`lrelease`) to build the translations into the program, and the Qt translations for the standard dialogs: on Debian/Ubuntu `sudo apt install qt6-l10n-tools qt6-translations-l10n`; the Qt online installer and `brew install qt` include them. Without `lrelease` ChromaZ is built in English only (with a warning)
 * Optional, for the tests and the features that use them: Bowtie 2, minimap2 and Primer3 (`sudo apt install bowtie2 minimap2 primer3`)
 
 ### Linux Build (Debian Trixie / Ubuntu 24.04+)
@@ -274,17 +279,34 @@ cmake --build build -j$(nproc)
 ```
 
 ### Tests
-`ctest --test-dir build` (or `./build/ChromaZTests`) runs 107 unit tests of the code without the GUI:
+`ctest --test-dir build` (or `./build/ChromaZTests`) runs 108 unit tests of the code without the GUI:
 * file parsers — AB1, SCF v2/v3 (including damaged files), FASTA, FASTQ, GenBank features and locations, SnapGene `.dna`;
 * alignment — exact and reverse-complement reads, deleted bases that survive re-alignment, consensus refinement, progressive MSA, the auto-contig seed for reads of several clones, the memory estimate and cancellation;
 * consensus — majority and quality-weighted votes, gaps and margins, IUPAC codes, quality of reverse reads;
 * trimming (Mott and threshold), point heteroplasmy, SAM parsing;
 * Bowtie 2, minimap2 and Primer3 — real runs when the programs are installed (skipped otherwise), the download helpers, portable mode;
 * genetic codes, translation, ORFs, protein properties, restriction sites and site counts, differences and their effects in CDS, primer sites, search, coordinates, the GC window;
-* exports (FASTA, FASTQ, SCF round trip), projects, the command-line parser, $T_m$ formulas, the virtual gel and the lab calculators (checked against Biopython 1.85 values).
+* exports (FASTA, FASTQ, SCF round trip), projects, the command-line parser, the choice of the interface language, $T_m$ formulas, the virtual gel and the lab calculators (checked against Biopython 1.85 values).
+
+### Translations
+The texts of the interface are translated with [Qt Linguist](https://doc.qt.io/qt-6/qtlinguist-index.html). The translations are in `src/translations/chromaz_<language>.ts`; when ChromaZ is built, `lrelease` turns them into `.qm` files inside the program. `chromaz_en.ts` holds only the English plural forms («1 read», «2 reads»).
+```bash
+cmake --build build --target update_translations    # take the new and changed texts from the sources (lupdate)
+linguist src/translations/chromaz_ru.ts             # translate them in Qt Linguist
+cmake --build build                                  # build ChromaZ with the translation
+```
+A new language — for example French:
+```bash
+lupdate -no-obsolete -locations relative src -ts src/translations/chromaz_fr.ts
+cmake -B build -S src                                # CMake finds the new .ts file
+linguist src/translations/chromaz_fr.ts
+cmake --build build
+```
+The language then appears in *View → 🌐 Language*; a regional variant is named like the Qt translation of the standard dialogs (`zh_CN`, `pt_BR`). Keep the placeholders (`%1`, `%n`), the HTML tags and the emoji at the start of the texts; give all plural forms of `%n` texts; do not translate the names of programs, enzymes and primers or the units.
 
 ### CI and Signed Releases
 * The unit tests run on Linux, Windows and macOS for every push and pull request; Bowtie 2, minimap2 and Primer3 are installed in CI only for the tests and checks and are never packaged.
+* CI builds with `-DCHROMAZ_REQUIRE_TRANSLATIONS=ON`: a release cannot be built without the translations; the build log shows how many texts of each translation are unfinished.
 * A release is created once all three platforms build, with the installers, the portable ZIP and `SHA256SUMS.txt`; the Chocolatey packages `chromaz` and `chromaz.portable` are published from the release.
 * The Windows builds of minimap2 and Primer3 offered by **Download…** are made by the manual workflow *Build external tools for Windows* (`.github/workflows/tools.yml`) from the unmodified sources, as pre-releases `tools-<program>-<version>`.
 * Installers are signed automatically when these repository secrets exist (otherwise unsigned installers are built):

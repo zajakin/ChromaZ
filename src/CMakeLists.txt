@@ -161,6 +161,8 @@ add_executable(ChromaZ WIN32
     minimapwidget.h
     cli.cpp
     cli.h
+    i18n.cpp
+    i18n.h
     resources.qrc
 )
 
@@ -199,6 +201,68 @@ if(WIN32)
 endif()
 
 target_link_libraries(ChromaZ PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::TextToSpeech Qt6::PrintSupport Threads::Threads)
+
+# ---- Перевод интерфейса (Qt Linguist) ----
+# translations/chromaz_<код>.ts → chromaz_<код>.qm в ресурсах :/i18n/ вместе с qtbase_<код>.qm из
+# установки Qt (стандартные окна и кнопки). chromaz_en.ts — только формы множественного числа
+# английского текста («%n read(s)» → «1 read», «2 reads»). .qm собирает lrelease из Qt; без него — готовые .qm из
+# CHROMAZ_PREBUILT_QM_DIR (локальная сборка в образе без инструментов Qt Linguist), иначе — без перевода.
+file(GLOB CHROMAZ_TS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/translations/chromaz_*.ts")
+set(CHROMAZ_PREBUILT_QM_DIR "" CACHE PATH "Folder with ready chromaz_<lang>.qm files, used when lrelease is not found")
+# Сборки релиза (CI): без перевода — ошибка, а не предупреждение.
+option(CHROMAZ_REQUIRE_TRANSLATIONS "Fail when a translation cannot be built" OFF)
+find_program(CHROMAZ_LRELEASE NAMES lrelease lrelease-qt6
+    HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBEXECS}")
+find_program(CHROMAZ_LUPDATE NAMES lupdate lupdate-qt6
+    HINTS "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_BINS}" "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBEXECS}")
+set(CHROMAZ_I18N_DIR "${CMAKE_CURRENT_BINARY_DIR}/i18n")
+file(MAKE_DIRECTORY "${CHROMAZ_I18N_DIR}")
+set(CHROMAZ_QM_FILES "")
+foreach(ts IN LISTS CHROMAZ_TS_FILES)
+    get_filename_component(base "${ts}" NAME_WE)            # chromaz_ru
+    string(REPLACE "chromaz_" "" lang "${base}")
+    set(qm "${CHROMAZ_I18N_DIR}/${base}.qm")
+    if(CHROMAZ_LRELEASE)
+        add_custom_command(OUTPUT "${qm}"
+            COMMAND "${CHROMAZ_LRELEASE}" "${ts}" -qm "${qm}"   # в журнале сборки — число непереведённых строк
+            DEPENDS "${ts}"
+            COMMENT "lrelease ${base}.ts"
+            VERBATIM)
+    elseif(CHROMAZ_PREBUILT_QM_DIR AND EXISTS "${CHROMAZ_PREBUILT_QM_DIR}/${base}.qm")
+        configure_file("${CHROMAZ_PREBUILT_QM_DIR}/${base}.qm" "${qm}" COPYONLY)
+    elseif(CHROMAZ_REQUIRE_TRANSLATIONS)
+        message(FATAL_ERROR "lrelease was not found (Qt Linguist tools, e.g. the qt6-l10n-tools package): ${base}.qm cannot be built")
+    else()
+        message(WARNING "lrelease was not found and there is no ready ${base}.qm: the ${lang} translation is not built")
+        continue()
+    endif()
+    list(APPEND CHROMAZ_QM_FILES "${qm}")
+    if(lang STREQUAL "en")
+        continue()   # стандартные окна Qt и так английские
+    endif()
+    set(qtqm "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_TRANSLATIONS}/qtbase_${lang}.qm")
+    if(EXISTS "${qtqm}")
+        configure_file("${qtqm}" "${CHROMAZ_I18N_DIR}/qtbase_${lang}.qm" COPYONLY)
+        list(APPEND CHROMAZ_QM_FILES "${CHROMAZ_I18N_DIR}/qtbase_${lang}.qm")
+    else()
+        message(STATUS "qtbase_${lang}.qm was not found in the Qt installation: standard Qt dialogs stay in English")
+    endif()
+endforeach()
+if(CHROMAZ_QM_FILES)
+    qt_add_resources(ChromaZ "chromaz_i18n" PREFIX "/i18n" BASE "${CHROMAZ_I18N_DIR}" FILES ${CHROMAZ_QM_FILES})
+endif()
+# cmake --build build --target update_translations — обновить .ts по исходникам (нужен lupdate);
+# chromaz_en.ts — с -pluralonly.
+set(CHROMAZ_TS_PLURAL "${CMAKE_CURRENT_SOURCE_DIR}/translations/chromaz_en.ts")
+set(CHROMAZ_TS_FULL ${CHROMAZ_TS_FILES})
+list(REMOVE_ITEM CHROMAZ_TS_FULL "${CHROMAZ_TS_PLURAL}")
+if(CHROMAZ_LUPDATE AND CHROMAZ_TS_FULL)
+    add_custom_target(update_translations
+        COMMAND "${CHROMAZ_LUPDATE}" -silent -no-obsolete -locations relative "${CMAKE_CURRENT_SOURCE_DIR}" -ts ${CHROMAZ_TS_FULL}
+        COMMAND "${CHROMAZ_LUPDATE}" -silent -no-obsolete -locations relative -pluralonly "${CMAKE_CURRENT_SOURCE_DIR}" -ts "${CHROMAZ_TS_PLURAL}"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        VERBATIM)
+endif()
 
 enable_testing()
 
@@ -260,6 +324,8 @@ add_executable(ChromaZTests
     trimming.h
     gelmath.h
     projectio.h
+    i18n.cpp
+    i18n.h
 )
 
 target_link_libraries(ChromaZTests PRIVATE Qt6::Core Qt6::Test Threads::Threads)

@@ -1,8 +1,16 @@
 #include "samalign.h"
 #include <QBuffer>
+#include <QCoreApplication>
 #include <QFile>
 #include <QProcess>
 #include <algorithm>
+
+namespace {
+// Сообщения для окна (контекст перевода ToolIO); в пакетном режиме переводчика нет — по-английски.
+struct Text {
+  Q_DECLARE_TR_FUNCTIONS(ToolIO)
+};
+} // namespace
 
 namespace Sam {
 
@@ -164,7 +172,7 @@ QString stderrSummary(const QByteArray &stderrText, int headLines, int tailLines
 bool writeFile(const QString &path, const QByteArray &data, QString *error) {
   QFile f(path);
   if (f.open(QIODevice::WriteOnly) && f.write(data) == data.size() && f.flush()) return true;
-  if (error) *error = QString("Could not write %1: %2").arg(path, f.errorString());
+  if (error) *error = Text::tr("Could not write %1: %2").arg(path, f.errorString());
   return false;
 }
 
@@ -176,7 +184,7 @@ bool runProgram(const QString &program, const QStringList &args, const QString &
   p.setStandardOutputFile(QProcess::nullDevice());   // результат программы пишут в файлы (-S, -o)
   p.start(program, args);
   if (!p.waitForStarted(30000)) {
-    if (error) *error = QString("%1 could not be started (%2): %3").arg(displayName, program, p.errorString());
+    if (error) *error = Text::tr("%1 could not be started (%2): %3").arg(displayName, program, p.errorString());
     return false;
   }
   // waitForFinished() у уже завершённого процесса возвращает false — поэтому проверяется состояние.
@@ -191,11 +199,11 @@ bool runProgram(const QString &program, const QStringList &args, const QString &
   const QString details = stderrSummary(p.readAllStandardError());
   const QString tail = details.isEmpty() ? QString() : QStringLiteral(":\n") + details;
   if (p.exitStatus() != QProcess::NormalExit) {
-    if (error) *error = QString("%1 stopped unexpectedly%2").arg(displayName, tail.isEmpty() ? QStringLiteral(".") : tail);
+    if (error) *error = Text::tr("%1 stopped unexpectedly%2").arg(displayName, tail.isEmpty() ? QStringLiteral(".") : tail);
     return false;
   }
   if (p.exitCode() != 0) {
-    if (error) *error = QString("%1 failed (exit code %2)%3").arg(displayName).arg(p.exitCode()).arg(tail.isEmpty() ? QStringLiteral(".") : tail);
+    if (error) *error = Text::tr("%1 failed (exit code %2)%3").arg(displayName).arg(p.exitCode()).arg(tail.isEmpty() ? QStringLiteral(".") : tail);
     return false;
   }
   return true;

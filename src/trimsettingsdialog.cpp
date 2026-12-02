@@ -9,41 +9,41 @@
 #include <QVBoxLayout>
 
 TrimSettingsDialog::TrimSettingsDialog(const Trimming::Settings &s, QWidget *parent) : QDialog(parent) {
-  setWindowTitle("Trim Settings");
+  setWindowTitle(tr("Trim Settings"));
   auto *layout = new QVBoxLayout(this);
-  auto *intro = new QLabel("«✂ Trim Low Quality» trims the low-quality ends of all reads at once with these settings.", this);
+  auto *intro = new QLabel(tr("«✂ Trim Low Quality» trims the low-quality ends of all reads at once with these settings."), this);
   intro->setWordWrap(true);
   layout->addWidget(intro);
 
   auto *form = new QFormLayout();
   modeCombo = new QComboBox(this);
-  modeCombo->addItem("Mott (error limit)", static_cast<int>(Trimming::Settings::Mott));
-  modeCombo->addItem("Phred threshold", static_cast<int>(Trimming::Settings::Threshold));
-  modeCombo->setToolTip("Mott keeps the stretch of the read with the best balance of quality (modified Mott algorithm);\n"
-                        "Phred threshold cuts bases below the threshold from both ends");
-  form->addRow("Method:", modeCombo);
+  modeCombo->addItem(tr("Mott (error limit)"), static_cast<int>(Trimming::Settings::Mott));
+  modeCombo->addItem(tr("Phred threshold"), static_cast<int>(Trimming::Settings::Threshold));
+  modeCombo->setToolTip(tr("Mott keeps the stretch of the read with the best balance of quality (modified Mott algorithm);\n"
+                        "Phred threshold cuts bases below the threshold from both ends"));
+  form->addRow(tr("Method:"), modeCombo);
 
   limitSpin = new QDoubleSpinBox(this);
   limitSpin->setRange(0.001, 0.5);
   limitSpin->setDecimals(3);
   limitSpin->setSingleStep(0.01);
-  limitSpin->setToolTip("Bases with an error probability above this limit count against the kept stretch (0.05 ≈ Phred 13)");
-  form->addRow("Error limit:", limitSpin);
+  limitSpin->setToolTip(tr("Bases with an error probability above this limit count against the kept stretch (0.05 ≈ Phred 13)"));
+  form->addRow(tr("Error limit:"), limitSpin);
 
   phredSpin = new QSpinBox(this);
   phredSpin->setRange(1, 60);
-  form->addRow("Minimum Phred:", phredSpin);
+  form->addRow(tr("Minimum Phred:"), phredSpin);
 
   minLengthSpin = new QSpinBox(this);
   minLengthSpin->setRange(0, 100000);
-  minLengthSpin->setSuffix(" bases");
-  minLengthSpin->setSpecialValueText("no limit");
-  minLengthSpin->setToolTip("Reads that would become shorter are not trimmed; they are listed in the status bar");
-  form->addRow("Keep reads whole if shorter than:", minLengthSpin);
+  minLengthSpin->setSuffix(tr(" bases"));
+  minLengthSpin->setSpecialValueText(tr("no limit"));
+  minLengthSpin->setToolTip(tr("Reads that would become shorter are not trimmed; they are listed in the status bar"));
+  form->addRow(tr("Keep reads whole if shorter than:"), minLengthSpin);
   layout->addLayout(form);
 
-  onLoadBox = new QCheckBox("Trim reads when loading", this);
-  onLoadBox->setToolTip("New reads are trimmed with these settings before they are aligned (one Undo step with the loading)");
+  onLoadBox = new QCheckBox(tr("Trim reads when loading"), this);
+  onLoadBox->setToolTip(tr("New reads are trimmed with these settings before they are aligned (one Undo step with the loading)"));
   layout->addWidget(onLoadBox);
 
   auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);

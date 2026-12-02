@@ -52,19 +52,19 @@ PrimersTab::PrimersTab(ContigWidget *c, QWidget *parent) : QWidget(parent), cont
     connect(b, &QPushButton::clicked, this, slot);
     buttons->addWidget(b);
   };
-  addButton("Add...", "Add a primer by name and sequence", &PrimersTab::addPrimerDialog);
-  addButton("Paste", "Add primers from the clipboard: lines «name<TAB>sequence» or FASTA", &PrimersTab::pasteFromClipboard);
-  addButton("Import FASTA...", "Add primers from a FASTA file", &PrimersTab::importFastaDialog);
-  addButton("Export FASTA...", "Save the selected primers (or all) as FASTA", &PrimersTab::exportFastaDialog);
-  addButton("Remove", "Remove the selected own primers (built-in primers can only be hidden)", &PrimersTab::removeSelected);
+  addButton(tr("Add..."), tr("Add a primer by name and sequence"), &PrimersTab::addPrimerDialog);
+  addButton(tr("Paste"), tr("Add primers from the clipboard: lines «name<TAB>sequence» or FASTA"), &PrimersTab::pasteFromClipboard);
+  addButton(tr("Import FASTA..."), tr("Add primers from a FASTA file"), &PrimersTab::importFastaDialog);
+  addButton(tr("Export FASTA..."), tr("Save the selected primers (or all) as FASTA"), &PrimersTab::exportFastaDialog);
+  addButton(tr("Remove"), tr("Remove the selected own primers (built-in primers can only be hidden)"), &PrimersTab::removeSelected);
   layout->addLayout(buttons);
 
   table = new QTableWidget(this);
   table->setObjectName("PrimersTable");
   table->setColumnCount(9);
-  table->setHorizontalHeaderLabels({"Show", "Name", "Sequence (5'→3')", "Length", "Tm °C", "GC %", "Sites (Ref)", "Sites (Cons)", "Note"});
-  table->horizontalHeaderItem(0)->setToolTip("Show the binding sites on the header and use the primer for vector trimming");
-  table->horizontalHeaderItem(4)->setToolTip("Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)");
+  table->setHorizontalHeaderLabels({tr("Show"), tr("Name"), tr("Sequence (5'→3')"), tr("Length"), tr("Tm °C"), tr("GC %"), tr("Sites (Ref)"), tr("Sites (Cons)"), tr("Note")});
+  table->horizontalHeaderItem(0)->setToolTip(tr("Show the binding sites on the header and use the primer for vector trimming"));
+  table->horizontalHeaderItem(4)->setToolTip(tr("Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)"));
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->setSelectionBehavior(QAbstractItemView::SelectRows);
   table->verticalHeader()->setVisible(false);
@@ -100,8 +100,8 @@ void PrimersTab::populate() {
     show->setData(kPrimerRole, r);
     table->setItem(r, 0, show);
     auto *name = new QTableWidgetItem(p.name);
-    if (p.builtIn) name->setToolTip("Built-in primer (Addgene sequencing primers list): can be hidden, not removed");
-    if (p.sessionOnly) name->setToolTip("Added for this session (--primers): not saved");
+    if (p.builtIn) name->setToolTip(tr("Built-in primer (Addgene sequencing primers list): can be hidden, not removed"));
+    if (p.sessionOnly) name->setToolTip(tr("Added for this session (--primers): not saved"));
     table->setItem(r, 1, name);
     table->setItem(r, 2, new QTableWidgetItem(p.seq));
     table->setItem(r, 3, new NumberItem(QString::number(p.seq.size()), p.seq.size()));
@@ -114,14 +114,14 @@ void PrimersTab::populate() {
       table->setItem(r, 6 + src, new NumberItem(n >= 0 ? QString::number(n) : QStringLiteral("–"), n));
     }
     QString note = p.note;
-    if (p.builtIn) note = note.isEmpty() ? QStringLiteral("built-in") : QStringLiteral("built-in: ") + note;
-    if (p.sessionOnly) note = QStringLiteral("this session: ") + note;
+    if (p.builtIn) note = note.isEmpty() ? tr("built-in") : tr("built-in: %1").arg(note);
+    if (p.sessionOnly) note = tr("this session: %1").arg(note);
     table->setItem(r, 8, new QTableWidgetItem(note));
     if (p.show) ++shown;
   }
   table->setSortingEnabled(true);
   table->resizeColumnsToContents();
-  summary->setText(QString("%1 primers, %2 shown").arg(lib.size()).arg(shown));
+  summary->setText(tr("%n primer(s), %1 shown", nullptr, static_cast<int>(lib.size())).arg(shown));
   populating = false;
 }
 
@@ -164,21 +164,21 @@ int PrimersTab::addPrimers(std::vector<Primer> list) {
 
 void PrimersTab::addPrimerDialog() {
   QDialog dlg(this);
-  dlg.setWindowTitle("Add Primer");
+  dlg.setWindowTitle(tr("Add Primer"));
   auto *form = new QFormLayout(&dlg);
   auto *name = new QLineEdit(&dlg);
   auto *seq = new QLineEdit(&dlg);
-  seq->setPlaceholderText("5'→3', IUPAC codes allowed");
+  seq->setPlaceholderText(tr("5'→3', IUPAC codes allowed"));
   auto *note = new QLineEdit(&dlg);
-  form->addRow("Name:", name);
-  form->addRow("Sequence:", seq);
-  form->addRow("Note:", note);
+  form->addRow(tr("Name:"), name);
+  form->addRow(tr("Sequence:"), seq);
+  form->addRow(tr("Note:"), note);
   auto *box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dlg);
   form->addRow(box);
   connect(box, &QDialogButtonBox::rejected, &dlg, &QDialog::reject);
   connect(box, &QDialogButtonBox::accepted, &dlg, [&]() {
     if (name->text().trimmed().isEmpty() || !Primers::isValidSequence(Primers::clean(seq->text()))) {
-      QMessageBox::warning(&dlg, "Add Primer", "Enter a name and a sequence of IUPAC nucleotide codes (A C G T R Y S W K M B D H V N).");
+      QMessageBox::warning(&dlg, tr("Add Primer"), tr("Enter a name and a sequence of IUPAC nucleotide codes (A C G T R Y S W K M B D H V N)."));
       return;
     }
     dlg.accept();
@@ -188,31 +188,31 @@ void PrimersTab::addPrimerDialog() {
   p.name = name->text().trimmed();
   p.seq = Primers::clean(seq->text());
   p.note = note->text().trimmed();
-  if (addPrimers({p}) == 0) QMessageBox::information(this, "Add Primer", "This primer is already in the library.");
+  if (addPrimers({p}) == 0) QMessageBox::information(this, tr("Add Primer"), tr("This primer is already in the library."));
 }
 
 void PrimersTab::pasteFromClipboard() {
   const std::vector<Primer> list = Primers::parseText(QApplication::clipboard()->text());
   if (list.empty()) {
-    QMessageBox::information(this, "Paste Primers", "The clipboard has no primers: expected lines «name<TAB>sequence» or FASTA.");
+    QMessageBox::information(this, tr("Paste Primers"), tr("The clipboard has no primers: expected lines «name<TAB>sequence» or FASTA."));
     return;
   }
   const int added = addPrimers(list);
-  summary->setText(summary->text() + QString(" · %1 pasted").arg(added));
+  summary->setText(summary->text() + tr(" · %1 pasted").arg(added));
 }
 
 void PrimersTab::importFastaDialog() {
-  const QString path = QFileDialog::getOpenFileName(this, "Import Primers", QString(), "FASTA (*.fasta *.fa *.fas *.txt);;All Files (*)");
+  const QString path = QFileDialog::getOpenFileName(this, tr("Import Primers"), QString(), tr("FASTA (*.fasta *.fa *.fas *.txt);;All Files (*)"));
   if (path.isEmpty()) return;
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly | QIODevice::Text)) {
-    QMessageBox::warning(this, "Import Primers", "The file could not be read:\n" + path);
+    QMessageBox::warning(this, tr("Import Primers"), tr("The file could not be read:\n") + path);
     return;
   }
   const std::vector<Primer> list = Primers::parseText(QString::fromUtf8(f.readAll()));
-  if (list.empty()) { QMessageBox::information(this, "Import Primers", "No primers were found in the file."); return; }
+  if (list.empty()) { QMessageBox::information(this, tr("Import Primers"), tr("No primers were found in the file.")); return; }
   const int added = addPrimers(list);
-  QMessageBox::information(this, "Import Primers", QString("%1 of %2 primers added (the others are already in the library).").arg(added).arg(list.size()));
+  QMessageBox::information(this, tr("Import Primers"), tr("%1 of %2 primers added (the others are already in the library).").arg(added).arg(list.size()));
 }
 
 void PrimersTab::exportFastaDialog() {
@@ -221,11 +221,11 @@ void PrimersTab::exportFastaDialog() {
   std::vector<Primer> list;
   if (sel.empty()) list = lib;
   else for (int i : sel) if (i >= 0 && i < static_cast<int>(lib.size())) list.push_back(lib[static_cast<size_t>(i)]);
-  const QString path = QFileDialog::getSaveFileName(this, "Export Primers", "primers.fasta", "FASTA (*.fasta *.fa)");
+  const QString path = QFileDialog::getSaveFileName(this, tr("Export Primers"), "primers.fasta", "FASTA (*.fasta *.fa)");
   if (path.isEmpty()) return;
   QSaveFile f(path);
   if (!f.open(QIODevice::WriteOnly | QIODevice::Text) || f.write(Primers::toFasta(list).toUtf8()) < 0 || !f.commit())
-    QMessageBox::warning(this, "Export Primers", "The file could not be written:\n" + path);
+    QMessageBox::warning(this, tr("Export Primers"), tr("The file could not be written:\n") + path);
 }
 
 void PrimersTab::removeSelected() {
@@ -245,5 +245,5 @@ void PrimersTab::removeSelected() {
     contig->setPrimers(std::move(kept));
   }
   if (builtIn > 0)
-    QMessageBox::information(this, "Remove Primers", "Built-in primers cannot be removed; untick «Show» to hide them.");
+    QMessageBox::information(this, tr("Remove Primers"), tr("Built-in primers cannot be removed; untick «Show» to hide them."));
 }

@@ -32,6 +32,7 @@
 #include "../seqexport.h"
 #include "../primer3.h"
 #include "../labcalc.h"
+#include "../i18n.h"
 
 namespace {
 
@@ -2501,6 +2502,37 @@ class TestChromaZ : public QObject {
     QCOMPARE(Cli::parseConsensusMode("best"), -1);
     QCOMPARE(static_cast<int>(ConsensusMode::Majority), 0);
     QCOMPARE(static_cast<int>(ConsensusMode::QualityWeighted), 1);
+  }
+
+  // ---------- язык интерфейса ----------
+  void testChooseLanguage() {
+    const QStringList avail{"ru"};
+    QCOMPARE(I18n::chooseLanguage("auto", {"ru-RU", "en-US"}, avail), QString("ru"));
+    QCOMPARE(I18n::chooseLanguage("", {"de-DE", "ru-RU"}, avail), QString("ru"));     // второй язык системы
+    QCOMPARE(I18n::chooseLanguage("auto", {"en-GB", "ru-RU"}, avail), QString("en"));  // английский выше русского
+    QCOMPARE(I18n::chooseLanguage("auto", {"de-DE"}, avail), QString("en"));           // перевода нет — английский
+    QCOMPARE(I18n::chooseLanguage("auto", {"ru_RU"}, avail), QString("ru"));           // «_» вместо «-»
+    QCOMPARE(I18n::chooseLanguage("ru", {"en-US"}, avail), QString("ru"));             // выбор пользователя важнее
+    QCOMPARE(I18n::chooseLanguage(" EN ", {"ru-RU"}, avail), QString("en"));
+    QCOMPARE(I18n::chooseLanguage("fr", {"fr-FR"}, avail), QString("en"));             // выбран язык без перевода
+    const QStringList many{"de", "es", "hi", "lv", "pt_BR", "ru", "zh_CN"};
+    QCOMPARE(I18n::chooseLanguage("auto", {"zh-CN"}, many), QString("zh_CN"));
+    QCOMPARE(I18n::chooseLanguage("auto", {"zh-Hans-CN"}, many), QString("zh_CN"));
+    QCOMPARE(I18n::chooseLanguage("auto", {"zh"}, many), QString("zh_CN"));
+    QCOMPARE(I18n::chooseLanguage("auto", {"zh-TW", "lv-LV"}, many), QString("lv"));  // традиционные иероглифы — не zh_CN
+    QCOMPARE(I18n::chooseLanguage("auto", {"de-AT"}, many), QString("de"));
+    QCOMPARE(I18n::chooseLanguage("auto", {"hi-IN"}, many), QString("hi"));
+    QCOMPARE(I18n::chooseLanguage("zh_cn", {"en-US"}, many), QString("zh_CN"));       // настройка — без учёта регистра
+    QCOMPARE(I18n::chooseLanguage("auto", {"pt-PT"}, many), QString("pt_BR"));        // тот же язык, другой регион
+    QCOMPARE(I18n::chooseLanguage("auto", {"pt-BR"}, many), QString("pt_BR"));
+    QCOMPARE(I18n::nativeName("en"), QString("English"));
+    QCOMPARE(I18n::nativeName("ru"), QString("Русский"));
+    QCOMPARE(I18n::nativeName("de"), QString("Deutsch"));
+    QCOMPARE(I18n::nativeName("lv"), QString("Latviešu"));
+    QCOMPARE(I18n::nativeName("es"), QString("Español"));
+    QCOMPARE(I18n::nativeName("zh_CN"), QString("简体中文"));
+    QCOMPARE(I18n::nativeName("pt_BR"), QString("Português (Brasil)"));
+    QCOMPARE(I18n::current(), QString("en"));   // в тестах перевод не ставится
   }
 };
 
