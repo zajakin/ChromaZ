@@ -7,7 +7,9 @@
 
 **Languages: [English](README.md) | [Русский](README_RU.md)**
 
-**ChromaZ** is a cross-platform desktop C++/Qt6 application for Sanger sequencing: contig assembly and alignment to a reference, chromatogram viewing and editing, point heteroplasmy detection, reference annotations and differences from the reference, primer libraries and primer design, restriction mapping and lab calculators.
+**ChromaZ** is a cross-platform desktop C++/Qt6 application for Sanger sequencing. It opens `.ab1` and `.scf` chromatograms and FASTA, FASTQ, GenBank and SnapGene `.dna` files, assembles the reads into a contig or aligns them to a reference (eight built-in algorithms, or Bowtie 2 and minimap2), and shows every read with its trace and base qualities under the consensus.
+
+In the same window you can trim and edit reads, find point heteroplasmy (double peaks), compare the consensus with an annotated reference, find primer binding sites and design primers with Primer3, translate sequences and list ORFs, map restriction sites and run a virtual gel, and use lab calculators. The results are exported as FASTA, FASTQ, GenBank, SCF, TSV, PDF or PNG, and the same steps run from the command line. ChromaZ runs on Windows, Linux and macOS and is free software under the MIT License.
 
 ---
 
@@ -35,6 +37,8 @@ Pre-compiled packages are on the [Releases](https://github.com/zajakin/ChromaZ/r
 
 The external programs Bowtie 2, minimap2 and Primer3 are not included in the packages — see [External tools](#-external-tools).
 
+What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
+
 ---
 
 ## 🌟 Key Features
@@ -48,7 +52,7 @@ The external programs Bowtie 2, minimap2 and Primer3 are not included in the pac
   * **Banded DP** — banded dynamic programming for long reads; **Wavefront (WFA)** — wavefront alignment.
   * **Clustal-style progressive MSA** — k-mer distance matrix → UPGMA guide tree → profile-to-profile alignment of all reads together with the reference.
 * **Bowtie 2 and minimap2** (separate programs, with a loaded reference): reads are mapped to the reference. minimap2 presets — `map-ont` (Sanger and Nanopore reads, default), `lr:hq` (accurate long reads, minimap2 2.27 or later), `map-hifi` (PacBio HiFi), `sr` (short reads) — are chosen in the list next to the algorithm or in *Alignment → minimap2 Preset*. Ends of long reads (over 2,000 bases) that stick out of the reference by more than 100 bases are trimmed instead of widening the alignment.
-* **Auto-contig or reference**: the longest read is the seed, or a reference is loaded from FASTA / GenBank / SnapGene `.dna` / TXT (*File → Load Reference Sequence…*, toolbar button 🎯); *Remove Reference* returns to the auto-contig.
+* **Auto-contig or reference**: the seed is the longest of the reads that overlap the most other reads (shared 16-mers on either strand; for reads of one template this is simply the longest read), or a reference is loaded from FASTA / GenBank / SnapGene `.dna` / TXT (*File → Load Reference Sequence…*, toolbar button 🎯); *Remove Reference* returns to the auto-contig.
 * **Large read sets**: for a FASTA/FASTQ file with more than 2,000 records a dialog offers to load all reads, a random sample or the longest N (`--max-reads` in batch mode).
 * **Background, multi-threaded alignment** on all CPU cores, with a progress bar and *Cancel*; the window stays responsive.
 * **Consensus refinement**: optional rounds (*Refine*) re-align all reads to the consensus of the previous round.
@@ -63,8 +67,13 @@ The external programs Bowtie 2, minimap2 and Primer3 are not included in the pac
 * **Four-colour trace plot** for `.ab1` and `.scf` (A — green, C — blue, G — black/yellow, T — red), **Phred quality colours** per base (green $Q \ge 30$, yellow $Q \ge 20$, red $Q < 20$) and 1-based rulers above every read, the consensus and the reference.
 * **✂ Trim Low Quality** — one click: the modified Mott algorithm with an error limit (0.05 by default) or a Phred threshold, with a minimum remaining length (50); the arrow opens *Trim Settings* (also "trim when files are loaded"). Command line: `--trim-mott`, `--trim-quality`.
 * **✂ Trim Vector Primers** — removes the primers shown in the primer library (M13, T7, SP6, pGEX…, at least 12 nt) from the read ends.
-* **Point heteroplasmy (double peaks)**: the **🔵 Heteroplasmy** button finds bases where a second peak stands out of the background noise — the method of PHFinder ([Suárez Menéndez et al., PeerJ 2023](https://doi.org/10.7717/peerj.16028)): the secondary peak must reach MR % of the main one (default 20), the secondary peaks of three neighbours on each side must stay below SR × it (0.4), and reads with mean quality below AQ (40) are skipped; the search can be limited to a reference region. Hits are marked in cyan in the header, in the read and on the mini-map; **◀ PH / PH ▶** jump between them, and the report (arrow next to the button) lists them per read with TSV export.
 * **Deleted bases** stay in the read with their trace and quality: a blank slot that is restored by typing a letter and survives re-alignment. Bases are removed for good only by trimming.
+
+### 🔵 Point Heteroplasmy
+* The **🔵 Heteroplasmy** button finds bases where a second peak stands out of the background noise — the method of PHFinder ([Suárez Menéndez et al., PeerJ 2023](https://doi.org/10.7717/peerj.16028)): the secondary peak must reach MR % of the main one (default 20), the secondary peaks of three neighbours on each side must stay below SR × it (0.4), and reads with mean quality below AQ (40) are skipped. The thresholds and a reference region to search are set in *⚙ Heteroplasmy Settings…* (the arrow next to the button).
+* Hits are marked in cyan in the header, in the read and on the mini-map; **◀ PH / PH ▶** jump between them.
+* **📋 Heteroplasmy Report…** (the same arrow): every double peak per read — strand, reference position, column, position in the read, called base, main and secondary peak, their ratio and heights, mean quality and the status of the read; double-click shows the peak in the alignment; TSV export.
+* Command line: `--heteroplasmy`, `--ph-main-ratio`, `--ph-secondary-ratio`, `--ph-min-quality`, `--ph-region`, `--export-ph`.
 
 ### 🗂 Analysis Panel & Header Rows
 * **🗂 Analysis Panel** (bottom dock) with tabs:
@@ -265,9 +274,9 @@ cmake --build build -j$(nproc)
 ```
 
 ### Tests
-`ctest --test-dir build` (or `./build/ChromaZTests`) runs 106 unit tests of the code without the GUI:
+`ctest --test-dir build` (or `./build/ChromaZTests`) runs 107 unit tests of the code without the GUI:
 * file parsers — AB1, SCF v2/v3 (including damaged files), FASTA, FASTQ, GenBank features and locations, SnapGene `.dna`;
-* alignment — exact and reverse-complement reads, deleted bases that survive re-alignment, consensus refinement, progressive MSA, the memory estimate and cancellation;
+* alignment — exact and reverse-complement reads, deleted bases that survive re-alignment, consensus refinement, progressive MSA, the auto-contig seed for reads of several clones, the memory estimate and cancellation;
 * consensus — majority and quality-weighted votes, gaps and margins, IUPAC codes, quality of reverse reads;
 * trimming (Mott and threshold), point heteroplasmy, SAM parsing;
 * Bowtie 2, minimap2 and Primer3 — real runs when the programs are installed (skipped otherwise), the download helpers, portable mode;

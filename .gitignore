@@ -72,5 +72,4 @@ Testing/
 *.Rproj
 .Rhistory
 data/
-f2p_*
-
+PLAN_SONNET.md
