@@ -72,7 +72,9 @@ jobs:
         cmake --build build-linux -j$(nproc)
         QT_QPA_PLATFORM=offscreen ctest --test-dir build-linux --output-on-failure
 
-        PKG_DIR="ChromaZ_Linux_Install_${VER}_amd64"
+        # Имена файлов релиза — без версии: ссылка releases/latest/download/<файл> всегда ведёт на
+        # последнюю версию (номер версии — внутри пакета и на странице релиза).
+        PKG_DIR="ChromaZ_Linux_Install_amd64"
         mkdir -p "$PKG_DIR/DEBIAN" "$PKG_DIR/usr/bin" "$PKG_DIR/usr/share/applications" "$PKG_DIR/usr/share/pixmaps"
 
         # Зависимости библиотек — из самого бинарника (версии той системы, где он собран), плюс то, что
@@ -156,7 +158,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: ChromaZ-Linux-Installer
-        path: ChromaZ_Linux_Install_${{ env.APP_VERSION }}_amd64.deb
+        path: ChromaZ_Linux_Install_amd64.deb
         retention-days: 30
 
 
@@ -285,7 +287,7 @@ jobs:
       shell: bash
       run: |
         makensis -DAPP_VERSION="${{ env.APP_VERSION }}" src/installer.nsi
-        mv ChromaZ_Setup.exe ChromaZ_Windows_Install_${{ env.APP_VERSION }}.exe
+        mv ChromaZ_Setup.exe ChromaZ_Windows_Install.exe
 
     - name: Sign installer (if a certificate is configured)
       if: ${{ env.HAS_WIN_CERT == 'true' }}
@@ -297,7 +299,7 @@ jobs:
         $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
         [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WIN_CERT_PFX_BASE64))
         $signtool = (Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Sort-Object FullName -Descending | Select-Object -First 1).FullName
-        & $signtool sign /f $pfx /p $env:WIN_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "ChromaZ_Windows_Install_${{ env.APP_VERSION }}.exe"
+        & $signtool sign /f $pfx /p $env:WIN_CERT_PASSWORD /fd sha256 /tr http://timestamp.digicert.com /td sha256 "ChromaZ_Windows_Install.exe"
         if ($LASTEXITCODE -ne 0) { throw "signtool failed" }
         Remove-Item $pfx
 
@@ -309,8 +311,8 @@ jobs:
         mkdir -p stage
         cp -r win stage/ChromaZ
         : > stage/ChromaZ/ChromaZ.portable
-        7z a -tzip "ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip" ./stage/ChromaZ
-        ls -la "ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip"
+        7z a -tzip "ChromaZ_Windows_Portable.zip" ./stage/ChromaZ
+        ls -la "ChromaZ_Windows_Portable.zip"
 
     - name: Check the portable archive
       continue-on-error: true
@@ -319,7 +321,7 @@ jobs:
         $ErrorActionPreference = 'Stop'
         $test = Join-Path $env:RUNNER_TEMP 'portable-test'
         Remove-Item $test -Recurse -Force -ErrorAction SilentlyContinue
-        Expand-Archive -Path "ChromaZ_Windows_Portable_$($env:APP_VERSION).zip" -DestinationPath $test
+        Expand-Archive -Path "ChromaZ_Windows_Portable.zip" -DestinationPath $test
         $app = Join-Path $test 'ChromaZ'
         if (-not (Test-Path (Join-Path $app 'ChromaZ.portable'))) { throw 'The portable marker is missing' }
         # Только для проверки: платформа offscreen (в архив не входит).
@@ -349,8 +351,8 @@ jobs:
       with:
         name: ChromaZ-Windows-Installer
         path: |
-          ChromaZ_Windows_Install_${{ env.APP_VERSION }}.exe
-          ChromaZ_Windows_Portable_${{ env.APP_VERSION }}.zip
+          ChromaZ_Windows_Install.exe
+          ChromaZ_Windows_Portable.zip
         retention-days: 30
 
   # Пакет Chocolatey публикуется отдельным workflow (.github/workflows/chocolatey.yml)
@@ -494,7 +496,7 @@ jobs:
 
     - name: Create DMG
       run: |
-        DMG="ChromaZ_macOS_Install_${{ env.APP_VERSION }}.dmg"
+        DMG="ChromaZ_macOS_Install.dmg"
         hdiutil create -volname "ChromaZ" -srcfolder "$APP_PATH" -ov -format UDZO "$DMG"
 
     - name: Sign, notarize and staple DMG (if configured)
@@ -505,7 +507,7 @@ jobs:
         APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
       run: |
-        DMG="ChromaZ_macOS_Install_${{ env.APP_VERSION }}.dmg"
+        DMG="ChromaZ_macOS_Install.dmg"
         codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$DMG"
         if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_PASSWORD" ]; then
           xcrun notarytool submit "$DMG" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
@@ -519,7 +521,7 @@ jobs:
       uses: actions/upload-artifact@v7
       with:
         name: ChromaZ-macOS-Installer
-        path: ChromaZ_macOS_Install_${{ env.APP_VERSION }}.dmg
+        path: ChromaZ_macOS_Install.dmg
         retention-days: 30
 
   # -------------------------------------------------------------------

@@ -33,6 +33,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 - The coverage dock became the Analysis Panel; the FASTA, GenBank and PNG exports moved to *File → Export*, ORF A and ORF B to *View → Header Rows*.
 - Only the visible part of the alignment is drawn, so long references scroll smoothly.
 - The Windows and macOS packages no longer contain the FFmpeg multimedia plug-in.
+- Release files no longer have the version in their names: `ChromaZ_Windows_Install.exe`, `ChromaZ_Windows_Portable.zip`, `ChromaZ_macOS_Install.dmg`, `ChromaZ_Linux_Install_amd64.deb`. So `https://github.com/zajakin/ChromaZ/releases/latest/download/<file>` always downloads the newest version; the version is on the release page, in *Help → About*, in the title of the Windows installer and in the package metadata.
 - The macOS package is built on the `macos-15` runner image (GitHub retired `macos-14` on 2 November 2026) and declares macOS 11, the minimum of Qt 6.7, as its minimum version; before, the minimum followed the SDK of the build image.
 
 ### Fixed

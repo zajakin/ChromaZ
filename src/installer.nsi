@@ -6,7 +6,8 @@
 !define EXE_NAME "ChromaZ.exe"
 !define ICON_NAME "app.ico"
 
-Name "${APP_NAME}"
+; Версия — в заголовке окна установщика: в имени файла релиза её нет.
+Name "${APP_NAME} ${APP_VERSION}"
 OutFile "..\ChromaZ_Setup.exe"
 InstallDir "$PROGRAMFILES64\${APP_NAME}"
 InstallDirRegKey HKLM "Software\${APP_NAME}" "Install_Dir"

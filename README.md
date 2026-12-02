@@ -21,17 +21,17 @@ In the same window you can trim and edit reads, find point heteroplasmy (double 
 
 ## 📥 Downloads & Installation
 
-Pre-compiled packages are on the [Releases](https://github.com/zajakin/ChromaZ/releases/latest/) page:
+The links below always download the latest version; all versions are on the [Releases](https://github.com/zajakin/ChromaZ/releases) page:
 
 | System | File | Notes |
 | :--- | :--- | :--- |
-| **Debian / Ubuntu** | `ChromaZ_Linux_Install_VERSION_amd64.deb` | `sudo apt install ./ChromaZ_Linux_Install_VERSION_amd64.deb` (recommends `bowtie2`, `minimap2`, `primer3`) |
-| **Windows** | `ChromaZ_Windows_Install_VERSION.exe` | Installer |
-| **Windows (portable)** | `ChromaZ_Windows_Portable_VERSION.zip` | Unpack anywhere and run `ChromaZ\ChromaZ.exe` |
-| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Universal binary for Apple Silicon and Intel, macOS 11 or later |
+| **Debian / Ubuntu** | [`ChromaZ_Linux_Install_amd64.deb`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Install_amd64.deb) | `sudo apt install ./ChromaZ_Linux_Install_amd64.deb` (recommends `bowtie2`, `minimap2`, `primer3`) |
+| **Windows** | [`ChromaZ_Windows_Install.exe`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Install.exe) | Installer |
+| **Windows (portable)** | [`ChromaZ_Windows_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Portable.zip) | Unpack anywhere and run `ChromaZ\ChromaZ.exe` |
+| **macOS** | [`ChromaZ_macOS_Install.dmg`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Install.dmg) | Universal binary for Apple Silicon and Intel, macOS 11 or later |
 | **Windows (Chocolatey)** | `choco install chromaz` or `choco install chromaz.portable` | Installer or portable package |
 
-**Checksums.** Every release contains `SHA256SUMS.txt`. Check a download with `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) or `Get-FileHash <file> -Algorithm SHA256` (Windows PowerShell; compare with the line in `SHA256SUMS.txt`).
+**Checksums.** Every release contains [`SHA256SUMS.txt`](https://github.com/zajakin/ChromaZ/releases/latest/download/SHA256SUMS.txt). Check a download with `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) or `Get-FileHash <file> -Algorithm SHA256` (Windows PowerShell; compare with the line in `SHA256SUMS.txt`).
 
 **Portable mode (Windows).** The portable ZIP contains an empty marker file `ChromaZ.portable` next to `ChromaZ.exe`. With the marker, ChromaZ keeps its settings (`Data\ChromaZ.ini`), the autosaved session and the downloaded external tools in the `Data` folder next to the program, so the folder can be moved or run from a USB stick. If the marker is missing or the folder is not writable, ChromaZ uses the usual user folders.
 

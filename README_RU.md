@@ -21,17 +21,17 @@
 
 ## 📥 Скачивание и установка
 
-Готовые пакеты — на странице [Releases](https://github.com/zajakin/ChromaZ/releases/latest/):
+Ссылки ниже всегда скачивают последнюю версию; все версии — на странице [Releases](https://github.com/zajakin/ChromaZ/releases):
 
 | Система | Файл | Примечание |
 | :--- | :--- | :--- |
-| **Debian / Ubuntu** | `ChromaZ_Linux_Install_VERSION_amd64.deb` | `sudo apt install ./ChromaZ_Linux_Install_VERSION_amd64.deb` (рекомендует `bowtie2`, `minimap2`, `primer3`) |
-| **Windows** | `ChromaZ_Windows_Install_VERSION.exe` | Установщик |
-| **Windows (portable)** | `ChromaZ_Windows_Portable_VERSION.zip` | Распаковать в любую папку и запустить `ChromaZ\ChromaZ.exe` |
-| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Универсальный бинарник для Apple Silicon и Intel, macOS 11 и новее |
+| **Debian / Ubuntu** | [`ChromaZ_Linux_Install_amd64.deb`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Install_amd64.deb) | `sudo apt install ./ChromaZ_Linux_Install_amd64.deb` (рекомендует `bowtie2`, `minimap2`, `primer3`) |
+| **Windows** | [`ChromaZ_Windows_Install.exe`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Install.exe) | Установщик |
+| **Windows (portable)** | [`ChromaZ_Windows_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Portable.zip) | Распаковать в любую папку и запустить `ChromaZ\ChromaZ.exe` |
+| **macOS** | [`ChromaZ_macOS_Install.dmg`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Install.dmg) | Универсальный бинарник для Apple Silicon и Intel, macOS 11 и новее |
 | **Windows (Chocolatey)** | `choco install chromaz` или `choco install chromaz.portable` | Установщик или portable-пакет |
 
-**Контрольные суммы.** В каждом релизе есть `SHA256SUMS.txt`. Проверка: `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) или `Get-FileHash <файл> -Algorithm SHA256` (Windows PowerShell; сравнить со строкой в `SHA256SUMS.txt`).
+**Контрольные суммы.** В каждом релизе есть [`SHA256SUMS.txt`](https://github.com/zajakin/ChromaZ/releases/latest/download/SHA256SUMS.txt). Проверка: `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) или `Get-FileHash <файл> -Algorithm SHA256` (Windows PowerShell; сравнить со строкой в `SHA256SUMS.txt`).
 
 **Portable-режим (Windows).** В portable-архиве рядом с `ChromaZ.exe` лежит пустой файл-маркер `ChromaZ.portable`. С ним ChromaZ хранит настройки (`Data\ChromaZ.ini`), автосохранённую сессию и скачанные внешние программы в папке `Data` рядом с программой — папку можно переносить или запускать с флешки. Если маркера нет или папка недоступна для записи, используются обычные папки пользователя.
 

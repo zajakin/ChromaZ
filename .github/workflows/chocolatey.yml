@@ -32,10 +32,10 @@ jobs:
         include:
           - id: chromaz
             dir: chocolatey
-            asset: 'ChromaZ_Windows_Install_{0}.exe'
+            asset: 'ChromaZ_Windows_Install.exe'
           - id: chromaz.portable
             dir: chocolatey/portable
-            asset: 'ChromaZ_Windows_Portable_{0}.zip'
+            asset: 'ChromaZ_Windows_Portable.zip'
     env:
       HAS_CHOCO_KEY: ${{ secrets.CHOCO_API_KEY != '' }}
       DO_PUSH: ${{ github.event_name != 'workflow_dispatch' || inputs.push }}
@@ -67,7 +67,8 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
-        $asset = $env:PKG_ASSET -f $env:VER
+        # Имя файла в релизе — без версии; ссылка в пакете всё равно ведёт на файл этого тега.
+        $asset = $env:PKG_ASSET
         gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern $asset --clobber
         if (-not (Test-Path $asset)) { throw "Asset $asset was not found in release $($env:TAG)" }
         $hash = (Get-FileHash $asset -Algorithm SHA256).Hash
