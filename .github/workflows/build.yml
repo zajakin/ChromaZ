@@ -362,7 +362,8 @@ jobs:
   # 3. MACOS (.dmg) BUILD ON MACOS RUNNER (UNIVERSAL 2)
   # -------------------------------------------------------------------
   build-macos:
-    runs-on: macos-14
+    # Образ macos-14 GitHub вывел из обращения 2 ноября 2026 года; macos-15 — arm64, Xcode 16.
+    runs-on: macos-15
     env:
       HAS_MAC_CERT: ${{ secrets.MACOS_CERT_P12_BASE64 != '' }}
 
@@ -390,9 +391,12 @@ jobs:
 
     - name: "Configure CMake (Universal Binary: Intel + Apple Silicon)"
       run: |
+        # Минимальная версия macOS — как у Qt 6.7 (macOS 11). Без неё компилятор взял бы версию SDK
+        # образа, и программа не запускалась бы на системах старше образа сборки.
         cmake -B build -S src \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" \
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
           -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
           -DAPP_VERSION="${{ env.APP_VERSION }}"
 

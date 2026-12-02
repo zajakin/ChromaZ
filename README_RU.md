@@ -28,7 +28,7 @@
 | **Debian / Ubuntu** | `ChromaZ_Linux_Install_VERSION_amd64.deb` | `sudo apt install ./ChromaZ_Linux_Install_VERSION_amd64.deb` (рекомендует `bowtie2`, `minimap2`, `primer3`) |
 | **Windows** | `ChromaZ_Windows_Install_VERSION.exe` | Установщик |
 | **Windows (portable)** | `ChromaZ_Windows_Portable_VERSION.zip` | Распаковать в любую папку и запустить `ChromaZ\ChromaZ.exe` |
-| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Универсальный бинарник для Apple Silicon и Intel |
+| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Универсальный бинарник для Apple Silicon и Intel, macOS 11 и новее |
 | **Windows (Chocolatey)** | `choco install chromaz` или `choco install chromaz.portable` | Установщик или portable-пакет |
 
 **Контрольные суммы.** В каждом релизе есть `SHA256SUMS.txt`. Проверка: `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) или `Get-FileHash <файл> -Algorithm SHA256` (Windows PowerShell; сравнить со строкой в `SHA256SUMS.txt`).

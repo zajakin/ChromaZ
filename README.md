@@ -28,7 +28,7 @@ Pre-compiled packages are on the [Releases](https://github.com/zajakin/ChromaZ/r
 | **Debian / Ubuntu** | `ChromaZ_Linux_Install_VERSION_amd64.deb` | `sudo apt install ./ChromaZ_Linux_Install_VERSION_amd64.deb` (recommends `bowtie2`, `minimap2`, `primer3`) |
 | **Windows** | `ChromaZ_Windows_Install_VERSION.exe` | Installer |
 | **Windows (portable)** | `ChromaZ_Windows_Portable_VERSION.zip` | Unpack anywhere and run `ChromaZ\ChromaZ.exe` |
-| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Universal binary for Apple Silicon and Intel |
+| **macOS** | `ChromaZ_macOS_Install_VERSION.dmg` | Universal binary for Apple Silicon and Intel, macOS 11 or later |
 | **Windows (Chocolatey)** | `choco install chromaz` or `choco install chromaz.portable` | Installer or portable package |
 
 **Checksums.** Every release contains `SHA256SUMS.txt`. Check a download with `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) or `Get-FileHash <file> -Algorithm SHA256` (Windows PowerShell; compare with the line in `SHA256SUMS.txt`).

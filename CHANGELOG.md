@@ -33,6 +33,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 - The coverage dock became the Analysis Panel; the FASTA, GenBank and PNG exports moved to *File → Export*, ORF A and ORF B to *View → Header Rows*.
 - Only the visible part of the alignment is drawn, so long references scroll smoothly.
 - The Windows and macOS packages no longer contain the FFmpeg multimedia plug-in.
+- The macOS package is built on the `macos-15` runner image (GitHub retired `macos-14` on 2 November 2026) and declares macOS 11, the minimum of Qt 6.7, as its minimum version; before, the minimum followed the SDK of the build image.
 
 ### Fixed
 - Projects in which a gap was deleted in a read open again, and a failed load no longer deletes the autosaved session.
