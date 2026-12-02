@@ -20,6 +20,8 @@
     <description><![CDATA[
 ChromaZ is a cross-platform desktop application for contig assembly, Sanger sequencing chromatogram visualization (.ab1 and .scf), multiple sequence alignment, restriction mapping, and bioinformatics analysis of nucleotide and amino acid sequences.
 
+![ChromaZ: Sanger reads assembled into a contig, with chromatograms, translations, restriction sites and the context menu](https://cdn.jsdelivr.net/gh/zajakin/ChromaZ@[[TAG]]/docs/screenshot.png)
+
 This package unpacks the portable ZIP archive of ChromaZ (no installer, no administrator rights). The installer version is the `chromaz` package.
     ]]></description>
     <releaseNotes>https://github.com/zajakin/ChromaZ/releases</releaseNotes>

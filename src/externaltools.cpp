@@ -27,7 +27,8 @@ const Info &info(Tool t) {
                                      57LL * 1024 * 1024,
                                      {QStringLiteral("bowtie2-align-s.exe"), QStringLiteral("bowtie2-build-s.exe")},
                                      {QStringLiteral("LICENSE")},
-                                     {}}};
+                                     {},
+                                     false}};
   // minimap2 для Windows (статическая сборка mingw-w64 из неизменённых исходников) собирает проект
   // ChromaZ: workflow .github/workflows/tools.yml, предрелиз tools-minimap2-<версия>. SHA-256 zip
   // вносится сюда после первого запуска workflow; пока его нет, кнопка «Download…» скрыта.
@@ -43,7 +44,8 @@ const Info &info(Tool t) {
                                       {QStringLiteral("minimap2.exe")},
                                       {QStringLiteral("LICENSE.txt"), QStringLiteral("THIRD-PARTY-zlib.txt"),
                                        QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")},
-                                      {}}};
+                                      {},
+                                      true}};
   // Primer3 для Windows — тоже собственная статическая сборка из неизменённых исходников (официальный
   // primer3_core.exe требует DLL MinGW, которых нет в архиве): tools.yml, предрелиз
   // tools-primer3-<версия>. Вместе с программой нужен каталог параметров primer3_config/.
@@ -59,7 +61,8 @@ const Info &info(Tool t) {
                                      {QStringLiteral("primer3_core.exe")},
                                      {QStringLiteral("LICENSE"), QStringLiteral("LICENSE_GPL3_for_Amplicon3"),
                                       QStringLiteral("THIRD-PARTY-mingw-w64.txt"), QStringLiteral("README.txt")},
-                                     {QStringLiteral("primer3_config")}}};
+                                     {QStringLiteral("primer3_config")},
+                                     true}};
   switch (t) {
   case Tool::Bowtie2: return bowtie2;
   case Tool::Minimap2: return minimap2;
@@ -122,6 +125,23 @@ bool canDownload(Tool t) {
   Q_UNUSED(t);
   return false;
 #endif
+}
+
+QString downloadWhat(Tool t, bool brief) {
+  const Info &inf = info(t);
+  const Download &d = inf.windows;
+  if (d.builtByChromaZ)   // не официальный архив программы: так и говорим
+    return brief ? QStringLiteral("%1, built by ChromaZ from the unmodified sources").arg(d.version)
+                 : QStringLiteral("%1 %2 built by the ChromaZ project from the unmodified sources").arg(inf.name, d.version);
+  return brief ? QStringLiteral("official %1 archive").arg(d.version)
+               : QStringLiteral("the official %1 %2 archive").arg(inf.name, d.version);
+}
+
+QString keptItems(const Download &d, bool withOptional) {
+  QStringList items = d.files;
+  for (const QString &dir : d.dirs) items << QStringLiteral("the %1 folder").arg(dir);
+  if (withOptional) items += d.optionalFiles;
+  return items.join(QStringLiteral(", "));
 }
 
 QString installDir(Tool t) {

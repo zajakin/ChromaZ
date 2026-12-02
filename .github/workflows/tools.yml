@@ -248,7 +248,8 @@ jobs:
           src="primer3-$VERSION"
           mkdir -p dist/primer3
           cp "$src/src/primer3_core.exe" dist/primer3/
-          cp -r "$src/primer3_config" dist/primer3/primer3_config
+          # В исходниках Primer3 параметры лежат в src/primer3_config.
+          cp -r "$src/src/primer3_config" dist/primer3/primer3_config
           test -f dist/primer3/primer3_config/stack.ds
           lic=""
           for f in LICENSE LICENSE.txt COPYING COPYING.txt; do
@@ -310,7 +311,10 @@ jobs:
           $t = -join (1..600 | ForEach-Object { 'ACGT'[$rng.Next(4)] })
           $cfg = (Join-Path $PWD 'primer3\primer3_config') + '\'
           $in = "SEQUENCE_ID=test`nSEQUENCE_TEMPLATE=$t`nPRIMER_TASK=generic`nPRIMER_FIRST_BASE_INDEX=0`nPRIMER_THERMODYNAMIC_PARAMETERS_PATH=$cfg`n=`n"
-          $text = ($in | & $exe --strict_tags) -join "`n"
+          # Ввод — файлом, а не по конвейеру: PowerShell добавляет к переданной строке CRLF, и Primer3
+          # принимает пустую строку после «=» за вторую запись (PRIMER_ERROR, код выхода 252).
+          [IO.File]::WriteAllText("$PWD\in.txt", $in)
+          $text = (& $exe --strict_tags in.txt) -join "`n"
           if ($LASTEXITCODE -ne 0) { throw "primer3_core failed: $text" }
           if ($text -match 'PRIMER_ERROR=(.*)') { throw "Primer3 error: $($Matches[1])" }
           if ($text -notmatch 'PRIMER_PAIR_NUM_RETURNED=([1-9][0-9]*)') { throw "No primer pairs returned: $text" }

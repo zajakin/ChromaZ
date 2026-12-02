@@ -8,7 +8,8 @@
 #include <vector>
 
 // Внешние программы, которые ChromaZ запускает, но не распространяет (в пакеты не входят):
-// описание, поиск, версия и загрузка официального архива на Windows. Только QtCore.
+// описание, поиск, версия и загрузка архива для Windows (официального или собранного проектом
+// ChromaZ из неизменённых исходников). Только QtCore.
 namespace ExternalTools {
 
 enum class Tool { Bowtie2, Minimap2, Primer3 };
@@ -22,6 +23,7 @@ struct Download {
   QStringList files;            // обязательные файлы из архива (имена без каталогов)
   QStringList optionalFiles;    // копируются, если есть (лицензия)
   QStringList dirs;             // обязательные каталоги из архива — копируются целиком (primer3_config)
+  bool builtByChromaZ = false;  // zip собран проектом ChromaZ (tools.yml) из неизменённых исходников
 };
 
 struct Info {
@@ -57,6 +59,12 @@ QString versionProblem(Tool t, const QString &version);
 
 // Кнопка «Download…» показывается: Windows и известен хэш архива.
 bool canDownload(Tool t);
+// Что скачивается — для окна External Tools: «the official Bowtie 2 2.5.5 archive» или «minimap2 2.31
+// built by the ChromaZ project from the unmodified sources»; brief — короткий вид для строки окна.
+QString downloadWhat(Tool t, bool brief = false);
+// Что останется после загрузки: обязательные файлы, каталоги (Download::dirs) и, если withOptional,
+// необязательные файлы.
+QString keptItems(const Download &d, bool withOptional);
 // Куда кладётся скачанная программа: <каталог данных>/<id>.
 QString installDir(Tool t);
 

@@ -18,7 +18,7 @@ struct AlignJobTrackIn {
 
 struct AlignJobInput {
   std::vector<AlignJobTrackIn> tracks;
-  QString reference;              // референс без гэпов; пусто — автоматический (самый длинный рид)
+  QString reference;              // референс без гэпов; пусто — автоматический (затравка — chooseAutoSeed)
   AlignmentAlgorithm algo = AlignmentAlgorithm::OverlapCAP3;
   bool autoRC = true;
   int refineIterations = 0;       // число итераций уточнения (только для автоматического референса)
@@ -70,6 +70,18 @@ double estimateAlignmentBytes(AlignmentAlgorithm algo, qint64 refLen, qint64 rea
 
 AlignJobOutput runAlignJob(const AlignJobInput &input, const std::atomic<bool> &cancel,
                            const AlignProgressFn &progress = {});
+
+// Затравка автоматического референса: номер рида в reads (без гэпов), −1 — все пустые. Обычно это
+// самый длинный рид. Но если с другим ридом связано больше ридов (общих канонических k-меров длины
+// kSeedKmer — не меньше kSeedMinShared, в любой цепи), затравка — самый длинный из самых связанных.
+// Так в наборе ридов нескольких клонов (прямые риды с общим участком вектора и обратный рид одного
+// клона) затравкой не становится обратный рид, с которым остальные не перекрываются: они легли бы на
+// него шумом (около 55 % идентичности при штрафах перекрытия) и прошли бы порог Min Id%. С одним
+// шаблоном все риды связаны одинаково — затравка прежняя.
+inline constexpr int kSeedKmer = 16;
+inline constexpr int kSeedMinShared = 8;
+inline constexpr double kSeedMaxWork = 3e8;   // (число ридов − 1) × сумма длин; больше — самый длинный рид
+int chooseAutoSeed(const std::vector<QString> &reads);
 
 // Общий "master"-референс: референс плюс все вставки ридов; masterReads[k] — строка рида k
 // той же длины (для невалидных ридов — пустая).

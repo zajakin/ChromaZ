@@ -438,6 +438,40 @@ class TestChromaZ : public QObject {
     }
   }
 
+  // Риды нескольких клонов: прямые риды с общим участком вектора (5′) и обратный рид клона A — самый
+  // длинный, но с ридами других клонов не перекрывается. Затравка — прямой рид клона A (с ним связаны
+  // все), и прямые риды других клонов встают вектором к вектору, а не шумом на обратный рид.
+  void testAutoSeedPrefersConnectedRead() {
+    const QString v5 = randomDna(31, 120), v3 = randomDna(32, 320);
+    const QString insA = randomDna(33, 700), insB = randomDna(34, 700), insC = randomDna(35, 700), insD = randomDna(36, 700);
+    const QString fwdA = v5 + insA.left(600);                                   // 720
+    const QString revA = Ab1Parser::reverseComplement(insA.mid(250) + v3);      // 770 — самый длинный
+    const QString fwdB = v5 + insB.left(580), fwdC = v5 + insC.left(590), fwdD = v5 + insD.left(570);
+    const std::vector<QString> reads{revA, fwdB, fwdA, fwdC, fwdD};
+    QCOMPARE(chooseAutoSeed(reads), 2);
+    // Один шаблон (прямой и обратный рид клона) и риды без перекрытий — по-прежнему самый длинный.
+    QCOMPARE(chooseAutoSeed({fwdA, revA}), 1);
+    QCOMPARE(chooseAutoSeed({insB.left(300), insC.left(500), insD.left(400)}), 1);
+    QCOMPARE(chooseAutoSeed({QString(), QString()}), -1);
+
+    AlignJobInput in;
+    in.threads = 2;
+    for (const QString &s : reads) { AlignJobTrackIn t; t.rawSeq = s; in.tracks.push_back(t); }
+    std::atomic<bool> cancel{false};
+    const AlignJobOutput out = runAlignJob(in, cancel);
+    QVERIFY(!out.cancelled);
+    QVERIFY(out.autoReference);
+    QCOMPARE(out.reference, fwdA);
+    QVERIFY(out.tracks[0].isRC);
+    QVERIFY2(out.tracks[0].identity > 95.0, qPrintable(QString("reverse read: %1%").arg(out.tracks[0].identity)));
+    for (int k : {1, 3, 4}) {   // вектор прямого рида другого клона — против вектора затравки, с первой колонки
+      const AlignJobTrackOut &o = out.tracks[k];
+      QVERIFY2(!o.isRC, qPrintable(QString("read %1 reverse-complemented").arg(k)));
+      QCOMPARE(o.alignedRef.left(100), v5.left(100));
+      QCOMPARE(o.alignedRead.left(100), v5.left(100));
+    }
+  }
+
   // Нехватка памяти — понятная ошибка задания (не «отмена»), без попытки выделить гигабайты.
   void testHugeReferenceFailsFastWithError() {
     AlignJobInput in;
@@ -970,6 +1004,28 @@ class TestChromaZ : public QObject {
     QVERIFY(mm.url.startsWith("https://github.com/") && mm.url.contains("/tools-minimap2-") && mm.url.endsWith("-win64.zip"));
     QVERIFY(mm.files == QStringList({"minimap2.exe"}));
     QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Minimap2));
+    // Окно External Tools называет официальным только архив Bowtie 2; zip minimap2 и Primer3 — сборки
+    // ChromaZ из неизменённых исходников (предрелизы tools-*), и окно так и пишет.
+    QVERIFY(!bt.builtByChromaZ);
+    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Bowtie2), QString("the official Bowtie 2 2.5.5 archive"));
+    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Bowtie2, true), QString("official 2.5.5 archive"));
+    for (ExternalTools::Tool t : {ExternalTools::Tool::Minimap2, ExternalTools::Tool::Primer3}) {
+      const ExternalTools::Download &own = ExternalTools::info(t).windows;
+      QVERIFY(own.builtByChromaZ);
+      QVERIFY(own.url.startsWith("https://github.com/zajakin/ChromaZ/releases/download/tools-"));
+      for (bool brief : {false, true}) {
+        QVERIFY(!ExternalTools::downloadWhat(t, brief).contains("official"));
+        QVERIFY(ExternalTools::downloadWhat(t, brief).contains("built by ChromaZ") ||
+                ExternalTools::downloadWhat(t, brief).contains("built by the ChromaZ project"));
+      }
+    }
+    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Minimap2),
+             QString("minimap2 2.31 built by the ChromaZ project from the unmodified sources"));
+    // Что останется после загрузки: каталог параметров Primer3 назван вместе с файлами.
+    const ExternalTools::Download &p3 = ExternalTools::info(ExternalTools::Tool::Primer3).windows;
+    QCOMPARE(ExternalTools::keptItems(p3, false), QString("primer3_core.exe, the primer3_config folder"));
+    QVERIFY(ExternalTools::keptItems(p3, true).endsWith("THIRD-PARTY-mingw-w64.txt, README.txt"));
+    QCOMPARE(ExternalTools::keptItems(bt, true), QString("bowtie2-align-s.exe, bowtie2-build-s.exe, LICENSE"));
 #ifndef Q_OS_WIN
     QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Bowtie2));   // кнопка — только на Windows
     QVERIFY(ExternalTools::systemPrograms().curl.isEmpty());

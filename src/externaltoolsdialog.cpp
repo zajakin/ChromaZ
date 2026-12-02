@@ -66,13 +66,16 @@ ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const 
     ++gridRow;
 
     if (ExternalTools::canDownload(tool)) {
-      // Windows: официальный архив по кнопке (с подтверждением и проверкой SHA-256).
+      // Windows: архив по кнопке — официальный или собранный проектом ChromaZ из неизменённых
+      // исходников (с подтверждением и проверкой SHA-256).
       const ExternalTools::Download &dl = inf.windows;
       auto *downloadBtn = new QPushButton(QString("⬇ Download %1...").arg(inf.name), this);
-      downloadBtn->setToolTip(QString("Download the official %1 %2 archive (about %3 MB) and keep %4")
-                                  .arg(inf.name, dl.version).arg(dl.approxBytes / (1024 * 1024)).arg(dl.files.join(", ")));
+      downloadBtn->setToolTip(QString("Download %1 (about %2 MB) and keep %3")
+                                  .arg(ExternalTools::downloadWhat(tool)).arg(dl.approxBytes / (1024 * 1024))
+                                  .arg(ExternalTools::keptItems(dl, false)));
       grid->addWidget(downloadBtn, gridRow, 1);
-      auto *note = new QLabel(QString("official %1 archive, about %2 MB").arg(dl.version).arg(dl.approxBytes / (1024 * 1024)), this);
+      auto *note = new QLabel(QString("%1, about %2 MB").arg(ExternalTools::downloadWhat(tool, true))
+                                  .arg(dl.approxBytes / (1024 * 1024)), this);
       grid->addWidget(note, gridRow++, 2, 1, 2);
       connect(downloadBtn, &QPushButton::clicked, this, [this, i]() { download(i); });
     } else {
@@ -160,11 +163,11 @@ void ExternalToolsDialog::download(size_t i) {
 
   // Подтверждение: что скачивается, откуда, лицензия и что это сторонняя программа.
   QMessageBox ask(QMessageBox::Question, QString("Download %1").arg(inf.name),
-                  QString("Download the official %1 %2 archive?").arg(inf.name, dl.version), QMessageBox::NoButton, this);
+                  QString("Download %1?").arg(ExternalTools::downloadWhat(rows[i].tool)), QMessageBox::NoButton, this);
   ask.setInformativeText(QString("About %1 MB from\n%2\n\n%3 is third-party software, not part of ChromaZ, "
                                  "licensed under %4. Only %5 will be kept, in\n%6")
                              .arg(dl.approxBytes / (1024 * 1024))
-                             .arg(dl.url, inf.name, inf.license, (dl.files + dl.optionalFiles).join(", "),
+                             .arg(dl.url, inf.name, inf.license, ExternalTools::keptItems(dl, true),
                                   QDir::toNativeSeparators(target)));
   QPushButton *go = ask.addButton("Download", QMessageBox::AcceptRole);
   ask.addButton(QMessageBox::Cancel);

@@ -241,6 +241,74 @@ QString consensusFromMaster(const MasterAlignment &master, const std::vector<boo
 // ---------------------------------------------------------------------------
 namespace {
 
+// Канонические k-меры рида (меньший из k-мера и его обратного комплемента) по возрастанию, без
+// повторов; k-меры с N и кодами IUPAC пропускаются.
+std::vector<quint32> canonicalKmers(const QString &read) {
+  static_assert(kSeedKmer >= 1 && kSeedKmer <= 16, "a k-mer must fit in 32 bits");
+  std::vector<quint32> out;
+  if (read.length() < kSeedKmer) return out;
+  out.reserve(static_cast<size_t>(read.length()));
+  const quint32 mask = kSeedKmer == 16 ? 0xFFFFFFFFu : ((quint32(1) << (2 * kSeedKmer)) - 1u);
+  quint32 fwd = 0, rev = 0;
+  int run = 0;   // оснований ACGT подряд
+  for (QChar ch : read) {
+    int code = -1;
+    switch (ch.toUpper().unicode()) {
+    case 'A': code = 0; break;
+    case 'C': code = 1; break;
+    case 'G': code = 2; break;
+    case 'T': code = 3; break;
+    default: break;
+    }
+    if (code < 0) { run = 0; fwd = rev = 0; continue; }
+    fwd = ((fwd << 2) | quint32(code)) & mask;
+    rev = (rev >> 2) | (quint32(3 - code) << (2 * (kSeedKmer - 1)));
+    if (++run >= kSeedKmer) out.push_back(std::min(fwd, rev));
+  }
+  std::sort(out.begin(), out.end());
+  out.erase(std::unique(out.begin(), out.end()), out.end());
+  return out;
+}
+
+// Есть ли у двух отсортированных наборов не меньше need общих элементов.
+bool shareAtLeast(const std::vector<quint32> &a, const std::vector<quint32> &b, int need) {
+  int found = 0;
+  for (size_t i = 0, j = 0; i < a.size() && j < b.size();) {
+    if (a[i] < b[j]) ++i;
+    else if (b[j] < a[i]) ++j;
+    else { if (++found >= need) return true; ++i; ++j; }
+  }
+  return false;
+}
+
+} // namespace
+
+int chooseAutoSeed(const std::vector<QString> &reads) {
+  const int n = static_cast<int>(reads.size());
+  int longest = -1;
+  double total = 0.0;
+  for (int i = 0; i < n; ++i) {
+    total += reads[i].length();
+    if (!reads[i].isEmpty() && (longest < 0 || reads[i].length() > reads[longest].length())) longest = i;
+  }
+  if (longest < 0 || (n - 1) * total > kSeedMaxWork) return longest;
+  std::vector<std::vector<quint32>> kmers(static_cast<size_t>(n));
+  for (int i = 0; i < n; ++i) kmers[i] = canonicalKmers(reads[i]);
+  std::vector<int> degree(static_cast<size_t>(n), 0);   // со сколькими ридами связан рид
+  for (int i = 0; i < n; ++i)
+    for (int j = i + 1; j < n; ++j)
+      if (shareAtLeast(kmers[i], kmers[j], kSeedMinShared)) { ++degree[i]; ++degree[j]; }
+  // Самый длинный из самых связанных; если самый длинный рид связан не хуже других — он и остаётся.
+  int seed = longest;
+  for (int i = 0; i < n; ++i) {
+    if (reads[i].isEmpty()) continue;
+    if (degree[i] > degree[seed] || (degree[i] == degree[seed] && reads[i].length() > reads[seed].length())) seed = i;
+  }
+  return seed;
+}
+
+namespace {
+
 // Сколько символов строки raw (с удалёнными основаниями ' ') занимают первые bases оснований.
 int rawPrefixFor(const QString &raw, int bases) {
   int p = 0;
@@ -423,7 +491,8 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
   const bool msaMode = (in.algo == AlignmentAlgorithm::InternalClustal);
   const int rounds = autoRef ? std::max(0, std::min(in.refineIterations, 10)) : 0;
 
-  // Затравка автоматического референса — самый длинный рид. Её ориентация:
+  // Затравка автоматического референса — самый длинный из самых связанных ридов (chooseAutoSeed).
+  // Её ориентация:
   // - задана у самого рида (ручной выбор или Auto RC выключен) — берётся как есть;
   // - иначе голосованием: если у других ридов ориентация задана, голосуют только они (своей
   //   ориентацией), чтобы ручной разворот рида не выбрасывал его из контига; иначе голосуют все.
@@ -431,8 +500,7 @@ AlignJobOutput runAlignJobImpl(const AlignJobInput &in, const std::atomic<bool> 
   std::vector<int> voters;
   bool fixedVoters = false;
   if (autoRef) {
-    int bestLen = 0;
-    for (int i = 0; i < n; ++i) if (clean[i].length() > bestLen) { bestLen = clean[i].length(); seedIdx = i; }
+    seedIdx = chooseAutoSeed(clean);
     if (in.autoRC && !in.tracks[seedIdx].fixedOrientation) {
       for (int i = 0; i < n; ++i)
         if (i != seedIdx && !clean[i].isEmpty() && in.tracks[i].fixedOrientation) voters.push_back(i);

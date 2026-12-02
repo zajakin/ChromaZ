@@ -82,7 +82,8 @@ jobs:
         $nuspec = "$($env:PKG_DIR)/$($env:PKG_ID).nuspec"
         $install = "$($env:PKG_DIR)/tools/chocolateyInstall.ps1"
         # Литеральная замена, а не регулярное выражение: '[[VERSION]]' в -replace означало бы класс символов.
-        (Get-Content $nuspec -Raw).Replace('[[VERSION]]', $env:CHOCO_VER) | Set-Content $nuspec -Encoding UTF8
+        # [[TAG]] — тег релиза: снимок окна в описании берётся из docs/ той же версии (jsDelivr, как иконка).
+        (Get-Content $nuspec -Raw).Replace('[[VERSION]]', $env:CHOCO_VER).Replace('[[TAG]]', $env:TAG) | Set-Content $nuspec -Encoding UTF8
         (Get-Content $install -Raw).Replace('[[URL64]]', $url).Replace('[[CHECKSUM]]', $env:SHA256) | Set-Content $install -Encoding UTF8
         foreach ($f in @($nuspec, $install)) {
           if ((Get-Content $f -Raw) -match '\[\[[A-Z0-9]+\]\]') { throw "Unresolved placeholder in $f" }
