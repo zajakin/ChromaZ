@@ -69,7 +69,10 @@ printf '[Paths]\nPrefix = .\nLibraries = lib\nPlugins = plugins\n' > "$out/qt.co
 cp -r "$repo/licenses/." "$out/licenses/"
 cp "$repo/LICENSE" "$out/licenses/LICENSE.txt"
 
-# Проверка без LD_LIBRARY_PATH: всё находится, библиотеки Qt — только из lib/ пакета.
+# Проверка без LD_LIBRARY_PATH: всё находится, библиотеки Qt — только из lib/ пакета. Переменную надо
+# убрать явно: install-qt-action в CI вписывает в неё каталог lib установки Qt, а LD_LIBRARY_PATH важнее
+# RUNPATH — ldd нашёл бы Qt там, а не в пакете.
+unset LD_LIBRARY_PATH
 missing=$( (ldd "$out/ChromaZ"; ldd "$out/plugins/platforms/libqxcb.so"; ldd "$out/plugins/platforms/libqoffscreen.so";
             for f in "$out"/lib/*; do ldd "$f"; done) 2>/dev/null | awk '/not found/ {print $1}' | sort -u)
 if [ -n "$missing" ]; then echo "Unresolved libraries: $missing" >&2; exit 1; fi
