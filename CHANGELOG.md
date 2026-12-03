@@ -23,7 +23,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 - **Lab calculators**: amount and copies, ligation, assembly, absorbance, dilution and molarity, OD600. The Properties window shows the amount (molecular weight, ε260, ng ↔ pmol ↔ copies) and more protein properties (pI, charge, ε280).
 - **Results & Annotations toolbar**; all toolbars fit in six rows at 1280×800.
 - **Interface in Russian, German, Spanish, Portuguese (Brazil), Latvian, Chinese (Simplified) and Hindi** (Qt Linguist): ChromaZ follows the language of the system, or the language chosen in *View → 🌐 Language* and with the 🌐 button on the *File & Project* toolbar (used after a restart). The standard Qt dialogs are translated too; batch mode, the command-line help and exported files stay in English. New translations are added as `src/translations/chromaz_<language>.ts` (see the README).
-- **Portable ZIP for Windows**: settings, the autosaved session and downloaded programs stay in the `Data` folder next to ChromaZ. Chocolatey package **`chromaz.portable`**.
+- **Portable packages** for Windows (ZIP), Linux (tar.gz with Qt included; x86_64, Ubuntu 22.04, Debian 12 or newer) and macOS (ZIP): settings, the autosaved session and downloaded programs stay in the `Data` folder next to ChromaZ. Chocolatey package **`chromaz.portable`**.
 - **`SHA256SUMS.txt`** in every release.
 - **Licence information**: the `licenses/` folder and `NOTICE.md` in the packages, *Help → About ChromaZ* with *Third-Party Licenses…* and *About Qt*, and the `copyright` file in the `.deb` package.
 

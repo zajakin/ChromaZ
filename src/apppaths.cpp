@@ -15,6 +15,15 @@ QString appDir() {
 
 } // namespace
 
+QString portableRoot(const QString &appDir) {
+  if (appDir.isEmpty()) return appDir;
+  QDir d(appDir);
+  if (d.dirName() == QLatin1String("MacOS") && d.cdUp() && d.dirName() == QLatin1String("Contents") && d.cdUp() &&
+      d.dirName().endsWith(QLatin1String(".app"), Qt::CaseInsensitive) && d.cdUp())
+    return d.absolutePath();
+  return appDir;
+}
+
 bool portableIn(const QString &dir) {
   if (dir.isEmpty() || !QFileInfo(QDir(dir).filePath(QString::fromLatin1(kPortableMarker))).isFile()) return false;
   // Каталог программы должен быть доступен для записи (а не, например, Program Files).
@@ -25,12 +34,12 @@ bool portableIn(const QString &dir) {
 }
 
 bool isPortable() {
-  static const bool portable = portableIn(appDir());
+  static const bool portable = portableIn(portableRoot(appDir()));
   return portable;
 }
 
 QString dataDir() {
-  if (isPortable()) return QDir(appDir()).filePath(QStringLiteral("Data"));
+  if (isPortable()) return QDir(portableRoot(appDir())).filePath(QStringLiteral("Data"));
   return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 }
 

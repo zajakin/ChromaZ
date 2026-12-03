@@ -969,6 +969,15 @@ class TestChromaZ : public QObject {
     QVERIFY(QDir(dir.filePath("Data")).exists());
     QVERIFY(QDir(dir.filePath("Data")).entryList(QDir::Files | QDir::Hidden).isEmpty());   // пробный файл удалён
     QVERIFY(!AppPaths::portableIn(QString()));
+    // Windows, Linux: маркер и Data — в каталоге программы; macOS: рядом с ChromaZ.app, не внутри пакета
+    QCOMPARE(AppPaths::portableRoot(dir.path()), dir.path());
+    QTemporaryDir mac;
+    const QString macos = QDir(mac.path()).filePath("ChromaZ/ChromaZ.app/Contents/MacOS");
+    QVERIFY(QDir().mkpath(macos));
+    QCOMPARE(AppPaths::portableRoot(macos), QDir(mac.path()).filePath("ChromaZ"));
+    const QString notBundle = QDir(mac.path()).filePath("tools/Contents/MacOS");
+    QVERIFY(QDir().mkpath(notBundle));
+    QCOMPARE(AppPaths::portableRoot(notBundle), notBundle);            // не *.app — каталог программы
 #ifndef Q_OS_WIN
     // каталог программы недоступен для записи (как Program Files) — portable-режим не включается
     QTemporaryDir ro;

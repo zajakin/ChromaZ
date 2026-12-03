@@ -26,14 +26,18 @@ The links below always download the latest version; all versions are on the [Rel
 | System | File | Notes |
 | :--- | :--- | :--- |
 | **Debian / Ubuntu** | [`ChromaZ_Linux_Install_amd64.deb`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Install_amd64.deb) | `sudo apt install ./ChromaZ_Linux_Install_amd64.deb` (recommends `bowtie2`, `minimap2`, `primer3`) |
+| **Linux (portable)** | [`ChromaZ_Linux_Portable.tar.gz`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Portable.tar.gz) | Unpack anywhere and run `ChromaZ/ChromaZ`; Qt is included. x86_64, Ubuntu 22.04, Debian 12 or newer |
 | **Windows** | [`ChromaZ_Windows_Install.exe`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Install.exe) | Installer |
 | **Windows (portable)** | [`ChromaZ_Windows_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Portable.zip) | Unpack anywhere and run `ChromaZ\ChromaZ.exe` |
 | **macOS** | [`ChromaZ_macOS_Install.dmg`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Install.dmg) | Universal binary for Apple Silicon and Intel, macOS 11 or later |
+| **macOS (portable)** | [`ChromaZ_macOS_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Portable.zip) | Unpack anywhere and run `ChromaZ/ChromaZ.app` |
 | **Windows (Chocolatey)** | `choco install chromaz` or `choco install chromaz.portable` | Installer or portable package |
 
 **Checksums.** Every release contains [`SHA256SUMS.txt`](https://github.com/zajakin/ChromaZ/releases/latest/download/SHA256SUMS.txt). Check a download with `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) or `Get-FileHash <file> -Algorithm SHA256` (Windows PowerShell; compare with the line in `SHA256SUMS.txt`).
 
-**Portable mode (Windows).** The portable ZIP contains an empty marker file `ChromaZ.portable` next to `ChromaZ.exe`. With the marker, ChromaZ keeps its settings (`Data\ChromaZ.ini`), the autosaved session and the downloaded external tools in the `Data` folder next to the program, so the folder can be moved or run from a USB stick. If the marker is missing or the folder is not writable, ChromaZ uses the usual user folders.
+**Portable mode.** The portable packages contain an empty marker file `ChromaZ.portable` next to the program (`ChromaZ.exe`, `ChromaZ`, or `ChromaZ.app` on macOS). With the marker, ChromaZ keeps its settings (`Data/ChromaZ.ini`), the autosaved session and the downloaded external tools in the `Data` folder next to the program, so the folder can be moved or run from a USB stick. If the marker is missing or the folder is not writable, ChromaZ uses the usual user folders.
+* **Linux:** the folder contains Qt and the few X11 libraries that are often missing; the rest (X11 or Wayland, OpenGL, fonts) comes from the system. Reading aloud needs `speech-dispatcher` of the system.
+* **macOS:** a freshly downloaded app is started by macOS from a temporary read-only copy, where the marker is not visible. Move the `ChromaZ` folder once in Finder (for example to a USB stick or to *Applications*) and the `Data` folder is used.
 
 The external programs Bowtie 2, minimap2 and Primer3 are not included in the packages — see [External tools](#-external-tools).
 
@@ -307,7 +311,7 @@ The language then appears in *View → 🌐 Language*; a regional variant is nam
 ### CI and Signed Releases
 * The unit tests run on Linux, Windows and macOS for every push and pull request; Bowtie 2, minimap2 and Primer3 are installed in CI only for the tests and checks and are never packaged.
 * CI builds with `-DCHROMAZ_REQUIRE_TRANSLATIONS=ON`: a release cannot be built without the translations; the build log shows how many texts of each translation are unfinished.
-* A release is created once all three platforms build, with the installers, the portable ZIP and `SHA256SUMS.txt`; the Chocolatey packages `chromaz` and `chromaz.portable` are published from the release.
+* A release is created once all three platforms build, with the installers, the portable packages and `SHA256SUMS.txt`; the Chocolatey packages `chromaz` and `chromaz.portable` are published from the release.
 * The Windows builds of minimap2 and Primer3 offered by **Download…** are made by the manual workflow *Build external tools for Windows* (`.github/workflows/tools.yml`) from the unmodified sources, as pre-releases `tools-<program>-<version>`.
 * Installers are signed automatically when these repository secrets exist (otherwise unsigned installers are built):
   * **Windows** — `WIN_CERT_PFX_BASE64` (base64 of the `.pfx` code-signing certificate), `WIN_CERT_PASSWORD`
@@ -319,7 +323,7 @@ The language then appears in *View → 🌐 Language*; a regional variant is nam
 ## 📜 Licenses and Acknowledgements
 
 * **ChromaZ** is distributed under the MIT License — see [LICENSE](LICENSE).
-* **Qt 6** (LGPL-3.0): the Windows and macOS packages contain the unmodified Qt 6.7.2 libraries as separate dynamic libraries, which you may replace with your own build; the Linux package uses the Qt of the system. The Qt translations of the standard dialogs (`qtbase_<language>.qm`, unmodified) are embedded in the program. Qt sources: https://download.qt.io/archive/qt/6.7/6.7.2/. The notices of the third-party code inside Qt are in [`licenses/Qt-6.7.2-third-party.txt`](licenses/Qt-6.7.2-third-party.txt).
+* **Qt 6** (LGPL-3.0): the Windows and macOS packages contain the unmodified Qt 6.7.2 libraries as separate dynamic libraries, which you may replace with your own build; the Linux portable package contains the same Qt 6.7.2 libraries, and the `.deb` package uses the Qt of the system. The Qt translations of the standard dialogs (`qtbase_<language>.qm`, unmodified) are embedded in the program. Qt sources: https://download.qt.io/archive/qt/6.7/6.7.2/. The notices of the third-party code inside Qt are in [`licenses/Qt-6.7.2-third-party.txt`](licenses/Qt-6.7.2-third-party.txt).
 * **REBASE** — the restriction enzyme data in [`src/bionetc.txt`](src/bionetc.txt) come from [REBASE](http://rebase.neb.com), a free and independent resource (© R. J. Roberts); no charge is made for these data. They are **not** covered by the MIT License. Please cite: Roberts R.J. et al. (2010) Nucleic Acids Res. 38: D234–D236, [doi:10.1093/nar/gkp874](https://doi.org/10.1093/nar/gkp874); Roberts R.J. et al. (2023) Nucleic Acids Res. 51: D629–D630, [doi:10.1093/nar/gkac975](https://doi.org/10.1093/nar/gkac975).
 * **PHFinder** — the heteroplasmy search follows the published method (Suárez Menéndez M. et al. (2023) PeerJ 11: e16028, [doi:10.7717/peerj.16028](https://doi.org/10.7717/peerj.16028)); its code (GPL-3.0) is not used.
 * **Bowtie 2** (GPL-3.0), **Primer3** (GPL-2.0-or-later) and **minimap2** (MIT) are separate programs that ChromaZ only starts; they are not part of ChromaZ and not included in its packages.

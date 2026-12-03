@@ -26,14 +26,18 @@
 | Система | Файл | Примечание |
 | :--- | :--- | :--- |
 | **Debian / Ubuntu** | [`ChromaZ_Linux_Install_amd64.deb`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Install_amd64.deb) | `sudo apt install ./ChromaZ_Linux_Install_amd64.deb` (рекомендует `bowtie2`, `minimap2`, `primer3`) |
+| **Linux (portable)** | [`ChromaZ_Linux_Portable.tar.gz`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Linux_Portable.tar.gz) | Распаковать в любую папку и запустить `ChromaZ/ChromaZ`; Qt — внутри. x86_64, Ubuntu 22.04, Debian 12 и новее |
 | **Windows** | [`ChromaZ_Windows_Install.exe`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Install.exe) | Установщик |
 | **Windows (portable)** | [`ChromaZ_Windows_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_Windows_Portable.zip) | Распаковать в любую папку и запустить `ChromaZ\ChromaZ.exe` |
 | **macOS** | [`ChromaZ_macOS_Install.dmg`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Install.dmg) | Универсальный бинарник для Apple Silicon и Intel, macOS 11 и новее |
+| **macOS (portable)** | [`ChromaZ_macOS_Portable.zip`](https://github.com/zajakin/ChromaZ/releases/latest/download/ChromaZ_macOS_Portable.zip) | Распаковать в любую папку и запустить `ChromaZ/ChromaZ.app` |
 | **Windows (Chocolatey)** | `choco install chromaz` или `choco install chromaz.portable` | Установщик или portable-пакет |
 
 **Контрольные суммы.** В каждом релизе есть [`SHA256SUMS.txt`](https://github.com/zajakin/ChromaZ/releases/latest/download/SHA256SUMS.txt). Проверка: `sha256sum -c SHA256SUMS.txt --ignore-missing` (Linux), `shasum -a 256 -c SHA256SUMS.txt --ignore-missing` (macOS) или `Get-FileHash <файл> -Algorithm SHA256` (Windows PowerShell; сравнить со строкой в `SHA256SUMS.txt`).
 
-**Portable-режим (Windows).** В portable-архиве рядом с `ChromaZ.exe` лежит пустой файл-маркер `ChromaZ.portable`. С ним ChromaZ хранит настройки (`Data\ChromaZ.ini`), автосохранённую сессию и скачанные внешние программы в папке `Data` рядом с программой — папку можно переносить или запускать с флешки. Если маркера нет или папка недоступна для записи, используются обычные папки пользователя.
+**Portable-режим.** В portable-пакетах рядом с программой (`ChromaZ.exe`, `ChromaZ`, на macOS — `ChromaZ.app`) лежит пустой файл-маркер `ChromaZ.portable`. С ним ChromaZ хранит настройки (`Data/ChromaZ.ini`), автосохранённую сессию и скачанные внешние программы в папке `Data` рядом с программой — папку можно переносить или запускать с флешки. Если маркера нет или папка недоступна для записи, используются обычные папки пользователя.
+* **Linux:** в папке есть Qt и несколько библиотек X11, которых часто нет в системе; остальное (X11 или Wayland, OpenGL, шрифты) берётся из системы. Для чтения вслух нужен `speech-dispatcher` системы.
+* **macOS:** только что скачанную программу macOS запускает из временной копии, доступной только для чтения, — маркера там не видно. Один раз перенесите папку `ChromaZ` в Finder (например, на флешку или в *Программы*), и папка `Data` будет использоваться.
 
 Внешние программы Bowtie 2, minimap2 и Primer3 в пакеты не входят — см. [Внешние программы](#-внешние-программы).
 
@@ -308,7 +312,7 @@ cmake --build build
 ### CI и подписанные релизы
 * Модульные тесты запускаются в Linux, Windows и macOS при каждом push и pull request; Bowtie 2, minimap2 и Primer3 ставятся в CI только для тестов и проверок и в пакеты не входят.
 * CI собирает с `-DCHROMAZ_REQUIRE_TRANSLATIONS=ON`: без переводов релиз не соберётся; в журнале сборки видно, сколько текстов каждого перевода не переведено.
-* Релиз создаётся после успешной сборки всех трёх платформ — с установщиками, portable-архивом и `SHA256SUMS.txt`; пакеты Chocolatey `chromaz` и `chromaz.portable` публикуются из релиза.
+* Релиз создаётся после успешной сборки всех трёх платформ — с установщиками, portable-пакетами и `SHA256SUMS.txt`; пакеты Chocolatey `chromaz` и `chromaz.portable` публикуются из релиза.
 * Сборки minimap2 и Primer3 для Windows, которые скачивает **⬇ Скачать…**, делает ручной workflow *Build external tools for Windows* (`.github/workflows/tools.yml`) из неизменённых исходников — предрелизы `tools-<программа>-<версия>`.
 * Установщики подписываются автоматически, если заданы секреты репозитория (иначе собираются неподписанные):
   * **Windows** — `WIN_CERT_PFX_BASE64` (base64 сертификата подписи кода `.pfx`), `WIN_CERT_PASSWORD`
@@ -320,7 +324,7 @@ cmake --build build
 ## 📜 Лицензии и благодарности
 
 * **ChromaZ** распространяется по лицензии MIT — см. [LICENSE](LICENSE).
-* **Qt 6** (LGPL-3.0): в пакеты Windows и macOS входят неизменённые библиотеки Qt 6.7.2 в виде отдельных динамических библиотек, их можно заменить собственной сборкой; пакет Linux использует Qt системы. Переводы стандартных окон Qt (`qtbase_<язык>.qm`, без изменений) встроены в программу. Исходники Qt: https://download.qt.io/archive/qt/6.7/6.7.2/. Уведомления о стороннем коде внутри Qt — в [`licenses/Qt-6.7.2-third-party.txt`](licenses/Qt-6.7.2-third-party.txt).
+* **Qt 6** (LGPL-3.0): в пакеты Windows и macOS входят неизменённые библиотеки Qt 6.7.2 в виде отдельных динамических библиотек, их можно заменить собственной сборкой; portable-пакет Linux содержит те же библиотеки Qt 6.7.2, а пакет `.deb` использует Qt системы. Переводы стандартных окон Qt (`qtbase_<язык>.qm`, без изменений) встроены в программу. Исходники Qt: https://download.qt.io/archive/qt/6.7/6.7.2/. Уведомления о стороннем коде внутри Qt — в [`licenses/Qt-6.7.2-third-party.txt`](licenses/Qt-6.7.2-third-party.txt).
 * **REBASE** — данные о рестриктазах в [`src/bionetc.txt`](src/bionetc.txt) взяты из [REBASE](http://rebase.neb.com), свободного и независимого ресурса (© R. J. Roberts); плата за эти данные не взимается. Лицензией MIT они **не** покрываются. Просим цитировать: Roberts R.J. et al. (2010) Nucleic Acids Res. 38: D234–D236, [doi:10.1093/nar/gkp874](https://doi.org/10.1093/nar/gkp874); Roberts R.J. et al. (2023) Nucleic Acids Res. 51: D629–D630, [doi:10.1093/nar/gkac975](https://doi.org/10.1093/nar/gkac975).
 * **PHFinder** — поиск гетероплазмии реализует опубликованный метод (Suárez Menéndez M. et al. (2023) PeerJ 11: e16028, [doi:10.7717/peerj.16028](https://doi.org/10.7717/peerj.16028)); его код (GPL-3.0) не используется.
 * **Bowtie 2** (GPL-3.0), **Primer3** (GPL-2.0-or-later) и **minimap2** (MIT) — отдельные программы, которые ChromaZ только запускает; они не являются частью ChromaZ и в её пакеты не входят.

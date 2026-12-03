@@ -205,6 +205,13 @@ endif()
 
 target_link_libraries(ChromaZ PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets Qt6::TextToSpeech Qt6::PrintSupport Threads::Threads)
 
+# Portable-пакет для Linux (tools/make_linux_portable.sh): программа ищет библиотеки Qt в lib/ рядом с
+# собой (RUNPATH $ORIGIN/lib), а не в каталоге установки Qt.
+option(CHROMAZ_PORTABLE_LINUX "Linux: look for the Qt libraries in lib/ next to the program (portable package)" OFF)
+if(CHROMAZ_PORTABLE_LINUX AND UNIX AND NOT APPLE)
+    set_target_properties(ChromaZ PROPERTIES BUILD_WITH_INSTALL_RPATH ON INSTALL_RPATH "$ORIGIN/lib")
+endif()
+
 # ---- Перевод интерфейса (Qt Linguist) ----
 # translations/chromaz_<код>.ts → chromaz_<код>.qm в ресурсах :/i18n/ вместе с qtbase_<код>.qm из
 # установки Qt (стандартные окна и кнопки). chromaz_en.ts — только формы множественного числа

@@ -164,6 +164,115 @@ jobs:
 
 
   # -------------------------------------------------------------------
+  # 1b. LINUX PORTABLE (.tar.gz): ПАПКА С ПРОГРАММОЙ И Qt 6.7.2
+  # -------------------------------------------------------------------
+  build-linux-portable:
+    # Сборка на Ubuntu 22.04 (glibc 2.35): пакет запускается на ней и на более новых системах.
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v5
+
+    - name: Determine Version
+      run: |
+        if [[ "${{ github.ref }}" == refs/tags/* ]]; then
+          VER="${GITHUB_REF_NAME#v}"
+        else
+          VER="1.0-1"
+        fi
+        echo "APP_VERSION=${VER}" >> $GITHUB_ENV
+
+    - name: Install build packages
+      run: |
+        sudo apt-get update
+        # OpenGL и xkbcommon — для сборки с Qt; xcb-util-* и libxkbcommon-x11 кладутся в пакет
+        # (tools/make_linux_portable.sh); libspeechd2 — для плагина озвучивания.
+        sudo apt-get install -y --no-install-recommends libgl1-mesa-dev libxkbcommon-dev \
+          libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-util1 \
+          libxkbcommon-x11-0 libspeechd2
+
+    - name: Install Qt6
+      uses: jurplel/install-qt-action@v4
+      with:
+        version: '6.7.2'
+        host: 'linux'
+        target: 'desktop'
+        arch: 'linux_gcc_64'
+        modules: 'qtspeech qtmultimedia'
+
+    - name: Configure CMake
+      run: |
+        cmake -B build -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="${{ env.APP_VERSION }}" \
+          -DCHROMAZ_REQUIRE_TRANSLATIONS=ON -DCHROMAZ_PORTABLE_LINUX=ON
+
+    - name: Build ChromaZ
+      run: |
+        cmake --build build -j$(nproc)
+
+    - name: Run unit tests
+      env:
+        QT_QPA_PLATFORM: offscreen
+      run: |
+        ctest --test-dir build --output-on-failure
+
+    - name: Make the portable folder
+      run: |
+        set -eu
+        bash tools/make_linux_portable.sh build/ChromaZ "$QT_ROOT_DIR/lib" "$QT_ROOT_DIR/plugins" stage/ChromaZ
+        # Лицензия ICU (библиотеки ICU входят в установку Qt и лежат в lib/) — из репозитория ICU,
+        # ветка той же основной версии.
+        if ls stage/ChromaZ/lib/libicuuc.so.* > /dev/null 2>&1; then
+          icu=$(ls stage/ChromaZ/lib | sed -n 's/^libicuuc\.so\.\([0-9][0-9]*\)$/\1/p' | head -1)
+          test -n "$icu"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/unicode-org/icu/maint/maint-${icu}/icu4c/LICENSE" \
+            -o stage/ChromaZ/licenses/linux/ICU-LICENSE.txt
+          grep -q "Unicode" stage/ChromaZ/licenses/linux/ICU-LICENSE.txt
+          echo "ICU ${icu}: licenses/linux/ICU-LICENSE.txt"
+        fi
+        # Полный список файлов — по нему сверяется сводка лицензий.
+        (cd stage/ChromaZ && find . -type f | sort) > linux-portable-manifest.txt
+        wc -l linux-portable-manifest.txt
+        tar -C stage -czf ChromaZ_Linux_Portable.tar.gz ChromaZ
+        ls -la ChromaZ_Linux_Portable.tar.gz
+
+    - name: Check that the portable folder starts on its own
+      run: |
+        set -eu
+        T="$RUNNER_TEMP/portable-test"
+        rm -rf "$T" && mkdir -p "$T/home"
+        tar -C "$T" -xzf ChromaZ_Linux_Portable.tar.gz
+        # Два перекрывающихся рида.
+        python3 - "$T" <<'PY'
+        import random, sys
+        random.seed(11)
+        ref = ''.join(random.choice('ACGT') for _ in range(1500))
+        open(sys.argv[1] + '/r1.fasta', 'w').write('>r1\n' + ref[100:700] + '\n')
+        open(sys.argv[1] + '/r2.fasta', 'w').write('>r2\n' + ref[500:1100] + '\n')
+        PY
+        # Без переменных install-qt-action (QT_PLUGIN_PATH и др.): Qt — только из пакета.
+        env -i PATH=/usr/bin:/bin HOME="$T/home" QT_QPA_PLATFORM=offscreen timeout 120 \
+          "$T/ChromaZ/ChromaZ" "$T/r1.fasta" "$T/r2.fasta" --export-fasta "$T/out.fasta" --quit
+        test -s "$T/out.fasta"
+        test -d "$T/ChromaZ/Data"   # portable-режим: настройки и данные — рядом с программой
+        echo "OK: $(head -c 60 "$T/out.fasta")"
+
+    - name: Upload the file list of the Linux portable folder
+      uses: actions/upload-artifact@v7
+      with:
+        name: linux-portable-manifest
+        path: linux-portable-manifest.txt
+        retention-days: 30
+
+    - name: Upload Linux portable artifact
+      uses: actions/upload-artifact@v7
+      with:
+        name: ChromaZ-Linux-Portable
+        path: ChromaZ_Linux_Portable.tar.gz
+        retention-days: 30
+
+
+  # -------------------------------------------------------------------
   # 2. WINDOWS (.exe) BUILD ON WINDOWS RUNNER
   # -------------------------------------------------------------------
   build-windows:
@@ -519,11 +628,51 @@ jobs:
           echo "Apple notarization credentials are not configured: the DMG is signed but not notarized."
         fi
 
+    - name: Create the portable ZIP
+      run: |
+        set -eu
+        # Нотаризация DMG покрывает и программу в нём: билет прикрепляется и к самому ChromaZ.app.
+        xcrun stapler staple "$APP_PATH" || echo "The app has no notarization ticket (not signed or not notarized)."
+        # Папка ChromaZ: ChromaZ.app и маркер ChromaZ.portable — настройки и данные в Data рядом с программой.
+        STAGE="$RUNNER_TEMP/portable/ChromaZ"
+        rm -rf "$RUNNER_TEMP/portable" && mkdir -p "$STAGE"
+        ditto "$APP_PATH" "$STAGE/ChromaZ.app"
+        : > "$STAGE/ChromaZ.portable"
+        ditto -c -k --keepParent "$STAGE" ChromaZ_macOS_Portable.zip
+        ls -la ChromaZ_macOS_Portable.zip
+
+    - name: Check the portable ZIP
+      continue-on-error: true
+      run: |
+        set -eu
+        T="$RUNNER_TEMP/portable-test"
+        rm -rf "$T" && mkdir -p "$T"
+        ditto -x -k ChromaZ_macOS_Portable.zip "$T"
+        test -f "$T/ChromaZ/ChromaZ.portable"
+        python3 - "$T" <<'PY'
+        import random, sys
+        random.seed(11)
+        ref = ''.join(random.choice('ACGT') for _ in range(1500))
+        open(sys.argv[1] + '/r1.fasta', 'w').write('>r1\n' + ref[100:700] + '\n')
+        open(sys.argv[1] + '/r2.fasta', 'w').write('>r2\n' + ref[500:1100] + '\n')
+        PY
+        "$T/ChromaZ/ChromaZ.app/Contents/MacOS/ChromaZ" "$T/r1.fasta" "$T/r2.fasta" --export-fasta "$T/out.fasta" --quit &
+        pid=$!
+        for i in $(seq 1 120); do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+        if kill -0 "$pid" 2>/dev/null; then kill "$pid"; echo "ChromaZ did not finish in 120 s"; exit 1; fi
+        wait "$pid"
+        test -s "$T/out.fasta"
+        test -d "$T/ChromaZ/Data"   # данные — рядом с ChromaZ.app, не внутри пакета
+        test ! -e "$T/ChromaZ/ChromaZ.app/Contents/MacOS/Data"
+        echo "OK: $(head -c 60 "$T/out.fasta")"
+
     - name: Upload macOS Artifact
       uses: actions/upload-artifact@v7
       with:
         name: ChromaZ-macOS-Installer
-        path: ChromaZ_macOS_Install.dmg
+        path: |
+          ChromaZ_macOS_Install.dmg
+          ChromaZ_macOS_Portable.zip
         retention-days: 30
 
   # -------------------------------------------------------------------
@@ -531,7 +680,7 @@ jobs:
   # -------------------------------------------------------------------
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [build-linux, build-windows, build-macos]
+    needs: [build-linux, build-linux-portable, build-windows, build-macos]
     runs-on: ubuntu-latest
     permissions:
       contents: write
