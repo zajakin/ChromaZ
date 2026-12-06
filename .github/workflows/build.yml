@@ -67,7 +67,7 @@ jobs:
         # Primer3 пропускаются.
         apt-get install -y --no-install-recommends bowtie2 minimap2 primer3
 
-        rsvg-convert -f png -w 256 -h 256 src/app.svg -o chromaz.png
+        rsvg-convert -f png -w 256 -h 256 src/app.svg -o docs/chromaz.png
 
         cmake -B build-linux -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="$VER" -DCHROMAZ_REQUIRE_TRANSLATIONS=ON
         cmake --build build-linux -j$(nproc)
@@ -143,7 +143,7 @@ jobs:
         cp licenses/THIRD-PARTY-NOTICES.txt "$DOC_DIR/"
 
         cp build-linux/ChromaZ "$PKG_DIR/usr/bin/"
-        cp chromaz.png "$PKG_DIR/usr/share/pixmaps/"
+        cp docs/chromaz.png "$PKG_DIR/usr/share/pixmaps/"
         find "$PKG_DIR" -type d -exec chmod 755 {} +
         find "$PKG_DIR" -type f -exec chmod 644 {} +
         chmod +x "$PKG_DIR/usr/bin/ChromaZ"

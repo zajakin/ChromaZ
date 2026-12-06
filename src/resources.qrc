@@ -1,7 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file>bionetc.txt</file>
-        <file alias="chromaz.png">../chromaz.png</file>
+        <file alias="chromaz.png">../docs/chromaz.png</file>
         <file alias="THIRD-PARTY-NOTICES.txt">../licenses/THIRD-PARTY-NOTICES.txt</file>
     </qresource>
 </RCC>

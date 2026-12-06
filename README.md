@@ -1,3 +1,5 @@
+![ChromaZ](docs/banner.png)
+
 # ChromaZ — Contig Alignment Viewer & Chromatogram Editor
 
 ![C++17](https://img.shields.io/badge/Language-C%2B%2B17-blue.svg)
