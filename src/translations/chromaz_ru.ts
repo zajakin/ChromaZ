@@ -145,8 +145,17 @@
         <source>Refining consensus (round %1)</source>
         <translation>Уточнение консенсуса (проход %1)</translation>
     </message>
+    <message numerus="yes">
+        <location line="+46"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>Контиг %1, осталось %n рид: %2</numerusform>
+            <numerusform>Контиг %1, осталось %n рида: %2</numerusform>
+            <numerusform>Контиг %1, осталось %n ридов: %2</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="-547"/>
+        <location line="-593"/>
         <location line="+568"/>
         <source>Alignment failed: %1</source>
         <translation>Ошибка выравнивания: %1</translation>
@@ -291,19 +300,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2970"/>
+        <location line="+3047"/>
         <location line="+1271"/>
         <source>Consensus</source>
         <translation>Консенсус</translation>
     </message>
     <message>
-        <location line="-4240"/>
-        <location line="+4240"/>
+        <location line="-4317"/>
+        <location line="+4317"/>
         <source>Reference</source>
         <translation>Референс</translation>
     </message>
     <message>
-        <location line="-4235"/>
+        <location line="-4312"/>
         <source>Enzyme</source>
         <translation>Фермент</translation>
     </message>
@@ -638,12 +647,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3605"/>
+        <location line="+3682"/>
         <source>Browse...</source>
         <translation>Обзор...</translation>
     </message>
     <message>
-        <location line="-3597"/>
+        <location line="-3674"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -675,7 +684,7 @@
         <translation>Печатать транслированные рамки (ORF A и B)</translation>
     </message>
     <message>
-        <location line="+2681"/>
+        <location line="+2758"/>
         <source>📊 Sequence &amp;&amp; Protein Properties</source>
         <translation>📊 Свойства последовательности и белка</translation>
     </message>
@@ -690,7 +699,7 @@
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
     <message>
-        <location line="-2725"/>
+        <location line="-2802"/>
         <source>Include Reference sequence</source>
         <translation>Включить референсную последовательность</translation>
     </message>
@@ -836,7 +845,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation> · PH: не выровнен</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+698"/>
         <location line="+4"/>
         <location line="+17"/>
         <source>Virtual Gel</source>
@@ -2288,7 +2297,7 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../mainwindow.cpp" line="+65"/>
+        <location filename="../mainwindow.cpp" line="+77"/>
         <source>Overlap (CAP3-style, Sanger default)</source>
         <translation>Перекрытие (как в CAP3, по умолчанию для Сэнгера)</translation>
     </message>
@@ -2356,13 +2365,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>из %1</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+1577"/>
+        <location line="+17"/>
+        <location line="+1594"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — выравнивание хроматограмм Сэнгера и редактор контигов</translation>
     </message>
     <message>
-        <location line="-1547"/>
+        <location line="-1564"/>
         <source>Match %1 of %2</source>
         <translation>Совпадение %1 из %2</translation>
     </message>
@@ -2372,12 +2381,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Совпадений нет</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
+        <location line="+1710"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-1703"/>
         <source>Aligning…</source>
         <translation>Выравнивание…</translation>
     </message>
@@ -2427,7 +2437,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Автосохранение не удалось: </translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+282"/>
         <source>📂 Open Sequencing Files...</source>
         <translation>📂 Открыть файлы...</translation>
     </message>
@@ -2478,14 +2488,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1490"/>
+        <location line="+1646"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Ничего не экспортировано: нет консенсусной последовательности или файл не удалось записать:
 </translation>
     </message>
     <message>
-        <location line="-1487"/>
+        <location line="-1643"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
@@ -2857,24 +2867,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1363"/>
+        <location line="+1519"/>
         <source>📋 Differences</source>
         <translation>📋 Различия</translation>
     </message>
     <message>
-        <location line="-1361"/>
+        <location line="-1517"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Экспорт различий (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+302"/>
-        <location line="+1057"/>
+        <location line="+308"/>
+        <location line="+1207"/>
         <source>🎯 Primers</source>
         <translation>🎯 Праймеры</translation>
     </message>
     <message>
-        <location line="-1356"/>
+        <location line="-1512"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Показать или скрыть сайты связывания праймеров библиотеки (на референсе, а без него — на консенсусе)</translation>
     </message>
@@ -2930,13 +2940,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+267"/>
-        <location line="+1071"/>
+        <location line="+273"/>
+        <location line="+1221"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1336"/>
+        <location line="-1492"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Показать или скрыть стрелки ORF референса и консенсуса (буквенные строки ORF A и ORF B остаются)</translation>
     </message>
@@ -3042,8 +3052,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+3"/>
+        <source>🧩 Split into Contigs</source>
+        <translation>🧩 Разбить на контиги</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧩 Split</source>
+        <translation>🧩 Разбить</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>🧰 External Tools...</source>
         <translation>🧰 Внешние программы...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧰 External Tools</source>
+        <comment>toolbar: shorter if needed</comment>
+        <translation>🧰 Программы</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3122,12 +3148,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>📤 Export</source>
         <translation>📤 Экспорт</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-198"/>
         <source>&amp;Edit</source>
         <translation>&amp;Правка</translation>
     </message>
@@ -3162,7 +3188,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>⚙ Пресет minimap2</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>⚖ Consensus</source>
         <translation>⚖ Консенсус</translation>
     </message>
@@ -3297,7 +3323,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Минимальная идентичность, при которой рид включается в контиг</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source> Code: </source>
         <translation> Код: </translation>
     </message>
@@ -3332,7 +3358,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Проходы уточнения консенсуса: все риды заново выравниваются на консенсус предыдущего прохода (0 — выключено)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source> Threads: </source>
         <translation> Потоки: </translation>
     </message>
@@ -3358,12 +3384,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+658"/>
+        <location line="+806"/>
         <source>Find bases...</source>
         <translation>Найти основания...</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-795"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Параметры поиска: коды IUPAC, несовпадения, белок</translation>
     </message>
@@ -3556,7 +3582,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>В рабочей области есть несохранённые изменения. Сохранить проект, прежде чем продолжить?</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Clear list</source>
         <translation>Очистить список</translation>
     </message>
@@ -3573,21 +3599,34 @@ Zoom out or select fewer columns and try again.</source>
 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+40"/>
         <location line="+3"/>
         <source>Restore session</source>
         <translation>Восстановление сеанса</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-41"/>
         <source>An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).
 Restore it?</source>
         <translation>Найден автоматически сохранённый сеанс от %1 (возможно, ChromaZ закрылась неожиданно).
 Восстановить его?</translation>
     </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>Найдено автосохранение %n окна от %1 (ChromaZ, возможно, завершилась аварийно).
+Восстановить?</numerusform>
+            <numerusform>Найдено автосохранение %n окон от %1 (ChromaZ, возможно, завершилась аварийно).
+Восстановить?</numerusform>
+            <numerusform>Найдено автосохранение %n окон от %1 (ChromaZ, возможно, завершилась аварийно).
+Восстановить?</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+14"/>
+        <location line="+38"/>
         <source>The autosaved session could not be loaded. The file was kept as:
 %1</source>
         <translation>Автоматически сохранённый сеанс не удалось загрузить. Файл сохранён как:
@@ -3600,8 +3639,86 @@ Restore it?</source>
         <translation>Автоматически сохранённый сеанс не удалось загрузить. Файл оставлен на месте:
 %1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>Перенести %n рид ниже красной линии в новые окна: риды собираются в контиги (Min Id%), каждый контиг — в своём окне; риды, не вошедшие ни в один контиг, — в ещё одном окне</numerusform>
+            <numerusform>Перенести %n рида ниже красной линии в новые окна: риды собираются в контиги (Min Id%), каждый контиг — в своём окне; риды, не вошедшие ни в один контиг, — в ещё одном окне</numerusform>
+            <numerusform>Перенести %n ридов ниже красной линии в новые окна: риды собираются в контиги (Min Id%), каждый контиг — в своём окне; риды, не вошедшие ни в один контиг, — в ещё одном окне</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
+        <location line="+35"/>
+        <source>All reads are in the contig: nothing to split</source>
+        <translation>Все риды в контиге: разделять нечего</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Wait until the alignment is finished</source>
+        <translation>Дождитесь окончания выравнивания</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Assembling contigs from the reads below the line…</source>
+        <translation>Сборка контигов из ридов ниже линии…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+26"/>
+        <source>Split into Contigs</source>
+        <translation>Разделение на контиги</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Splitting cancelled</source>
+        <translation>Разделение отменено</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The reads below the line form no contig at Min Id% = %1%</source>
+        <translation>Риды ниже линии не образуют ни одного контига при Min Id% = %1%</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Contig %1</source>
+        <translation>Контиг %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unassembled reads</source>
+        <translation>Несобранные риды</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n рид не образует контига: перенесён в новое окно</numerusform>
+            <numerusform>%n рида не образуют контига: перенесены в новое окно</numerusform>
+            <numerusform>%n ридов не образуют контига: перенесены в новое окно</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n новое окно контига</numerusform>
+            <numerusform>%n новых окна контигов</numerusform>
+            <numerusform>%n новых окон контигов</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>; %n рид не вошёл ни в один контиг</numerusform>
+            <numerusform>; %n рида не вошли ни в один контиг</numerusform>
+            <numerusform>; %n ридов не вошли ни в один контиг</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Show or hide the annotations (features) of the reference</source>
         <translation>Показать или скрыть аннотации референса</translation>
     </message>
@@ -4011,7 +4128,7 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location filename="../alignjob.cpp" line="-560"/>
-        <location filename="../mainwindow.cpp" line="-2559"/>
+        <location filename="../mainwindow.cpp" line="-2726"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Перекрытие (как в CAP3)</translation>
     </message>

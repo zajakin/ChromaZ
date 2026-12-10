@@ -150,6 +150,14 @@
         <source>Refining consensus (round %1)</source>
         <translation>Refinando el consenso (ronda %1)</translation>
     </message>
+    <message numerus="yes">
+        <location line="+46"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>Contig %1, queda %n lectura: %2</numerusform>
+            <numerusform>Contig %1, quedan %n lecturas: %2</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>BookmarksTab</name>
@@ -289,19 +297,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2970"/>
+        <location line="+3047"/>
         <location line="+1271"/>
         <source>Consensus</source>
         <translation>Consenso</translation>
     </message>
     <message>
-        <location line="-4240"/>
-        <location line="+4240"/>
+        <location line="-4317"/>
+        <location line="+4317"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location line="-4235"/>
+        <location line="-4312"/>
         <source>Enzyme</source>
         <translation>Enzima</translation>
     </message>
@@ -636,12 +644,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3605"/>
+        <location line="+3682"/>
         <source>Browse...</source>
         <translation>Examinar...</translation>
     </message>
     <message>
-        <location line="-3597"/>
+        <location line="-3674"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -819,7 +827,7 @@ Compruebe que la carpeta existe y admite escritura, y que el archivo no está ab
         <translation> · PH: sin alinear</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+698"/>
         <location line="+4"/>
         <location line="+17"/>
         <source>Virtual Gel</source>
@@ -2283,8 +2291,8 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../alignjob.cpp" line="-539"/>
-        <location filename="../mainwindow.cpp" line="+65"/>
+        <location filename="../alignjob.cpp" line="-585"/>
+        <location filename="../mainwindow.cpp" line="+77"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Solapamiento (como CAP3)</translation>
     </message>
@@ -2381,13 +2389,13 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>de %1</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+1577"/>
+        <location line="+17"/>
+        <location line="+1594"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — alineamiento Sanger y editor de cóntigos</translation>
     </message>
     <message>
-        <location line="-1547"/>
+        <location line="-1564"/>
         <source>Match %1 of %2</source>
         <translation>Coincidencia %1 de %2</translation>
     </message>
@@ -2397,12 +2405,13 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Sin coincidencias</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
+        <location line="+1710"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-1703"/>
         <source>Aligning…</source>
         <translation>Alineando…</translation>
     </message>
@@ -2452,7 +2461,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Falló el guardado automático: </translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+282"/>
         <source>📂 Open Sequencing Files...</source>
         <translation>📂 Abrir archivos...</translation>
     </message>
@@ -2503,14 +2512,14 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1490"/>
+        <location line="+1646"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>No se exportó nada: no hay secuencia consenso o no se pudo escribir el archivo:
 </translation>
     </message>
     <message>
-        <location line="-1487"/>
+        <location line="-1643"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Exportar GenBank con anotaciones (.gbk)...</translation>
     </message>
@@ -2881,24 +2890,24 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1363"/>
+        <location line="+1519"/>
         <source>📋 Differences</source>
         <translation>📋 Diferencias</translation>
     </message>
     <message>
-        <location line="-1361"/>
+        <location line="-1517"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Exportar diferencias (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+302"/>
-        <location line="+1057"/>
+        <location line="+308"/>
+        <location line="+1207"/>
         <source>🎯 Primers</source>
         <translation>🎯 Cebadores</translation>
     </message>
     <message>
-        <location line="-1356"/>
+        <location line="-1512"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Mostrar u ocultar los sitios de unión de los cebadores de la biblioteca (en la referencia o, si no la hay, en el consenso)</translation>
     </message>
@@ -2954,13 +2963,13 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+267"/>
-        <location line="+1071"/>
+        <location line="+273"/>
+        <location line="+1221"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1336"/>
+        <location line="-1492"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Mostrar u ocultar las flechas de ORF de la referencia y del consenso (las filas de letras ORF A y ORF B se quedan)</translation>
     </message>
@@ -3066,8 +3075,24 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+3"/>
+        <source>🧩 Split into Contigs</source>
+        <translation>🧩 Dividir en contigs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧩 Split</source>
+        <translation>🧩 Dividir</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>🧰 External Tools...</source>
         <translation>🧰 Programas externos...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧰 External Tools</source>
+        <comment>toolbar: shorter if needed</comment>
+        <translation>🧰 Programas externos</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3146,12 +3171,12 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>📤 Export</source>
         <translation>📤 Exportar</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-198"/>
         <source>&amp;Edit</source>
         <translation>&amp;Editar</translation>
     </message>
@@ -3186,7 +3211,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>⚙ Preajuste de minimap2</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>⚖ Consensus</source>
         <translation>⚖ Consenso</translation>
     </message>
@@ -3321,7 +3346,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Identidad mínima para incluir una lectura en el cóntigo</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source> Code: </source>
         <translation> Código: </translation>
     </message>
@@ -3356,7 +3381,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Rondas de refinamiento del consenso: realinear todas las lecturas con el consenso de la ronda anterior (0 = desactivado)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source> Threads: </source>
         <translation> Hilos: </translation>
     </message>
@@ -3382,12 +3407,12 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+658"/>
+        <location line="+806"/>
         <source>Find bases...</source>
         <translation>Buscar bases...</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-795"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Opciones de búsqueda: códigos IUPAC, desapareamientos, proteína</translation>
     </message>
@@ -3579,7 +3604,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>El área de trabajo tiene cambios sin guardar. ¿Guardar el proyecto antes de continuar?</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Clear list</source>
         <translation>Vaciar la lista</translation>
     </message>
@@ -3596,21 +3621,32 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+40"/>
         <location line="+3"/>
         <source>Restore session</source>
         <translation>Restaurar sesión</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-41"/>
         <source>An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).
 Restore it?</source>
         <translation>Se encontró una sesión guardada automáticamente del %1 (puede que ChromaZ se cerrara de forma inesperada).
 ¿Restaurarla?</translation>
     </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>Se encontró una sesión guardada automáticamente de %n ventana del %1 (es posible que ChromaZ se cerrara inesperadamente).
+¿Restaurarla?</numerusform>
+            <numerusform>Se encontraron sesiones guardadas automáticamente de %n ventanas del %1 (es posible que ChromaZ se cerrara inesperadamente).
+¿Restaurarlas?</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+14"/>
+        <location line="+38"/>
         <source>The autosaved session could not be loaded. The file was kept as:
 %1</source>
         <translation>No se pudo cargar la sesión guardada automáticamente. El archivo se conservó como:
@@ -3623,8 +3659,82 @@ Restore it?</source>
         <translation>No se pudo cargar la sesión guardada automáticamente. El archivo se dejó en su sitio:
 %1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>Mover la %n lectura bajo la línea roja a ventanas nuevas: las lecturas se ensamblan en contigs (Min Id%), una ventana por contig; las que no entran en ningún contig van a otra ventana</numerusform>
+            <numerusform>Mover las %n lecturas bajo la línea roja a ventanas nuevas: se ensamblan en contigs (Min Id%), una ventana por contig; las que no entran en ningún contig van a otra ventana</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
+        <location line="+35"/>
+        <source>All reads are in the contig: nothing to split</source>
+        <translation>Todas las lecturas están en el contig: no hay nada que dividir</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Wait until the alignment is finished</source>
+        <translation>Espere a que termine el alineamiento</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Assembling contigs from the reads below the line…</source>
+        <translation>Ensamblando contigs con las lecturas bajo la línea…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+26"/>
+        <source>Split into Contigs</source>
+        <translation>Dividir en contigs</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Splitting cancelled</source>
+        <translation>División cancelada</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The reads below the line form no contig at Min Id% = %1%</source>
+        <translation>Las lecturas bajo la línea no forman ningún contig con Min Id% = %1%</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Contig %1</source>
+        <translation>Contig %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unassembled reads</source>
+        <translation>Lecturas sin ensamblar</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n lectura no forma ningún contig: movida a una ventana nueva</numerusform>
+            <numerusform>%n lecturas no forman ningún contig: movidas a una ventana nueva</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n ventana de contig nueva</numerusform>
+            <numerusform>%n ventanas de contig nuevas</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>; %n lectura no entró en ningún contig</numerusform>
+            <numerusform>; %n lecturas no entraron en ningún contig</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Show or hide the annotations (features) of the reference</source>
         <translation>Mostrar u ocultar las anotaciones de la referencia</translation>
     </message>

@@ -149,6 +149,13 @@
         <source>Refining consensus (round %1)</source>
         <translation>正在优化一致序列（第 %1 轮）</translation>
     </message>
+    <message numerus="yes">
+        <location line="+46"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>重叠群 %1，剩余 %n 条读段：%2</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>BookmarksTab</name>
@@ -287,19 +294,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2970"/>
+        <location line="+3047"/>
         <location line="+1271"/>
         <source>Consensus</source>
         <translation>一致序列</translation>
     </message>
     <message>
-        <location line="-4240"/>
-        <location line="+4240"/>
+        <location line="-4317"/>
+        <location line="+4317"/>
         <source>Reference</source>
         <translation>参考序列</translation>
     </message>
     <message>
-        <location line="-4235"/>
+        <location line="-4312"/>
         <source>Enzyme</source>
         <translation>酶</translation>
     </message>
@@ -634,12 +641,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3605"/>
+        <location line="+3682"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location line="-3597"/>
+        <location line="-3674"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -817,7 +824,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation> · PH：未比对</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+698"/>
         <location line="+4"/>
         <location line="+17"/>
         <source>Virtual Gel</source>
@@ -2278,8 +2285,8 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../alignjob.cpp" line="-539"/>
-        <location filename="../mainwindow.cpp" line="+65"/>
+        <location filename="../alignjob.cpp" line="-585"/>
+        <location filename="../mainwindow.cpp" line="+77"/>
         <source>Overlap (CAP3-style)</source>
         <translation>重叠法（类似 CAP3）</translation>
     </message>
@@ -2376,13 +2383,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>来自 %1</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+1577"/>
+        <location line="+17"/>
+        <location line="+1594"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger 比对与重叠群编辑器</translation>
     </message>
     <message>
-        <location line="-1547"/>
+        <location line="-1564"/>
         <source>Match %1 of %2</source>
         <translation>第 %1 个匹配，共 %2 个</translation>
     </message>
@@ -2392,12 +2399,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>没有匹配</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
+        <location line="+1710"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-1703"/>
         <source>Aligning…</source>
         <translation>正在比对…</translation>
     </message>
@@ -2447,7 +2455,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>自动保存失败： </translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+282"/>
         <source>📂 Open Sequencing Files...</source>
         <translation>📂 打开文件...</translation>
     </message>
@@ -2498,14 +2506,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1490"/>
+        <location line="+1646"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>未导出任何内容：没有一致序列，或无法写入文件：
 </translation>
     </message>
     <message>
-        <location line="-1487"/>
+        <location line="-1643"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 导出带注释的 GenBank（.gbk）...</translation>
     </message>
@@ -2875,24 +2883,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1363"/>
+        <location line="+1519"/>
         <source>📋 Differences</source>
         <translation>📋 差异</translation>
     </message>
     <message>
-        <location line="-1361"/>
+        <location line="-1517"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 导出差异（TSV）...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+302"/>
-        <location line="+1057"/>
+        <location line="+308"/>
+        <location line="+1207"/>
         <source>🎯 Primers</source>
         <translation>🎯 引物</translation>
     </message>
     <message>
-        <location line="-1356"/>
+        <location line="-1512"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>显示或隐藏引物库中引物的结合位点（在参考序列上；没有参考序列时在一致序列上）</translation>
     </message>
@@ -2948,13 +2956,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+267"/>
-        <location line="+1071"/>
+        <location line="+273"/>
+        <location line="+1221"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1336"/>
+        <location line="-1492"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>显示或隐藏参考序列和一致序列的 ORF 箭头（ORF A 和 ORF B 字母行保留）</translation>
     </message>
@@ -3060,8 +3068,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+3"/>
+        <source>🧩 Split into Contigs</source>
+        <translation>🧩 拆分为重叠群</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧩 Split</source>
+        <translation>🧩 拆分</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>🧰 External Tools...</source>
         <translation>🧰 外部程序...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧰 External Tools</source>
+        <comment>toolbar: shorter if needed</comment>
+        <translation>🧰 外部程序</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3140,12 +3164,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>📤 Export</source>
         <translation>📤 导出</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-198"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
@@ -3180,7 +3204,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>⚙ minimap2 预设</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>⚖ Consensus</source>
         <translation>⚖ 一致序列</translation>
     </message>
@@ -3315,7 +3339,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>读段纳入重叠群的最小一致度阈值</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source> Code: </source>
         <translation> 密码表： </translation>
     </message>
@@ -3350,7 +3374,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>一致序列优化轮数：将所有读段重新比对到上一轮的一致序列（0 = 关闭）</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source> Threads: </source>
         <translation> 线程： </translation>
     </message>
@@ -3376,12 +3400,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+658"/>
+        <location line="+806"/>
         <source>Find bases...</source>
         <translation>查找碱基...</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-795"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>查找选项：IUPAC 代码、错配、蛋白质</translation>
     </message>
@@ -3572,7 +3596,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>工作区有未保存的更改。继续之前要保存项目吗？</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Clear list</source>
         <translation>清空列表</translation>
     </message>
@@ -3589,21 +3613,30 @@ Zoom out or select fewer columns and try again.</source>
 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+40"/>
         <location line="+3"/>
         <source>Restore session</source>
         <translation>恢复会话</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-41"/>
         <source>An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).
 Restore it?</source>
         <translation>发现 %1 自动保存的会话（ChromaZ 可能意外关闭了）。
 要恢复吗？</translation>
     </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>找到 %n 个窗口于 %1 自动保存的会话（ChromaZ 可能意外关闭）。
+是否恢复？</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+14"/>
+        <location line="+38"/>
         <source>The autosaved session could not be loaded. The file was kept as:
 %1</source>
         <translation>无法加载自动保存的会话。文件已另存为：
@@ -3616,8 +3649,78 @@ Restore it?</source>
         <translation>无法加载自动保存的会话。文件保留在原处：
 %1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>将红线以下的 %n 条读段移到新窗口：这些读段按 Min Id% 组装为重叠群，每个重叠群一个窗口；未能组入任何重叠群的读段放入另一个窗口</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
+        <location line="+35"/>
+        <source>All reads are in the contig: nothing to split</source>
+        <translation>所有读段都在重叠群中：无需拆分</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Wait until the alignment is finished</source>
+        <translation>请等待比对完成</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Assembling contigs from the reads below the line…</source>
+        <translation>正在用红线以下的读段组装重叠群…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+26"/>
+        <source>Split into Contigs</source>
+        <translation>拆分为重叠群</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Splitting cancelled</source>
+        <translation>拆分已取消</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The reads below the line form no contig at Min Id% = %1%</source>
+        <translation>在 Min Id% = %1% 时，红线以下的读段无法组成任何重叠群</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Contig %1</source>
+        <translation>重叠群 %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unassembled reads</source>
+        <translation>未组装的读段</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n 条读段无法组成重叠群：已移到新窗口</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n 个新的重叠群窗口</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>；%n 条读段未组入任何重叠群</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Show or hide the annotations (features) of the reference</source>
         <translation>显示或隐藏参考序列的注释</translation>
     </message>

@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <algorithm>
 #include <atomic>
 #include <random>
 #include "../ab1parser.h"
@@ -471,6 +472,47 @@ class TestChromaZ : public QObject {
       QCOMPARE(o.alignedRef.left(100), v5.left(100));
       QCOMPARE(o.alignedRead.left(100), v5.left(100));
     }
+  }
+
+  // «Split into Contigs»: риды двух шаблонов (один рид — обратный) и случайный рид. Получаются два
+  // контига по три рида; случайный рид ни с кем не собирается. Порог задан явно: при низком пороге
+  // случайный рид может лечь на контиг шумом.
+  void testSplitIntoContigs() {
+    const QString a = randomDna(41, 1200), b = randomDna(42, 1100);
+    const std::vector<QString> reads{
+        b.mid(0, 600), a.mid(0, 600), randomDna(43, 500), Ab1Parser::reverseComplement(a.mid(300, 600)),
+        b.mid(250, 600), a.mid(600, 600), b.mid(500, 600)};
+    AlignJobInput in;
+    in.threads = 2;
+    in.minIdentity = 80.0;
+    in.reference = a;            // не используется: контиги строятся из самих ридов
+    in.algo = AlignmentAlgorithm::Bowtie2;   // внешняя программа без референса заменяется встроенным алгоритмом
+    for (const QString &r : reads) { AlignJobTrackIn t; t.rawSeq = r; in.tracks.push_back(t); }
+    { AlignJobTrackIn empty; empty.rawSeq = QStringLiteral("   "); in.tracks.push_back(empty); }   // только удалённые основания
+    std::atomic<bool> cancel{false};
+    ContigSplit split = splitIntoContigs(in, cancel);
+    QVERIFY(split.error.isEmpty());
+    QVERIFY(!split.cancelled);
+    QCOMPARE(int(split.contigs.size()), 2);
+    for (auto &g : split.contigs) std::sort(g.begin(), g.end());
+    std::sort(split.contigs.begin(), split.contigs.end());
+    QVERIFY((split.contigs[0] == std::vector<int>{0, 4, 6}));
+    QVERIFY((split.contigs[1] == std::vector<int>{1, 3, 5}));
+    QVERIFY((split.unassembled == std::vector<int>{2, 7}));
+
+    // Отмена до начала — ничего не собрано.
+    cancel = true;
+    split = splitIntoContigs(in, cancel);
+    QVERIFY(split.cancelled);
+    QVERIFY(split.contigs.empty());
+    // Ни одна пара не собирается — все риды остаются несобранными.
+    AlignJobInput lone;
+    lone.minIdentity = 80.0;
+    for (int seed : {51, 52, 53}) { AlignJobTrackIn t; t.rawSeq = randomDna(seed, 400); lone.tracks.push_back(t); }
+    cancel = false;
+    split = splitIntoContigs(lone, cancel);
+    QVERIFY(split.contigs.empty());
+    QVERIFY((split.unassembled == std::vector<int>{0, 1, 2}));
   }
 
   // Нехватка памяти — понятная ошибка задания (не «отмена»), без попытки выделить гигабайты.

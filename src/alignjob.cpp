@@ -655,3 +655,54 @@ AlignJobOutput runAlignJob(const AlignJobInput &in, const std::atomic<bool> &can
     return out;
   }
 }
+
+ContigSplit splitIntoContigs(const AlignJobInput &input, const std::atomic<bool> &cancel, const AlignProgressFn &progress) {
+  ContigSplit res;
+  AlignJobInput sub = input;
+  sub.reference.clear();
+  sub.refineIterations = std::max(sub.refineIterations, kSplitRefineRounds);
+  if (isExternalAlgorithm(sub.algo)) sub.algo = AlignmentAlgorithm::OverlapCAP3;
+
+  std::vector<int> remaining;
+  for (int i = 0; i < static_cast<int>(input.tracks.size()); ++i) {
+    if (cleanSeq(input.tracks[i].rawSeq).empty()) res.unassembled.push_back(i);
+    else remaining.push_back(i);
+  }
+  while (remaining.size() >= 2) {
+    if (cancel.load()) { res.cancelled = true; return res; }
+    sub.tracks.clear();
+    for (int i : remaining) sub.tracks.push_back(input.tracks[i]);
+    const int contigNo = static_cast<int>(res.contigs.size()) + 1;
+    AlignProgressFn stepProgress;
+    if (progress)
+      stepProgress = [&](int done, int total, const QString &stage) {
+        progress(done, total, Text::tr("Contig %1, %n read(s) left: %2", nullptr, static_cast<int>(remaining.size()))
+                                  .arg(contigNo).arg(stage));
+      };
+    const AlignJobOutput out = runAlignJob(sub, cancel, stepProgress);
+    if (out.cancelled) { res.cancelled = true; return res; }
+    if (!out.error.isEmpty()) { res.error = out.error; return res; }
+
+    std::vector<int> group, rest;
+    int best = -1;                 // рид с наибольшей идентичностью (затравка) — на случай одиночки
+    double bestIdentity = -1.0;
+    for (size_t k = 0; k < remaining.size(); ++k) {
+      const AlignJobTrackOut &o = out.tracks[k];
+      const bool ok = o.valid && !o.unaligned && o.identity >= input.minIdentity;
+      (ok ? group : rest).push_back(remaining[k]);
+      if (o.valid && o.identity > bestIdentity) { bestIdentity = o.identity; best = static_cast<int>(k); }
+    }
+    if (group.size() >= 2) {
+      res.contigs.push_back(std::move(group));
+      remaining = std::move(rest);
+    } else {
+      // Ни один рид не собрался с затравкой: она остаётся одна, остальные собираются без неё.
+      const int lone = remaining[static_cast<size_t>(best < 0 ? 0 : best)];
+      res.unassembled.push_back(lone);
+      remaining.erase(std::find(remaining.begin(), remaining.end(), lone));
+    }
+  }
+  res.unassembled.insert(res.unassembled.end(), remaining.begin(), remaining.end());
+  std::sort(res.unassembled.begin(), res.unassembled.end());
+  return res;
+}

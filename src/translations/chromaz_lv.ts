@@ -151,6 +151,15 @@
         <source>Refining consensus (round %1)</source>
         <translation>Precizē konsensu (%1. kārta)</translation>
     </message>
+    <message numerus="yes">
+        <location line="+46"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>Kontigs %1, atlicis %n lasījums: %2</numerusform>
+            <numerusform>Kontigs %1, atlikuši %n lasījumi: %2</numerusform>
+            <numerusform>Kontigs %1, atlikuši %n lasījumu: %2</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>BookmarksTab</name>
@@ -291,19 +300,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2970"/>
+        <location line="+3047"/>
         <location line="+1271"/>
         <source>Consensus</source>
         <translation>Konsenss</translation>
     </message>
     <message>
-        <location line="-4240"/>
-        <location line="+4240"/>
+        <location line="-4317"/>
+        <location line="+4317"/>
         <source>Reference</source>
         <translation>Atsauce</translation>
     </message>
     <message>
-        <location line="-4235"/>
+        <location line="-4312"/>
         <source>Enzyme</source>
         <translation>Enzīms</translation>
     </message>
@@ -638,12 +647,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3605"/>
+        <location line="+3682"/>
         <source>Browse...</source>
         <translation>Pārlūkot...</translation>
     </message>
     <message>
-        <location line="-3597"/>
+        <location line="-3674"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -821,7 +830,7 @@ Pārbaudiet, vai mape eksistē un tajā var rakstīt un vai fails nav atvērts c
         <translation> · PH: nav izlīdzināts</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+698"/>
         <location line="+4"/>
         <location line="+17"/>
         <source>Virtual Gel</source>
@@ -2288,8 +2297,8 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../alignjob.cpp" line="-539"/>
-        <location filename="../mainwindow.cpp" line="+65"/>
+        <location filename="../alignjob.cpp" line="-585"/>
+        <location filename="../mainwindow.cpp" line="+77"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Pārklāšanās (kā CAP3)</translation>
     </message>
@@ -2386,13 +2395,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>no %1</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+1577"/>
+        <location line="+17"/>
+        <location line="+1594"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sangera izlīdzināšana un kontigu redaktors</translation>
     </message>
     <message>
-        <location line="-1547"/>
+        <location line="-1564"/>
         <source>Match %1 of %2</source>
         <translation>Sakritība %1 no %2</translation>
     </message>
@@ -2402,12 +2411,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Sakritību nav</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
+        <location line="+1710"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-1703"/>
         <source>Aligning…</source>
         <translation>Izlīdzina…</translation>
     </message>
@@ -2457,7 +2467,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Automātiskā saglabāšana neizdevās: </translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+282"/>
         <source>📂 Open Sequencing Files...</source>
         <translation>📂 Atvērt failus...</translation>
     </message>
@@ -2508,14 +2518,14 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1490"/>
+        <location line="+1646"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nekas netika eksportēts: nav konsensa sekvences vai failu neizdevās ierakstīt:
 </translation>
     </message>
     <message>
-        <location line="-1487"/>
+        <location line="-1643"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Eksportēt GenBank ar anotācijām (.gbk)...</translation>
     </message>
@@ -2887,24 +2897,24 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1363"/>
+        <location line="+1519"/>
         <source>📋 Differences</source>
         <translation>📋 Atšķirības</translation>
     </message>
     <message>
-        <location line="-1361"/>
+        <location line="-1517"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Eksportēt atšķirības (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+302"/>
-        <location line="+1057"/>
+        <location line="+308"/>
+        <location line="+1207"/>
         <source>🎯 Primers</source>
         <translation>🎯 Praimeri</translation>
     </message>
     <message>
-        <location line="-1356"/>
+        <location line="-1512"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Rādīt vai slēpt bibliotēkas praimeru piesaistes vietas (atsaucē vai, ja tās nav, konsensā)</translation>
     </message>
@@ -2960,13 +2970,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+15"/>
-        <location line="+267"/>
-        <location line="+1071"/>
+        <location line="+273"/>
+        <location line="+1221"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1336"/>
+        <location line="-1492"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Rādīt vai slēpt atsauces un konsensa ORF bultiņas (burtu rindas ORF A un ORF B paliek)</translation>
     </message>
@@ -3072,8 +3082,24 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+3"/>
+        <source>🧩 Split into Contigs</source>
+        <translation>🧩 Sadalīt kontigos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧩 Split</source>
+        <translation>🧩 Sadalīt</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>🧰 External Tools...</source>
         <translation>🧰 Ārējās programmas...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧰 External Tools</source>
+        <comment>toolbar: shorter if needed</comment>
+        <translation>🧰 Ārējās programmas</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3152,12 +3178,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+8"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>📤 Export</source>
         <translation>📤 Eksports</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-198"/>
         <source>&amp;Edit</source>
         <translation>&amp;Rediģēt</translation>
     </message>
@@ -3192,7 +3218,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>⚙ minimap2 iestatījums</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>⚖ Consensus</source>
         <translation>⚖ Konsenss</translation>
     </message>
@@ -3327,7 +3353,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Minimālā identitāte, lai nolasījumu iekļautu kontigā</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source> Code: </source>
         <translation> Kods: </translation>
     </message>
@@ -3362,7 +3388,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Konsensa precizēšanas kārtas: no jauna izlīdzināt visus nolasījumus pret iepriekšējās kārtas konsensu (0 — izslēgts)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source> Threads: </source>
         <translation> Pavedieni: </translation>
     </message>
@@ -3388,12 +3414,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+7"/>
-        <location line="+658"/>
+        <location line="+806"/>
         <source>Find bases...</source>
         <translation>Meklēt bāzes...</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-795"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Meklēšanas opcijas: IUPAC kodi, nesakritības, proteīns</translation>
     </message>
@@ -3586,7 +3612,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Darba vietā ir nesaglabātas izmaiņas. Saglabāt projektu pirms turpināšanas?</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Clear list</source>
         <translation>Notīrīt sarakstu</translation>
     </message>
@@ -3603,21 +3629,34 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+40"/>
         <location line="+3"/>
         <source>Restore session</source>
         <translation>Atjaunot sesiju</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-41"/>
         <source>An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).
 Restore it?</source>
         <translation>Atrasta automātiski saglabāta sesija no %1 (iespējams, ChromaZ tika negaidīti aizvērta).
 Atjaunot to?</translation>
     </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>Atrasta automātiski saglabāta %n loga sesija no %1 (ChromaZ, iespējams, tika aizvērta negaidīti).
+Atjaunot?</numerusform>
+            <numerusform>Atrastas automātiski saglabātas %n logu sesijas no %1 (ChromaZ, iespējams, tika aizvērta negaidīti).
+Atjaunot?</numerusform>
+            <numerusform>Atrastas automātiski saglabātas %n logu sesijas no %1 (ChromaZ, iespējams, tika aizvērta negaidīti).
+Atjaunot?</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+14"/>
+        <location line="+38"/>
         <source>The autosaved session could not be loaded. The file was kept as:
 %1</source>
         <translation>Automātiski saglabāto sesiju neizdevās ielādēt. Fails saglabāts kā:
@@ -3630,8 +3669,86 @@ Atjaunot to?</translation>
         <translation>Automātiski saglabāto sesiju neizdevās ielādēt. Fails atstāts savā vietā:
 %1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>Pārvietot %n lasījumu zem sarkanās līnijas uz jauniem logiem: lasījumi tiek salikti kontigos (Min Id%), katrs kontigs savā logā; lasījumi, kas neiekļūst nevienā kontigā, — vēl vienā logā</numerusform>
+            <numerusform>Pārvietot %n lasījumus zem sarkanās līnijas uz jauniem logiem: tie tiek salikti kontigos (Min Id%), katrs kontigs savā logā; lasījumi, kas neiekļūst nevienā kontigā, — vēl vienā logā</numerusform>
+            <numerusform>Pārvietot %n lasījumus zem sarkanās līnijas uz jauniem logiem: tie tiek salikti kontigos (Min Id%), katrs kontigs savā logā; lasījumi, kas neiekļūst nevienā kontigā, — vēl vienā logā</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
+        <location line="+35"/>
+        <source>All reads are in the contig: nothing to split</source>
+        <translation>Visi lasījumi ir kontigā: nav ko sadalīt</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Wait until the alignment is finished</source>
+        <translation>Uzgaidiet, līdz izlīdzināšana beigsies</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Assembling contigs from the reads below the line…</source>
+        <translation>Kontigu salikšana no lasījumiem zem līnijas…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+26"/>
+        <source>Split into Contigs</source>
+        <translation>Sadalīt kontigos</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Splitting cancelled</source>
+        <translation>Sadalīšana atcelta</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The reads below the line form no contig at Min Id% = %1%</source>
+        <translation>Lasījumi zem līnijas neveido nevienu kontigu pie Min Id% = %1%</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Contig %1</source>
+        <translation>Kontigs %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unassembled reads</source>
+        <translation>Nesalikti lasījumi</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n lasījums neveido kontigu: pārvietots uz jaunu logu</numerusform>
+            <numerusform>%n lasījumi neveido kontigu: pārvietoti uz jaunu logu</numerusform>
+            <numerusform>%n lasījumu neveido kontigu: pārvietoti uz jaunu logu</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n jauns kontiga logs</numerusform>
+            <numerusform>%n jauni kontigu logi</numerusform>
+            <numerusform>%n jaunu kontigu logu</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>; %n lasījums neiekļuva nevienā kontigā</numerusform>
+            <numerusform>; %n lasījumi neiekļuva nevienā kontigā</numerusform>
+            <numerusform>; %n lasījumu neiekļuva nevienā kontigā</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Show or hide the annotations (features) of the reference</source>
         <translation>Rādīt vai slēpt atsauces anotācijas</translation>
     </message>

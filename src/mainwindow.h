@@ -36,7 +36,7 @@ class MainWindow : public QMainWindow {
   
 public:
   explicit MainWindow(QWidget *parent = nullptr);
-  ~MainWindow() override = default;
+  ~MainWindow() override;
   
   // Загрузка файлов секвенирования (запускает выравнивание); возвращает true, если все файлы прочитаны.
   bool loadFiles(const QStringList &files);
@@ -44,6 +44,8 @@ public:
   void applyCommandLine(const QCommandLineParser &parser);
   // Предлагает восстановить автосохранённую сессию (после аварийного завершения).
   void maybeRestoreAutosave();
+  // Окно нового контига («Split into Contigs»): риды из другого окна, подпись в заголовке.
+  void adoptReads(std::vector<AlignedTrack> reads, const QString &label, bool unassembled = false);
   
 private slots:
   void openFiles();
@@ -91,6 +93,9 @@ private slots:
   void updateTrimTooltip();   // режим консенсуса → пункты меню и кнопка на панели
   // focusId — id программы (ExternalTools::Info::id), строку которой выделить; пусто — без выделения.
   void showExternalTools(const QString &focusId);
+  // «Split into Contigs»: риды ниже линии контига собираются в контиги, каждый — в новом окне.
+  void splitExcludedReads();
+  void updateSplitAction();
   
 protected:
   void closeEvent(QCloseEvent *event) override;
@@ -120,7 +125,7 @@ private:
   int maxReadsPerFile = 2000;   // ReadSelection::kDefaultMaxReadsPerFile; настройка и --max-reads
   QString minimap2VersionPath;  // для какой программы запомнена версия
   QString minimap2Version;
-  QString pendingTrimMessage;   // итог обрезки до окончания следующего перевыравнивания
+  QString pendingTrimMessage;   // итог обрезки или разделения на контиги до окончания следующего перевыравнивания
   
   bool loadingSettings = false; // true во время readSettings(): игнорируем writeSettings()
   bool settingsLocked = false;  // параметры командной строки не переписывают сохранённые настройки
@@ -185,6 +190,13 @@ private:
   QAction *actOpen = nullptr;
   QAction *actLoadRef = nullptr;
   QAction *actRemoveRef = nullptr;
+  QAction *actSplitContigs = nullptr;
+  QString windowLabel;          // «Contig 2», «Unassembled reads» — окна, созданные «Split into Contigs»
+  bool unassembledWindow = false; // окно «Unassembled reads»: риды без контига второй раз не переносятся
+  bool refineFromSplit = false; // Refine задан разделением на контиги — в настройки не пишется
+  int autosaveSlot = 0;         // 0 — autosave.ChromaZ, N — autosave-N.ChromaZ (у каждого окна свой файл)
+  MainWindow *openContigWindow(std::vector<AlignedTrack> reads, const QString &label, int cascade, bool unassembled);
+  bool restoreAutosaveFile(const QString &path);
   QAction *actExternalTools = nullptr;
   QComboBox *presetCombo = nullptr;          // пресет minimap2 на панели
   QAction *presetLabelAction = nullptr;

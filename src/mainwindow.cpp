@@ -23,6 +23,12 @@
 #include <QHash>
 #include <QScrollBar>
 #include <QToolButton>
+#include <QProgressDialog>
+#include <QThread>
+#include <QEventLoop>
+#include <QRegularExpression>
+#include <atomic>
+#include <set>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -57,6 +63,12 @@
 // Версия сохранённого состояния окна. При смене раскладки панелей увеличивать: старое состояние
 // иначе перекрыло бы новую раскладку (5 — шесть строк панелей, шаг 6.18).
 static const int kWindowStateVersion = 5;
+
+// Номера файлов автосохранения, занятые открытыми окнами (у каждого окна свой файл).
+static std::set<int> &usedAutosaveSlots() {
+  static std::set<int> used;
+  return used;
+}
 
 namespace {
 // Алгоритмы выравнивания: код (он же индекс в меню и в списке на панели), имя в меню, имя в списке.
@@ -130,6 +142,8 @@ int addReferencePrimers(ContigWidget *contig, const SequenceRecord &ref, const Q
 #endif
 
 MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
+  while (usedAutosaveSlots().count(autosaveSlot)) ++autosaveSlot;
+  usedAutosaveSlots().insert(autosaveSlot);
   setWindowTitle(tr("ChromaZ — Sanger Alignment & Contig Editor"));
   resize(1400, 850);
   
@@ -187,6 +201,11 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
   connect(contigWidget, &ContigWidget::heteroplasmyToggled, actToggleHeteroplasmy, &QAction::setChecked);
   connect(contigWidget, &ContigWidget::heteroplasmyChanged, this, &MainWindow::updateHeteroplasmyActions);
   updateHeteroplasmyActions();
+  connect(contigWidget, &ContigWidget::consensusUpdated, this, &MainWindow::updateSplitAction);
+  connect(contigWidget, &ContigWidget::alignmentStarted, this, &MainWindow::updateSplitAction);
+  connect(contigWidget, &ContigWidget::alignmentFinished, this, &MainWindow::updateSplitAction);
+  connect(contigWidget, &ContigWidget::minIdentityThresholdChanged, this, &MainWindow::updateSplitAction);
+  updateSplitAction();
 
   // Индикатор фонового выравнивания в строке состояния
   progressLabel = new QLabel(this);
@@ -251,6 +270,10 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
 
   readSettings();
   updateWindowTitle();
+}
+
+MainWindow::~MainWindow() {
+  usedAutosaveSlots().erase(autosaveSlot);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event) {
@@ -322,7 +345,7 @@ void MainWindow::writeSettings() {
   settings.setValue("trimMinPhred", trim.minPhred);
   settings.setValue("trimMinLength", trim.minLength);
   settings.setValue("trimOnLoad", trim.onLoad);
-  settings.setValue("refineIterations", contigWidget->getRefineIterations());
+  if (!refineFromSplit) settings.setValue("refineIterations", contigWidget->getRefineIterations());
   settings.setValue("alignThreads", contigWidget->getThreadCount());
   settings.setValue("heteroplasmy", contigWidget->isHeteroplasmyEnabled());
   const PhParams &ph = contigWidget->heteroplasmyParams();   // участок поиска — только на сессию
@@ -892,7 +915,12 @@ void MainWindow::createActions() {
   actRemoveRef->setIconText(tr("✖ Remove Reference"));
   connect(actRemoveRef, &QAction::triggered, contigWidget, &ContigWidget::removeReference);
 
+  actSplitContigs = new QAction(tr("🧩 Split into Contigs"), this);
+  actSplitContigs->setIconText(tr("🧩 Split"));
+  connect(actSplitContigs, &QAction::triggered, this, &MainWindow::splitExcludedReads);
+
   actExternalTools = new QAction(tr("🧰 External Tools..."), this);
+  actExternalTools->setIconText(tr("🧰 External Tools", "toolbar: shorter if needed"));   // панель выравнивания тесная
   actExternalTools->setToolTip(tr("Bowtie 2, minimap2 and Primer3: status, location and how to install them"));
 
   // Пресет minimap2 (-x): подменю Alignment и список на панели (виден только при выбранном minimap2).
@@ -1037,6 +1065,7 @@ void MainWindow::createMenus() {
   presetMenu->setToolTipsVisible(true);
   for (QAction *a : presetActions) presetMenu->addAction(a);
   alignMenu->addAction(actToggleAutoRc);
+  alignMenu->addAction(actSplitContigs);
   QMenu *consensusMenu = alignMenu->addMenu(tr("⚖ Consensus"));
   consensusMenu->setToolTipsVisible(true);
   consensusMenu->addAction(actConsensusQuality);
@@ -1229,6 +1258,7 @@ void MainWindow::createToolBars() {
   identitySpin->setValue(45.0);
   identitySpin->setSuffix("%");
   alignBar->addWidget(identitySpin);
+  alignBar->addAction(actSplitContigs);
   
   connect(identitySpin, &QDoubleSpinBox::valueChanged, this, [this](double val) {
     contigWidget->setMinIdentityThreshold(val);
@@ -1257,6 +1287,7 @@ void MainWindow::createToolBars() {
   refineSpin->setToolTip(tr("Consensus refinement rounds: re-align all reads to the consensus built from the previous round (0 = off)"));
   alignBar->addWidget(refineSpin);
   connect(refineSpin, &QSpinBox::valueChanged, this, [this](int v) {
+    refineFromSplit = false;   // выбрано пользователем — сохраняется как обычно
     contigWidget->setRefineIterations(v);
     writeSettings();
   });
@@ -1709,6 +1740,7 @@ bool MainWindow::maybeSave() {
 void MainWindow::updateWindowTitle() {
   QString t = tr("ChromaZ — Sanger Alignment & Contig Editor");
   if (!currentProjectPath.isEmpty()) t = QFileInfo(currentProjectPath).fileName() + " — ChromaZ";
+  else if (!windowLabel.isEmpty()) t = windowLabel + " — ChromaZ";
   if (contigWidget && contigWidget->isModified() && contigWidget->hasTracks()) t = "* " + t;
   setWindowTitle(t);
 }
@@ -1771,37 +1803,184 @@ QString MainWindow::autosavePath() const {
   QString dir = AppPaths::dataDir();   // portable-режим — Data/ рядом с программой
   if (dir.isEmpty()) dir = QDir::tempPath();
   QDir().mkpath(dir);
-  return dir + "/autosave.ChromaZ";
+  return autosaveSlot == 0 ? dir + "/autosave.ChromaZ" : dir + QStringLiteral("/autosave-%1.ChromaZ").arg(autosaveSlot);
 }
 
 void MainWindow::maybeRestoreAutosave() {
-  const QFileInfo fi(autosavePath());
-  if (!fi.exists() || fi.size() == 0) return;
+  // Файлы автосохранения всех окон прошлого сеанса: autosave.ChromaZ и autosave-N.ChromaZ.
+  const QDir dir = QFileInfo(autosavePath()).absoluteDir();
+  QFileInfoList found;
+  const QRegularExpression slotName(QStringLiteral("^autosave(-[0-9]+)?\\.ChromaZ$"));
+  for (const QFileInfo &fi : dir.entryInfoList({QStringLiteral("autosave*.ChromaZ")}, QDir::Files, QDir::Name))
+    if (slotName.match(fi.fileName()).hasMatch() && fi.size() > 0) found << fi;
+  if (found.isEmpty()) return;
+  std::sort(found.begin(), found.end(), [](const QFileInfo &a, const QFileInfo &b) {
+    auto slot = [](const QFileInfo &f) { const QString n = f.completeBaseName(); return n == "autosave" ? 0 : n.mid(9).toInt(); };
+    return slot(a) < slot(b);
+  });
+  QDateTime newest = found.first().lastModified();
+  for (const QFileInfo &fi : found) newest = std::max(newest, fi.lastModified());
+  const QString when = QLocale().toString(newest, QLocale::ShortFormat);
   const auto r = QMessageBox::question(this, tr("Restore session"),
-      tr("An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).\nRestore it?")
-          .arg(QLocale().toString(fi.lastModified(), QLocale::ShortFormat)),
+      found.size() == 1
+          ? tr("An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).\nRestore it?").arg(when)
+          : tr("Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).\nRestore them?",
+               nullptr, static_cast<int>(found.size())).arg(when),
       QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-  if (r == QMessageBox::Yes) {
-    if (contigWidget->loadProject(fi.absoluteFilePath())) {
-      currentProjectPath.clear();
-      contigWidget->setModified(true);   // восстановленная сессия не сохранена в обычный проект
-      updateWindowTitle();
-    } else {
-      // Файл не удаляем: его ещё можно попытаться открыть новой версией программы или вручную.
-      const QString failedPath = fi.absoluteDir().filePath(
-          "autosave-failed-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".ChromaZ");
-      if (QFile::rename(fi.absoluteFilePath(), failedPath)) {
-        reportError(tr("Restore session"),
-                    tr("The autosaved session could not be loaded. The file was kept as:\n%1").arg(QDir::toNativeSeparators(failedPath)));
-      } else {
-        reportError(tr("Restore session"),
-                    tr("The autosaved session could not be loaded. The file was left in place:\n%1")
-                        .arg(QDir::toNativeSeparators(fi.absoluteFilePath())));
-      }
-    }
-  } else {
-    QFile::remove(fi.absoluteFilePath());
+  if (r != QMessageBox::Yes) {
+    for (const QFileInfo &fi : found) QFile::remove(fi.absoluteFilePath());
+    return;
   }
+  int k = 0;
+  for (const QFileInfo &fi : found) {
+    MainWindow *w = this;
+    if (k > 0) {
+      w = new MainWindow;
+      w->setAttribute(Qt::WA_DeleteOnClose);
+      w->move(pos() + QPoint(30 * k, 30 * k));
+      w->show();
+    }
+    ++k;
+    // Файл переходит к окну, которое его открыло: следующее автосохранение пишется туда же.
+    QString path = fi.absoluteFilePath();
+    const QString own = w->autosavePath();
+    if (QFileInfo(own).absoluteFilePath() != path && !QFileInfo::exists(own) && QFile::rename(path, own)) path = own;
+    if (!w->restoreAutosaveFile(path) && w != this) w->close();
+  }
+}
+
+bool MainWindow::restoreAutosaveFile(const QString &path) {
+  if (contigWidget->loadProject(path)) {
+    currentProjectPath.clear();
+    contigWidget->setModified(true);   // восстановленная сессия не сохранена в обычный проект
+    updateWindowTitle();
+    return true;
+  }
+  // Файл не удаляем: его ещё можно попытаться открыть новой версией программы или вручную.
+  const QFileInfo fi(path);
+  const QString failedPath = fi.absoluteDir().filePath(
+      "autosave-failed-" + QDateTime::currentDateTime().toString("yyyyMMdd-HHmmss") + ".ChromaZ");
+  if (QFile::rename(fi.absoluteFilePath(), failedPath)) {
+    reportError(tr("Restore session"),
+                tr("The autosaved session could not be loaded. The file was kept as:\n%1").arg(QDir::toNativeSeparators(failedPath)));
+  } else {
+    reportError(tr("Restore session"),
+                tr("The autosaved session could not be loaded. The file was left in place:\n%1")
+                    .arg(QDir::toNativeSeparators(fi.absoluteFilePath())));
+  }
+  return false;
+}
+
+// ---- «Split into Contigs» ----
+void MainWindow::updateSplitAction() {
+  if (!actSplitContigs) return;
+  const int excluded = contigWidget->excludedReadCount();
+  actSplitContigs->setEnabled(excluded > 0 && !contigWidget->isAligning());
+  actSplitContigs->setToolTip(excluded > 0
+      ? tr("Move the %n read(s) below the red line into new windows: they are assembled into contigs "
+           "(Min Id%), one window per contig; reads that join no contig go to one more window", nullptr, excluded)
+      : tr("All reads are in the contig: nothing to split"));
+}
+
+MainWindow *MainWindow::openContigWindow(std::vector<AlignedTrack> reads, const QString &label, int cascade, bool unassembled) {
+  auto *w = new MainWindow;
+  w->setAttribute(Qt::WA_DeleteOnClose);
+  w->move(pos() + QPoint(30 * cascade, 30 * cascade));
+  w->show();
+  // Остальные настройки окно прочитало из QSettings; порог — явно: по нему риды и разделены.
+  if (identitySpin && w->identitySpin) w->identitySpin->setValue(identitySpin->value());
+  // Контиги собраны с уточнением (kSplitRefineRounds): с меньшим числом раундов часть ридов окна снова
+  // оказалась бы ниже линии. Только в этом окне: в настройки не пишется, пока пользователь его не изменит.
+  const int refine = std::max(contigWidget->getRefineIterations(), kSplitRefineRounds);
+  if (w->refineSpin) { const QSignalBlocker blocker(w->refineSpin); w->refineSpin->setValue(refine); }
+  w->contigWidget->setRefineIterations(refine);
+  w->refineFromSplit = true;
+  w->adoptReads(std::move(reads), label, unassembled);
+  return w;
+}
+
+void MainWindow::adoptReads(std::vector<AlignedTrack> reads, const QString &label, bool unassembled) {
+  windowLabel = label;
+  unassembledWindow = unassembled;
+  contigWidget->adoptTracks(std::move(reads));
+  updateWindowTitle();
+}
+
+void MainWindow::splitExcludedReads() {
+  if (contigWidget->isAligning()) {
+    statusBar()->showMessage(tr("Wait until the alignment is finished"), 6000);
+    return;
+  }
+  std::vector<AlignedTrack> excluded;
+  const AlignJobInput job = contigWidget->excludedReadsJob(excluded);
+  if (excluded.empty()) {
+    statusBar()->showMessage(tr("All reads are in the contig: nothing to split"), 6000);
+    return;
+  }
+
+  ContigSplit split;
+  if (excluded.size() == 1) {
+    split.unassembled = {0};
+  } else {
+    QProgressDialog dlg(tr("Assembling contigs from the reads below the line…"), tr("Cancel"), 0, 0, this);
+    dlg.setWindowTitle(tr("Split into Contigs"));
+    dlg.setWindowModality(Qt::WindowModal);
+    dlg.setAutoReset(false);
+    dlg.setAutoClose(false);
+    dlg.setMinimumDuration(0);
+    std::atomic<bool> cancel{false};
+    connect(&dlg, &QProgressDialog::canceled, this, [&cancel]() { cancel = true; });
+    QThread *thread = QThread::create([&]() {
+      split = ::splitIntoContigs(job, cancel, [&dlg](int done, int total, const QString &stage) {
+        QMetaObject::invokeMethod(&dlg, [&dlg, done, total, stage]() {
+          dlg.setMaximum(total);
+          dlg.setValue(std::min(done, total));
+          dlg.setLabelText(stage);
+        }, Qt::QueuedConnection);
+      });
+    });
+    QEventLoop loop;
+    connect(thread, &QThread::finished, &loop, &QEventLoop::quit);
+    thread->start();
+    dlg.show();
+    loop.exec();
+    thread->wait();
+    delete thread;
+    QCoreApplication::removePostedEvents(&dlg);   // обновления прогресса, не дошедшие до окна
+  }
+  if (split.cancelled) { statusBar()->showMessage(tr("Splitting cancelled"), 6000); return; }
+  if (!split.error.isEmpty()) { reportError(tr("Split into Contigs"), split.error); return; }
+  if (unassembledWindow && split.contigs.empty()) {
+    // Здесь уже несобранные риды: новое такое же окно ничего бы не дало.
+    statusBar()->showMessage(tr("The reads below the line form no contig at Min Id% = %1%")
+                                 .arg(QLocale().toString(identitySpin ? identitySpin->value() : 0.0)), 10000);
+    return;
+  }
+
+  contigWidget->removeExcludedTracks();
+  int cascade = 1;
+  for (const std::vector<int> &group : split.contigs) {
+    std::vector<AlignedTrack> reads;
+    for (int k : group) reads.push_back(excluded[static_cast<size_t>(k)]);
+    openContigWindow(std::move(reads), tr("Contig %1").arg(cascade + 1), cascade, false);
+    ++cascade;
+  }
+  if (!split.unassembled.empty()) {
+    std::vector<AlignedTrack> reads;
+    for (int k : split.unassembled) reads.push_back(excluded[static_cast<size_t>(k)]);
+    openContigWindow(std::move(reads), tr("Unassembled reads"), cascade, true);
+  }
+  const int contigs = static_cast<int>(split.contigs.size());
+  const int lone = static_cast<int>(split.unassembled.size());
+  QString msg;
+  if (contigs == 0) {
+    msg = tr("%n read(s) form no contig: moved to a new window", nullptr, lone);
+  } else {
+    msg = tr("%n new contig window(s)", nullptr, contigs);
+    if (lone > 0) msg += tr("; %n read(s) joined no contig", nullptr, lone);
+  }
+  statusBar()->showMessage(msg, 15000);
+  if (contigWidget->isAligning()) pendingTrimMessage = msg;   // не затирается сообщением о перевыравнивании
 }
 
 // Кнопка «🏷 Features» не прячется: без аннотаций у референса она отключена и объясняет почему.

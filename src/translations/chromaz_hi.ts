@@ -150,6 +150,14 @@
         <source>Refining consensus (round %1)</source>
         <translation>कंसेंसस सुधारा जा रहा है (चक्र %1)</translation>
     </message>
+    <message numerus="yes">
+        <location line="+46"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>कॉन्टिग %1, %n रीड शेष: %2</numerusform>
+            <numerusform>कॉन्टिग %1, %n रीड शेष: %2</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>BookmarksTab</name>
@@ -289,19 +297,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+2970"/>
+        <location line="+3047"/>
         <location line="+1271"/>
         <source>Consensus</source>
         <translation>कंसेंसस</translation>
     </message>
     <message>
-        <location line="-4240"/>
-        <location line="+4240"/>
+        <location line="-4317"/>
+        <location line="+4317"/>
         <source>Reference</source>
         <translation>संदर्भ</translation>
     </message>
     <message>
-        <location line="-4235"/>
+        <location line="-4312"/>
         <source>Enzyme</source>
         <translation>एंजाइम</translation>
     </message>
@@ -636,12 +644,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3605"/>
+        <location line="+3682"/>
         <source>Browse...</source>
         <translation>ब्राउज़ करें...</translation>
     </message>
     <message>
-        <location line="-3597"/>
+        <location line="-3674"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -819,7 +827,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation> · PH: संरेखित नहीं</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+698"/>
         <location line="+4"/>
         <location line="+17"/>
         <source>Virtual Gel</source>
@@ -2283,8 +2291,8 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../alignjob.cpp" line="-539"/>
-        <location filename="../mainwindow.cpp" line="+65"/>
+        <location filename="../alignjob.cpp" line="-585"/>
+        <location filename="../mainwindow.cpp" line="+77"/>
         <source>Overlap (CAP3-style)</source>
         <translation>ओवरलैप (CAP3 जैसा)</translation>
     </message>
@@ -2381,13 +2389,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>%1 से</translation>
     </message>
     <message>
-        <location line="+15"/>
-        <location line="+1577"/>
+        <location line="+17"/>
+        <location line="+1594"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger संरेखण और कॉन्टिग संपादक</translation>
     </message>
     <message>
-        <location line="-1547"/>
+        <location line="-1564"/>
         <source>Match %1 of %2</source>
         <translation>%2 में से मिलान %1</translation>
     </message>
@@ -2397,12 +2405,13 @@ Zoom out or select fewer columns and try again.</source>
         <translation>कोई मिलान नहीं</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+38"/>
+        <location line="+1710"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-1703"/>
         <source>Aligning…</source>
         <translation>संरेखण हो रहा है…</translation>
     </message>
@@ -2452,7 +2461,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>स्वतः सहेजना विफल रहा: </translation>
     </message>
     <message>
-        <location line="+278"/>
+        <location line="+282"/>
         <source>📂 Open Sequencing Files...</source>
         <translation>📂 फ़ाइलें खोलें...</translation>
     </message>
@@ -2503,14 +2512,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1490"/>
+        <location line="+1646"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>कुछ निर्यात नहीं हुआ: कंसेंसस अनुक्रम नहीं है या फ़ाइल नहीं लिखी जा सकी:
 </translation>
     </message>
     <message>
-        <location line="-1487"/>
+        <location line="-1643"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 एनोटेशन सहित GenBank निर्यात करें (.gbk)...</translation>
     </message>
@@ -2881,24 +2890,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1363"/>
+        <location line="+1519"/>
         <source>📋 Differences</source>
         <translation>📋 अंतर</translation>
     </message>
     <message>
-        <location line="-1361"/>
+        <location line="-1517"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 अंतर निर्यात करें (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+302"/>
-        <location line="+1057"/>
+        <location line="+308"/>
+        <location line="+1207"/>
         <source>🎯 Primers</source>
         <translation>🎯 प्राइमर</translation>
     </message>
     <message>
-        <location line="-1356"/>
+        <location line="-1512"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>लाइब्रेरी प्राइमरों के बंधन स्थल दिखाएँ या छिपाएँ (संदर्भ पर, या उसके न होने पर कंसेंसस पर)</translation>
     </message>
@@ -2954,13 +2963,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+267"/>
-        <location line="+1071"/>
+        <location line="+273"/>
+        <location line="+1221"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1336"/>
+        <location line="-1492"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>संदर्भ और कंसेंसस के ORF तीर दिखाएँ या छिपाएँ (अक्षर पंक्तियाँ ORF A और ORF B बनी रहती हैं)</translation>
     </message>
@@ -3066,8 +3075,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+3"/>
+        <source>🧩 Split into Contigs</source>
+        <translation>🧩 कॉन्टिग में बाँटें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧩 Split</source>
+        <translation>🧩 बाँटें</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>🧰 External Tools...</source>
         <translation>🧰 बाहरी प्रोग्राम...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>🧰 External Tools</source>
+        <comment>toolbar: shorter if needed</comment>
+        <translation>🧰 बाहरी प्रोग्राम</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -3146,12 +3171,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>📤 Export</source>
         <translation>📤 निर्यात</translation>
     </message>
     <message>
-        <location line="-197"/>
+        <location line="-198"/>
         <source>&amp;Edit</source>
         <translation>संपादन(&amp;E)</translation>
     </message>
@@ -3186,7 +3211,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>⚙ minimap2 प्रीसेट</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>⚖ Consensus</source>
         <translation>⚖ कंसेंसस</translation>
     </message>
@@ -3321,7 +3346,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>रीड को कॉन्टिग में शामिल करने की न्यूनतम समानता</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source> Code: </source>
         <translation> कोड: </translation>
     </message>
@@ -3356,7 +3381,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>कंसेंसस सुधार चक्र: सभी रीड को पिछले चक्र के कंसेंसस पर फिर से संरेखित करें (0 = बंद)</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source> Threads: </source>
         <translation> थ्रेड: </translation>
     </message>
@@ -3382,12 +3407,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+658"/>
+        <location line="+806"/>
         <source>Find bases...</source>
         <translation>बेस खोजें...</translation>
     </message>
     <message>
-        <location line="-647"/>
+        <location line="-795"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>खोज विकल्प: IUPAC कोड, बेमेल, प्रोटीन</translation>
     </message>
@@ -3579,7 +3604,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>कार्यक्षेत्र में बिना सहेजे बदलाव हैं। आगे बढ़ने से पहले प्रोजेक्ट सहेजें?</translation>
     </message>
     <message>
-        <location line="+41"/>
+        <location line="+42"/>
         <source>Clear list</source>
         <translation>सूची साफ़ करें</translation>
     </message>
@@ -3596,21 +3621,32 @@ Zoom out or select fewer columns and try again.</source>
 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+14"/>
+        <location line="+33"/>
+        <location line="+40"/>
         <location line="+3"/>
         <source>Restore session</source>
         <translation>सत्र पुनर्स्थापित करें</translation>
     </message>
     <message>
-        <location line="-16"/>
+        <location line="-41"/>
         <source>An autosaved session from %1 was found (ChromaZ may have closed unexpectedly).
 Restore it?</source>
         <translation>%1 का अपने आप सहेजा गया सत्र मिला (ChromaZ शायद अचानक बंद हो गया था)।
 इसे पुनर्स्थापित करें?</translation>
     </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>%1 का %n विंडो का स्वतः सहेजा गया सत्र मिला (ChromaZ शायद अचानक बंद हो गया था)।
+क्या इसे पुनर्स्थापित करें?</numerusform>
+            <numerusform>%1 के %n विंडो के स्वतः सहेजे गए सत्र मिले (ChromaZ शायद अचानक बंद हो गया था)।
+क्या इन्हें पुनर्स्थापित करें?</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+14"/>
+        <location line="+38"/>
         <source>The autosaved session could not be loaded. The file was kept as:
 %1</source>
         <translation>अपने आप सहेजा गया सत्र लोड नहीं हो सका। फ़ाइल इस रूप में रखी गई:
@@ -3623,8 +3659,82 @@ Restore it?</source>
         <translation>अपने आप सहेजा गया सत्र लोड नहीं हो सका। फ़ाइल अपनी जगह छोड़ दी गई:
 %1</translation>
     </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>लाल रेखा के नीचे के %n रीड को नए विंडो में ले जाएँ: रीड कॉन्टिग में जोड़े जाते हैं (Min Id%), हर कॉन्टिग अपने विंडो में; जो रीड किसी कॉन्टिग में नहीं आते, वे एक और विंडो में</numerusform>
+            <numerusform>लाल रेखा के नीचे के %n रीड को नए विंडो में ले जाएँ: रीड कॉन्टिग में जोड़े जाते हैं (Min Id%), हर कॉन्टिग अपने विंडो में; जो रीड किसी कॉन्टिग में नहीं आते, वे एक और विंडो में</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+2"/>
+        <location line="+35"/>
+        <source>All reads are in the contig: nothing to split</source>
+        <translation>सभी रीड कॉन्टिग में हैं: बाँटने को कुछ नहीं</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Wait until the alignment is finished</source>
+        <translation>अलाइनमेंट पूरा होने तक प्रतीक्षा करें</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Assembling contigs from the reads below the line…</source>
+        <translation>रेखा के नीचे के रीड से कॉन्टिग बनाए जा रहे हैं…</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+26"/>
+        <source>Split into Contigs</source>
+        <translation>कॉन्टिग में बाँटें</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Splitting cancelled</source>
+        <translation>बाँटना रद्द किया गया</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The reads below the line form no contig at Min Id% = %1%</source>
+        <translation>Min Id% = %1% पर रेखा के नीचे के रीड कोई कॉन्टिग नहीं बनाते</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Contig %1</source>
+        <translation>कॉन्टिग %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Unassembled reads</source>
+        <translation>असंयोजित रीड</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+6"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n रीड कोई कॉन्टिग नहीं बनाता: नए विंडो में ले जाया गया</numerusform>
+            <numerusform>%n रीड कोई कॉन्टिग नहीं बनाते: नए विंडो में ले जाए गए</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n नया कॉन्टिग विंडो</numerusform>
+            <numerusform>%n नए कॉन्टिग विंडो</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>; %n रीड किसी कॉन्टिग में नहीं आया</numerusform>
+            <numerusform>; %n रीड किसी कॉन्टिग में नहीं आए</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Show or hide the annotations (features) of the reference</source>
         <translation>संदर्भ के एनोटेशन दिखाएँ या छिपाएँ</translation>
     </message>

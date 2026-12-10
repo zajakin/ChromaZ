@@ -11,6 +11,14 @@
             <numerusform>; %n long reads clipped at the reference ends</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location line="+194"/>
+        <source>Contig %1, %n read(s) left: %2</source>
+        <translation>
+            <numerusform>Contig %1, %n read left: %2</numerusform>
+            <numerusform>Contig %1, %n reads left: %2</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>BookmarksTab</name>
@@ -26,7 +34,7 @@
 <context>
     <name>ContigWidget</name>
     <message numerus="yes">
-        <location filename="../contigwidget.cpp" line="+4779"/>
+        <location filename="../contigwidget.cpp" line="+4856"/>
         <source>%n mismatch(es)</source>
         <translation>
             <numerusform>%n mismatch</numerusform>
@@ -56,7 +64,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="+680"/>
+        <location filename="../mainwindow.cpp" line="+703"/>
         <source>Heteroplasmy: double peaks in %n column(s)</source>
         <translation>
             <numerusform>Heteroplasmy: double peaks in %n column</numerusform>
@@ -64,7 +72,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+837"/>
+        <location line="+844"/>
         <source>, %n primer(s) added to the library</source>
         <translation>
             <numerusform>, %n primer added to the library</numerusform>
@@ -72,7 +80,50 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+390"/>
+        <location line="+279"/>
+        <source>Autosaved sessions of %n window(s) from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</source>
+        <translation>
+            <numerusform>An autosaved session of %n window from %1 was found (ChromaZ may have closed unexpectedly).
+Restore it?</numerusform>
+            <numerusform>Autosaved sessions of %n windows from %1 were found (ChromaZ may have closed unexpectedly).
+Restore them?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+53"/>
+        <source>Move the %n read(s) below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</source>
+        <translation>
+            <numerusform>Move the %n read below the red line into a new window: the reads are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</numerusform>
+            <numerusform>Move the %n reads below the red line into new windows: they are assembled into contigs (Min Id%), one window per contig; reads that join no contig go to one more window</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+97"/>
+        <source>%n read(s) form no contig: moved to a new window</source>
+        <translation>
+            <numerusform>%n read forms no contig: moved to a new window</numerusform>
+            <numerusform>%n reads form no contig: moved to a new window</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+2"/>
+        <source>%n new contig window(s)</source>
+        <translation>
+            <numerusform>%n new contig window</numerusform>
+            <numerusform>%n new contig windows</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>; %n read(s) joined no contig</source>
+        <translation>
+            <numerusform>; %n read joined no contig</numerusform>
+            <numerusform>; %n reads joined no contig</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+106"/>
         <source>%n weak region(s) (%1 bp): press «Design» for sequencing primers</source>
         <translation>
             <numerusform>%n weak region (%1 bp): press «Design» for sequencing primers</numerusform>

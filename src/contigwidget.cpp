@@ -3226,12 +3226,7 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
   }
   jobTrackUids.clear();
   for (const auto &tr : tracks) {
-    AlignJobTrackIn t;
-    t.rawSeq = tr.originalData.sequence;
-    t.fixedOrientation = !autoRCEnabled || tr.overrideRC;
-    t.fixedRC = tr.alignment.isReverseComplement;
-    if (external) t.qual = tr.originalData.qualityScores;   // FASTQ для внешней программы
-    in.tracks.push_back(t);
+    in.tracks.push_back(jobTrackIn(tr, external));
     jobTrackUids.push_back(tr.uid);
   }
 
@@ -3245,6 +3240,88 @@ void ContigWidget::startAlignmentJob(bool pushUndo, bool rerun) {
   });
   emit alignmentStarted();
   worker->start();
+}
+
+AlignJobTrackIn ContigWidget::jobTrackIn(const AlignedTrack &tr, bool external) const {
+  AlignJobTrackIn t;
+  t.rawSeq = tr.originalData.sequence;
+  t.fixedOrientation = !autoRCEnabled || tr.overrideRC;
+  t.fixedRC = tr.alignment.isReverseComplement;
+  if (external) t.qual = tr.originalData.qualityScores;   // FASTQ для внешней программы
+  return t;
+}
+
+AlignJobInput ContigWidget::excludedReadsJob(std::vector<AlignedTrack> &excluded) const {
+  excluded.clear();
+  AlignJobInput in;
+  in.algo = isExternalAlgorithm(currentAlgorithm) ? AlignmentAlgorithm::OverlapCAP3 : currentAlgorithm;
+  in.autoRC = autoRCEnabled;
+  in.refineIterations = refineIterations;
+  in.threads = threadCount;
+  in.minIdentity = minIdentityThreshold;
+  for (const AlignedTrack &tr : tracks) {
+    if (tr.inContig) continue;
+    in.tracks.push_back(jobTrackIn(tr, false));
+    excluded.push_back(tr);
+  }
+  return in;
+}
+
+void ContigWidget::removeExcludedTracks() {
+  if (excludedReadCount() == 0) return;
+  abortAlignment();
+  pushUndoState();              // один шаг отмены вместе с перевыравниванием
+  dragSourceTrackIdx = -2;
+  quint64 selectedUid = 0;
+  if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size()))
+    selectedUid = tracks[static_cast<size_t>(selTrack)].uid;
+  tracks.erase(std::remove_if(tracks.begin(), tracks.end(), [](const AlignedTrack &t) { return !t.inContig; }),
+               tracks.end());
+  if (selectedUid != 0) {
+    selTrack = trackIndexByUid(selectedUid);
+    if (selTrack < 0) { selTrack = SEL_NONE; selStartCol = selEndCol = -1; }
+  }
+  searchMatches.clear();
+  currentMatchIdx = -1;
+  if (tracks.empty()) {
+    // Ниже линии были все риды (пользовательский референс): остаётся один референс.
+    referenceSeq.remove('-').remove(' ');
+    consensusOverrides.clear();
+    calculateConsensusAndSNPs();
+    updateUserReferenceState();
+    fitToWindowHeight();
+    updateLayoutGeometry();
+    update();
+    return;
+  }
+  fitToWindowHeight();
+  updateLayoutGeometry();
+  update();
+  suppressUndo = true; runAlignment(); suppressUndo = false;
+}
+
+void ContigWidget::adoptTracks(std::vector<AlignedTrack> reads) {
+  abortAlignment();
+  if (!tracks.empty() || !referenceSeq.isEmpty()) pushUndoState();
+  for (AlignedTrack &tr : reads) {
+    tr.uid = nextTrackUid++;
+    tr.inContig = true;
+    tr.placedUnaligned = false;
+    tr.ph = TrackHeteroplasmy();
+    clearTrackAlignment(tr);    // ориентация (isReverseComplement) остаётся: она нужна при ручном развороте
+    tracks.push_back(std::move(tr));
+  }
+  isAutoReference = true;       // контиг строится из самих ридов
+  referenceSeq.clear();
+  consensusOverrides.clear();
+  selTrack = SEL_NONE;
+  selStartCol = selEndCol = -1;
+  updateUserReferenceState();
+  fitToWindowHeight();
+  updateLayoutGeometry();
+  update();
+  markModified();
+  suppressUndo = true; runAlignment(); suppressUndo = false;
 }
 
 // Тот же набор треков, что при запуске задания (порядок мог измениться — например, после

@@ -59,6 +59,7 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
   * **Clustal-style progressive MSA** — k-mer distance matrix → UPGMA guide tree → profile-to-profile alignment of all reads together with the reference.
 * **Bowtie 2 and minimap2** (separate programs, with a loaded reference): reads are mapped to the reference. minimap2 presets — `map-ont` (Sanger and Nanopore reads, default), `lr:hq` (accurate long reads, minimap2 2.27 or later), `map-hifi` (PacBio HiFi), `sr` (short reads) — are chosen in the list next to the algorithm or in *Alignment → minimap2 Preset*. Ends of long reads (over 2,000 bases) that stick out of the reference by more than 100 bases are trimmed instead of widening the alignment.
 * **Auto-contig or reference**: the seed is the longest of the reads that overlap the most other reads (shared 16-mers on either strand; for reads of one template this is simply the longest read), or a reference is loaded from FASTA / GenBank / SnapGene `.dna` / TXT (*File → Load Reference Sequence…*, toolbar button 🎯); *Remove Reference* returns to the auto-contig.
+* **Min Id% and 🧩 Split into Contigs**: reads whose identity to the contig is below *Min Id%* are listed under the red line and do not vote in the consensus. **🧩 Split** (next to *Min Id%*, also in the *Alignment* menu) assembles them into contigs of their own, in the spirit of Vector NTI ContigExpress: every contig of at least two reads that pass *Min Id%* opens in a new window, and the reads that join no contig go together to one more window (*Unassembled reads*). The reads keep their edits (trimming, deleted bases, orientation); in the first window they are removed as one undo step. The new windows build auto-contigs with at least 3 *Refine* rounds, so that a read overlapping only other reads of the contig, not its seed, is not left out; without a reference Bowtie 2 and minimap2 are replaced by the default algorithm.
 * **Large read sets**: for a FASTA/FASTQ file with more than 2,000 records a dialog offers to load all reads, a random sample or the longest N (`--max-reads` in batch mode).
 * **Background, multi-threaded alignment** on all CPU cores, with a progress bar and *Cancel*; the window stays responsive.
 * **Consensus refinement**: optional rounds (*Refine*) re-align all reads to the consensus of the previous round.
@@ -143,7 +144,7 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 
 ### ✍️ Editing & Workspace
 * **Keyboard editing**: substitution (A, C, G, T, N, `-`), insertion and deletion with automatic trace coordinates; **Undo / Redo** up to 100 steps.
-* **Recent files & autosave**: *File → Open Recent*; the session is autosaved every 2 minutes and can be restored after a crash; unsaved changes are confirmed on exit.
+* **Recent files & autosave**: *File → Open Recent*; the session is autosaved every 2 minutes (every window in its own file) and can be restored after a crash; unsaved changes are confirmed on exit.
 * **Settings** (window layout, algorithm, thresholds, genetic code, toggles, primer library, calculator values, speech) are restored on start; **Clear Workspace** resets the tracks; **drag & drop** reorders tracks and opens files.
 
 ### 📄 Export, Printing & Projects

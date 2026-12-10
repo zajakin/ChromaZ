@@ -98,4 +98,24 @@ QString consensusFromMaster(const MasterAlignment &master, const std::vector<boo
 // Пустой слот переиспользует соседний гэп, иначе добавляется новая колонка (' ' в риде, '-' в референсе).
 void reinsertDeletedBases(QString &alignedRef, QString &alignedRead, const QString &orientedRaw);
 
+
+// Разделение ридов на контиги (кнопка «Split into Contigs»). Из ридов собирается автоматический контиг
+// (референс input.reference не используется); риды с идентичностью не ниже input.minIdentity образуют
+// контиг, если их не меньше двух, и с остальными сборка повторяется. Рид, с которым ни один другой не
+// прошёл порог (обычно затравка), уходит в несобранные, и сборка повторяется без него. Уточнение — не
+// меньше kSplitRefineRounds раундов. Внешние программы
+// (Bowtie 2, minimap2) без референса не работают — вместо них используется алгоритм по умолчанию.
+// Номера — индексы input.tracks; риды без последовательности — в unassembled.
+// Раунды уточнения при разделении (не меньше): без них контиг — один рид-затравка, и рид, который
+// перекрывается только с другими ридами контига, а не с затравкой, в контиг не попал бы.
+inline constexpr int kSplitRefineRounds = 3;
+struct ContigSplit {
+  std::vector<std::vector<int>> contigs;   // в порядке сборки; в каждом не меньше двух ридов
+  std::vector<int> unassembled;            // по возрастанию
+  bool cancelled = false;
+  QString error;                           // непусто — сборка не выполнена (нехватка памяти и т. п.)
+};
+ContigSplit splitIntoContigs(const AlignJobInput &input, const std::atomic<bool> &cancel,
+                             const AlignProgressFn &progress = {});
+
 #endif // ALIGNJOB_H

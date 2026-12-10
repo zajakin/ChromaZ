@@ -2,6 +2,14 @@
 
 All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` of this repository; the downloads are on the [Releases](https://github.com/zajakin/ChromaZ/releases) page, and the program is described in the [README](README.md).
 
+## [Unreleased]
+
+### Added
+- **🧩 Split into Contigs** (next to *Min Id%* and in the *Alignment* menu), in the spirit of Vector NTI ContigExpress: the reads below the red line are assembled into contigs of their own, each opened in a new window; the reads that join no contig go to one more window. The reads keep their edits, and the first window can undo the split.
+
+### Changed
+- Several ChromaZ windows can be open at once; every window autosaves to its own file, and all of them are offered for restore after a crash.
+
 ## [1.1.0] — 2026-12-02
 
 ### Added
@@ -89,6 +97,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 First release: contig assembly of Sanger reads with eight alignment algorithms or alignment to a FASTA/GenBank reference, automatic reverse-complement detection, four-colour chromatograms with Phred quality colours and rulers, quality trimming, six-frame translation with three genetic codes, IUPAC consensus, keyboard editing with undo and redo, SNP navigation, search, FASTA, PNG and PDF export, `.ChromaZ` projects. Packages for Debian/Ubuntu, Windows and macOS (universal binary for Apple Silicon and Intel).
 
+[Unreleased]: https://github.com/zajakin/ChromaZ/compare/v1.1.0...HEAD
 [1.1.0]: https://github.com/zajakin/ChromaZ/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/zajakin/ChromaZ/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/zajakin/ChromaZ/compare/v1.0.0...v1.0.1

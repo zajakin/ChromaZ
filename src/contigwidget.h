@@ -29,6 +29,7 @@
 #include "orfs.h"
 #include "seqsearch.h"
 #include "seqexport.h"
+#include "alignjob.h"
 
 class AlignWorker;
 class QScrollArea;
@@ -278,6 +279,13 @@ public:
   int selectedTrack() const { return (selTrack >= 0 && selTrack < static_cast<int>(tracks.size())) ? selTrack : -1; }
   int trackCount() const { return static_cast<int>(tracks.size()); }
   int excludedReadCount() const;
+  // «Split into Contigs»: копии ридов ниже линии контига (с правками) и задание для splitIntoContigs
+  // (риды в том же порядке, автоматический референс, текущие алгоритм, порог и Auto RC).
+  AlignJobInput excludedReadsJob(std::vector<AlignedTrack> &excluded) const;
+  // Убрать риды ниже линии контига (один шаг отмены) и перевыровнять оставшиеся.
+  void removeExcludedTracks();
+  // Окно нового контига: риды другого окна (с правками), автоматический контиг, выравнивание.
+  void adoptTracks(std::vector<AlignedTrack> reads);
   // Фрагмент выравнивания (шаг 6.13): колонки c0..c1 (с 0); onlyTrack >= 0 — шапка и один трек.
   // PDF — векторный (текст и кривые), страница по размеру содержимого; PNG — dpi точек на дюйм.
   bool exportFragmentPdf(const QString &path, int c0, int c1, int onlyTrack = -1, QString *error = nullptr);
@@ -515,6 +523,7 @@ private:
   void markModified();
   bool handleKey(QKeyEvent *event);
   void startAlignmentJob(bool pushUndo, bool rerun = false);
+  AlignJobTrackIn jobTrackIn(const AlignedTrack &tr, bool external) const;
   bool jobTracksUnchanged() const;
   int trackIndexByUid(quint64 uid) const;
   void onAlignmentFinished();
