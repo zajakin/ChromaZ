@@ -7,7 +7,11 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 ### Added
 - **🧩 Split into Contigs** (next to *Min Id%* and in the *Alignment* menu), in the spirit of Vector NTI ContigExpress: the reads below the red line are assembled into contigs of their own, each opened in a new window; the reads that join no contig go to one more window. The reads keep their edits, and the first window can undo the split.
 
+- **🔤 Bases Only** (*Results & Annotations* toolbar and the *View* menu): hides the chromatograms and leaves the base letters with their quality, so the differences between reads are easier to see; pressed again, it shows the traces.
+- **Select whole sequence** (Ctrl+A, *Edit* menu and the right-click menu): the read, consensus or reference with the selection; without a selection, the consensus.
+
 ### Changed
+- Selecting a sequence: dragging past the window edge scrolls the view and keeps selecting; Shift + click and Shift + ←/→ extend the selection (Ctrl + Shift — 10 bases), and the view follows the cursor.
 - Several ChromaZ windows can be open at once; every window autosaves to its own file, and all of them are offered for restore after a crash.
 
 ## [1.1.0] — 2026-12-02

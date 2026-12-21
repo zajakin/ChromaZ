@@ -236,7 +236,7 @@
 <context>
     <name>ContigWidget</name>
     <message>
-        <location filename="../contigwidget.cpp" line="+99"/>
+        <location filename="../contigwidget.cpp" line="+101"/>
         <source>sequence is too short</source>
         <translation>अनुक्रम बहुत छोटा है</translation>
     </message>
@@ -297,19 +297,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3047"/>
-        <location line="+1271"/>
+        <location line="+3062"/>
+        <location line="+1380"/>
         <source>Consensus</source>
         <translation>कंसेंसस</translation>
     </message>
     <message>
-        <location line="-4317"/>
-        <location line="+4317"/>
+        <location line="-4441"/>
+        <location line="+4441"/>
         <source>Reference</source>
         <translation>संदर्भ</translation>
     </message>
     <message>
-        <location line="-4312"/>
+        <location line="-4436"/>
         <source>Enzyme</source>
         <translation>एंजाइम</translation>
     </message>
@@ -405,7 +405,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1037"/>
+        <location line="+1052"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
@@ -644,12 +644,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3682"/>
+        <location line="+3791"/>
         <source>Browse...</source>
         <translation>ब्राउज़ करें...</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3783"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -849,7 +849,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>लोड किए गए एंजाइमों में से कोई भी कंसेंसस अनुक्रम को नहीं काटता।</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+352"/>
         <source>%1 %2 aa%3</source>
         <translation>%1 %2 aa%3</translation>
     </message>
@@ -864,7 +864,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>⛔ नीचे के अनुक्रम कॉन्टिग में शामिल नहीं हैं (समानता &lt; %1%)</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+151"/>
         <source>CONTIG (Auto):</source>
         <translation>कॉन्टिग (स्वचालित):</translation>
     </message>
@@ -909,7 +909,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>संरेखित नहीं</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+48"/>
         <source>Not aligned to the reference (placed without gaps at its start)</source>
         <translation>संदर्भ पर संरेखित नहीं (उसकी शुरुआत में बिना गैप के रखा गया)</translation>
     </message>
@@ -934,7 +934,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>संदर्भ के अंत से आगे के %1 बेस काटे गए</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+289"/>
         <source>Copy Selection as Image</source>
         <translation>चयन को छवि के रूप में कॉपी करें</translation>
     </message>
@@ -959,6 +959,11 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+1"/>
         <source>🧪 Translate Feature</source>
         <translation>🧪 एनोटेशन का अनुवाद करें</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>▭ Select Whole Sequence (Ctrl+A)</source>
+        <translation>▭ पूरा अनुक्रम चुनें (Ctrl+A)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2390,12 +2395,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1594"/>
+        <location line="+1614"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger संरेखण और कॉन्टिग संपादक</translation>
     </message>
     <message>
-        <location line="-1564"/>
+        <location line="-1584"/>
         <source>Match %1 of %2</source>
         <translation>%2 में से मिलान %1</translation>
     </message>
@@ -2406,12 +2411,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1710"/>
+        <location line="+1730"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="-1703"/>
+        <location line="-1723"/>
         <source>Aligning…</source>
         <translation>संरेखण हो रहा है…</translation>
     </message>
@@ -2512,14 +2517,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1646"/>
+        <location line="+1666"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>कुछ निर्यात नहीं हुआ: कंसेंसस अनुक्रम नहीं है या फ़ाइल नहीं लिखी जा सकी:
 </translation>
     </message>
     <message>
-        <location line="-1643"/>
+        <location line="-1663"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 एनोटेशन सहित GenBank निर्यात करें (.gbk)...</translation>
     </message>
@@ -2619,6 +2624,16 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+4"/>
         <source>📋 Copy Sequence</source>
         <translation>📋 अनुक्रम कॉपी करें</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>▭ Select Whole Sequence</source>
+        <translation>▭ पूरा अनुक्रम चुनें</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select the whole read, consensus or reference with the selection (without a selection, the consensus)</source>
+        <translation>चयन वाला पूरा रीड, कंसेंसस या संदर्भ चुनें (चयन न हो तो कंसेंसस)</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -2885,29 +2900,39 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+4"/>
+        <source>🔤 Bases Only</source>
+        <translation>🔤 केवल बेस</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Hide the chromatograms and show only the base letters; press again to show them</source>
+        <translation>क्रोमैटोग्राम छिपाएँ और केवल बेस अक्षर दिखाएँ; फिर से दबाने पर वे दोबारा दिखेंगे</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>🏷 Features</source>
         <translation>🏷 एनोटेशन</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1519"/>
+        <location line="+1522"/>
         <source>📋 Differences</source>
         <translation>📋 अंतर</translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1520"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 अंतर निर्यात करें (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+308"/>
-        <location line="+1207"/>
+        <location line="+310"/>
+        <location line="+1208"/>
         <source>🎯 Primers</source>
         <translation>🎯 प्राइमर</translation>
     </message>
     <message>
-        <location line="-1512"/>
+        <location line="-1515"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>लाइब्रेरी प्राइमरों के बंधन स्थल दिखाएँ या छिपाएँ (संदर्भ पर, या उसके न होने पर कंसेंसस पर)</translation>
     </message>
@@ -2963,13 +2988,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+273"/>
-        <location line="+1221"/>
+        <location line="+275"/>
+        <location line="+1222"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1492"/>
+        <location line="-1495"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>संदर्भ और कंसेंसस के ORF तीर दिखाएँ या छिपाएँ (अक्षर पंक्तियाँ ORF A और ORF B बनी रहती हैं)</translation>
     </message>
@@ -3171,17 +3196,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>📤 Export</source>
         <translation>📤 निर्यात</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-200"/>
         <source>&amp;Edit</source>
         <translation>संपादन(&amp;E)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>🔧 Search Options</source>
         <translation>🔧 खोज विकल्प</translation>
     </message>
@@ -3191,7 +3216,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>दृश्य(&amp;V)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>☰ Header Rows</source>
         <translation>☰ हेडर पंक्तियाँ</translation>
     </message>
@@ -3407,12 +3432,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+806"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>बेस खोजें...</translation>
     </message>
     <message>
-        <location line="-795"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>खोज विकल्प: IUPAC कोड, बेमेल, प्रोटीन</translation>
     </message>
@@ -3427,7 +3452,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>परिणाम और एनोटेशन</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Text-to-Speech Controls</source>
         <translation>पढ़कर सुनाने के नियंत्रण</translation>
     </message>

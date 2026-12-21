@@ -622,6 +622,14 @@ void MainWindow::createActions() {
   actCopySeq->setShortcut(QKeySequence::Copy);
   connect(actCopySeq, &QAction::triggered, contigWidget, &ContigWidget::copySelectedToClipboard);
   
+  // Ctrl+A — только в области выравнивания: в полях ввода (поиск, Min Id%) оно выделяет их текст.
+  actSelectAll = new QAction(tr("▭ Select Whole Sequence"), this);
+  actSelectAll->setShortcut(QKeySequence::SelectAll);
+  actSelectAll->setShortcutContext(Qt::WidgetWithChildrenShortcut);
+  actSelectAll->setToolTip(tr("Select the whole read, consensus or reference with the selection (without a selection, the consensus)"));
+  scrollArea->addAction(actSelectAll);
+  connect(actSelectAll, &QAction::triggered, contigWidget, &ContigWidget::selectAll);
+
   actCopyImg = new QAction(tr("🖼 Copy Selection as Image"), this);
   connect(actCopyImg, &QAction::triggered, contigWidget, &ContigWidget::copySelectionAsImageToClipboard);
   
@@ -755,6 +763,15 @@ void MainWindow::createActions() {
   actResetZoom = new QAction(tr("🔄 Reset Zoom"), this);
   actResetZoom->setToolTip(tr("Reset peak height, row height, and horizontal spacing to defaults"));
   connect(actResetZoom, &QAction::triggered, contigWidget, &ContigWidget::resetZoom);
+
+  // Нажатая кнопка прячет хроматограммы: остаются буквы оснований и качество, различия видны лучше.
+  actBasesOnly = new QAction(tr("🔤 Bases Only"), this);
+  actBasesOnly->setCheckable(true);
+  actBasesOnly->setToolTip(tr("Hide the chromatograms and show only the base letters; press again to show them"));
+  connect(actBasesOnly, &QAction::toggled, this, [this](bool on) {
+    contigWidget->setTracesVisible(!on);
+    for (QAction *a : {actZoomInY, actZoomOutY, actTrackHeightUp, actTrackHeightDown}) a->setEnabled(!on);
+  });
   
   // Строка аннотаций референса (шаг 6.5): включена по умолчанию, видна, когда аннотации есть.
   actToggleFeatures = new QAction(tr("🏷 Features"), this);
@@ -1005,6 +1022,7 @@ void MainWindow::createMenus() {
   editMenu->addAction(actUndo);
   editMenu->addAction(actRedo);
   editMenu->addSeparator();
+  editMenu->addAction(actSelectAll);
   editMenu->addAction(actCopySeq);
   editMenu->addAction(actCopyImg);
   editMenu->addSeparator();
@@ -1029,6 +1047,7 @@ void MainWindow::createMenus() {
   editMenu->addAction(actTrimVectors);
   
   QMenu *viewMenu = menuBar()->addMenu(tr("&View"));
+  viewMenu->addAction(actBasesOnly);
   viewMenu->addAction(actZoomInY);
   viewMenu->addAction(actZoomOutY);
   viewMenu->addAction(actTrackHeightUp);
@@ -1412,6 +1431,7 @@ void MainWindow::createToolBars() {
   // скрытое продолжение панели. Кнопки функций этапа 5 добавляются сюда (правило 6.0 плана).
   resultsBar = addToolBar(tr("Results & Annotations"));
   resultsBar->setObjectName("ResultsToolBar");
+  resultsBar->addAction(actBasesOnly);   // на «View & Zoom» нет места при 1280 px
   resultsBar->addAction(analysisDock->toggleViewAction());
   resultsBar->addAction(actToggleFeatures);
   auto *diffButton = new QToolButton(this);

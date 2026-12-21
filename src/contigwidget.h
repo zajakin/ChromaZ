@@ -424,7 +424,13 @@ public slots:
   void zoomInY(); void zoomOutY();
   void increaseTrackHeight(); void decreaseTrackHeight();
   void resetZoom();
+  // Хроматограммы видны (по умолчанию) или скрыты: тогда строка рида — только буквы и качество.
+  void setTracesVisible(bool visible);
+  bool tracesVisible() const { return showTraces; }
   void copySelectedToClipboard();
+  // Выделить всю строку (рид, консенсус, референс, рамку ORF) от первого до последнего основания:
+  // строку с выделением, а без выделения — консенсус (без него — референс).
+  void selectAll();
   void copySelectionAsImageToClipboard();
   void exportSelectionPdfDialog();   // «Export Selection as PDF…»
   void exportSelectionPngDialog();   // «Export Selection as PNG (300 dpi)…»
@@ -492,6 +498,16 @@ private:
   bool selectionExportDialog(bool pdf, QString &path, bool &onlyRead);
   bool exportPdfReportWith(const PrintExportOptions &opt);
   int getColFromX(int x) const;
+  // Выделение протягиванием: конец выделения — колонка под x (в пределах видимой области), а у края
+  // окна или за ним область прокручивается таймером.
+  void dragSelectionTo(int x);
+  void autoScrollSelection();
+  QTimer *autoScrollTimer = nullptr;
+  // Стрелка: курсор (selEndCol) на delta колонок; extend (Shift) — начало выделения остаётся на месте.
+  void moveSelectionCursor(int delta, bool extend);
+  void ensureColumnVisible(int col);
+  void selectRow(int selId);
+  QString rowSequence(int selId) const;   // выровненная строка (с гэпами) рида, консенсуса, референса или ORF
   int getTrackFromY(int y) const;
   int getMaxCols() const;
   int getNumInContig() const;
@@ -664,6 +680,9 @@ private:
   double scaleY = 0.05;
   int trackHeight = 120;
   bool manualTrackHeight = false;   // высота задана вручную или из проекта: fitToWindowHeight её не меняет
+  bool showTraces = true;
+  static constexpr int kCompactTrackHeight = 34;   // строка рида без хроматограммы
+  int rowHeight() const { return showTraces ? trackHeight : kCompactTrackHeight; }
   
   int selTrack = SEL_NONE;      
   int selStartCol = -1;   

@@ -239,7 +239,7 @@
 <context>
     <name>ContigWidget</name>
     <message>
-        <location filename="../contigwidget.cpp" line="+99"/>
+        <location filename="../contigwidget.cpp" line="+101"/>
         <source>sequence is too short</source>
         <translation>последовательность слишком короткая</translation>
     </message>
@@ -300,19 +300,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3047"/>
-        <location line="+1271"/>
+        <location line="+3062"/>
+        <location line="+1380"/>
         <source>Consensus</source>
         <translation>Консенсус</translation>
     </message>
     <message>
-        <location line="-4317"/>
-        <location line="+4317"/>
+        <location line="-4441"/>
+        <location line="+4441"/>
         <source>Reference</source>
         <translation>Референс</translation>
     </message>
     <message>
-        <location line="-4312"/>
+        <location line="-4436"/>
         <source>Enzyme</source>
         <translation>Фермент</translation>
     </message>
@@ -408,7 +408,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1037"/>
+        <location line="+1052"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
@@ -647,12 +647,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3682"/>
+        <location line="+3791"/>
         <source>Browse...</source>
         <translation>Обзор...</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3783"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -684,7 +684,7 @@
         <translation>Печатать транслированные рамки (ORF A и B)</translation>
     </message>
     <message>
-        <location line="+2758"/>
+        <location line="+2867"/>
         <source>📊 Sequence &amp;&amp; Protein Properties</source>
         <translation>📊 Свойства последовательности и белка</translation>
     </message>
@@ -699,7 +699,7 @@
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
     <message>
-        <location line="-2802"/>
+        <location line="-2911"/>
         <source>Include Reference sequence</source>
         <translation>Включить референсную последовательность</translation>
     </message>
@@ -867,7 +867,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>Ни один из загруженных ферментов не режет консенсусную последовательность.</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+352"/>
         <source>%1 %2 aa%3</source>
         <translation>%1 %2 aa%3</translation>
     </message>
@@ -882,7 +882,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>⛔ Последовательности ниже не включены в контиг (идентичность &lt; %1%)</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+151"/>
         <source>CONTIG (Auto):</source>
         <translation>КОНТИГ (авто):</translation>
     </message>
@@ -927,7 +927,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>не выровнен</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+48"/>
         <source>Not aligned to the reference (placed without gaps at its start)</source>
         <translation>Не выровнен на референс (поставлен без гэпов в его начало)</translation>
     </message>
@@ -952,7 +952,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>Обрезано оснований за концом референса: %1</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+289"/>
         <source>Copy Selection as Image</source>
         <translation>Копировать выделение как изображение</translation>
     </message>
@@ -977,6 +977,11 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+1"/>
         <source>🧪 Translate Feature</source>
         <translation>🧪 Транслировать аннотацию</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>▭ Select Whole Sequence (Ctrl+A)</source>
+        <translation>▭ Выделить всю последовательность (Ctrl+A)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2366,12 +2371,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1594"/>
+        <location line="+1614"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — выравнивание хроматограмм Сэнгера и редактор контигов</translation>
     </message>
     <message>
-        <location line="-1564"/>
+        <location line="-1584"/>
         <source>Match %1 of %2</source>
         <translation>Совпадение %1 из %2</translation>
     </message>
@@ -2382,12 +2387,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1710"/>
+        <location line="+1730"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="-1703"/>
+        <location line="-1723"/>
         <source>Aligning…</source>
         <translation>Выравнивание…</translation>
     </message>
@@ -2488,14 +2493,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1646"/>
+        <location line="+1666"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Ничего не экспортировано: нет консенсусной последовательности или файл не удалось записать:
 </translation>
     </message>
     <message>
-        <location line="-1643"/>
+        <location line="-1663"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
@@ -2595,6 +2600,16 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+4"/>
         <source>📋 Copy Sequence</source>
         <translation>📋 Копировать последовательность</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>▭ Select Whole Sequence</source>
+        <translation>▭ Выделить всю последовательность</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select the whole read, consensus or reference with the selection (without a selection, the consensus)</source>
+        <translation>Выделить целиком рид, консенсус или референс, в котором есть выделение (без выделения — консенсус)</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -2862,29 +2877,39 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+4"/>
+        <source>🔤 Bases Only</source>
+        <translation>🔤 Только буквы</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Hide the chromatograms and show only the base letters; press again to show them</source>
+        <translation>Скрыть хроматограммы и показать только буквы оснований; повторное нажатие возвращает их</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>🏷 Features</source>
         <translation>🏷 Аннотации</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1519"/>
+        <location line="+1522"/>
         <source>📋 Differences</source>
         <translation>📋 Различия</translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1520"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Экспорт различий (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+308"/>
-        <location line="+1207"/>
+        <location line="+310"/>
+        <location line="+1208"/>
         <source>🎯 Primers</source>
         <translation>🎯 Праймеры</translation>
     </message>
     <message>
-        <location line="-1512"/>
+        <location line="-1515"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Показать или скрыть сайты связывания праймеров библиотеки (на референсе, а без него — на консенсусе)</translation>
     </message>
@@ -2940,13 +2965,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+273"/>
-        <location line="+1221"/>
+        <location line="+275"/>
+        <location line="+1222"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1492"/>
+        <location line="-1495"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Показать или скрыть стрелки ORF референса и консенсуса (буквенные строки ORF A и ORF B остаются)</translation>
     </message>
@@ -3148,17 +3173,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>📤 Export</source>
         <translation>📤 Экспорт</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-200"/>
         <source>&amp;Edit</source>
         <translation>&amp;Правка</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>🔧 Search Options</source>
         <translation>🔧 Параметры поиска</translation>
     </message>
@@ -3168,7 +3193,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>&amp;Вид</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>☰ Header Rows</source>
         <translation>☰ Строки заголовка</translation>
     </message>
@@ -3384,12 +3409,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+806"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Найти основания...</translation>
     </message>
     <message>
-        <location line="-795"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Параметры поиска: коды IUPAC, несовпадения, белок</translation>
     </message>
@@ -3404,7 +3429,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Результаты и аннотации</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Text-to-Speech Controls</source>
         <translation>Чтение вслух</translation>
     </message>
@@ -4128,7 +4153,7 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location filename="../alignjob.cpp" line="-560"/>
-        <location filename="../mainwindow.cpp" line="-2726"/>
+        <location filename="../mainwindow.cpp" line="-2746"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Перекрытие (как в CAP3)</translation>
     </message>

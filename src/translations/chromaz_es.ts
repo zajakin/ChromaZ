@@ -236,7 +236,7 @@
 <context>
     <name>ContigWidget</name>
     <message>
-        <location filename="../contigwidget.cpp" line="+99"/>
+        <location filename="../contigwidget.cpp" line="+101"/>
         <source>sequence is too short</source>
         <translation>la secuencia es demasiado corta</translation>
     </message>
@@ -297,19 +297,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3047"/>
-        <location line="+1271"/>
+        <location line="+3062"/>
+        <location line="+1380"/>
         <source>Consensus</source>
         <translation>Consenso</translation>
     </message>
     <message>
-        <location line="-4317"/>
-        <location line="+4317"/>
+        <location line="-4441"/>
+        <location line="+4441"/>
         <source>Reference</source>
         <translation>Referencia</translation>
     </message>
     <message>
-        <location line="-4312"/>
+        <location line="-4436"/>
         <source>Enzyme</source>
         <translation>Enzima</translation>
     </message>
@@ -405,7 +405,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1037"/>
+        <location line="+1052"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -644,12 +644,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3682"/>
+        <location line="+3791"/>
         <source>Browse...</source>
         <translation>Examinar...</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3783"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -849,7 +849,7 @@ Compruebe que la carpeta existe y admite escritura, y que el archivo no está ab
         <translation>Ninguna de las enzimas cargadas corta la secuencia consenso.</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+352"/>
         <source>%1 %2 aa%3</source>
         <translation>%1 %2 aa%3</translation>
     </message>
@@ -864,7 +864,7 @@ Compruebe que la carpeta existe y admite escritura, y que el archivo no está ab
         <translation>⛔ Las secuencias de abajo no están en el cóntigo (identidad &lt; %1%)</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+151"/>
         <source>CONTIG (Auto):</source>
         <translation>CÓNTIGO (auto):</translation>
     </message>
@@ -909,7 +909,7 @@ Compruebe que la carpeta existe y admite escritura, y que el archivo no está ab
         <translation>sin alinear</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+48"/>
         <source>Not aligned to the reference (placed without gaps at its start)</source>
         <translation>No alineada con la referencia (colocada sin huecos en su inicio)</translation>
     </message>
@@ -934,7 +934,7 @@ Compruebe que la carpeta existe y admite escritura, y que el archivo no está ab
         <translation>Se recortaron %1 bases más allá del final de la referencia</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+289"/>
         <source>Copy Selection as Image</source>
         <translation>Copiar la selección como imagen</translation>
     </message>
@@ -959,6 +959,11 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <location line="+1"/>
         <source>🧪 Translate Feature</source>
         <translation>🧪 Traducir la anotación</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>▭ Select Whole Sequence (Ctrl+A)</source>
+        <translation>▭ Seleccionar toda la secuencia (Ctrl+A)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2390,12 +2395,12 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1594"/>
+        <location line="+1614"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — alineamiento Sanger y editor de cóntigos</translation>
     </message>
     <message>
-        <location line="-1564"/>
+        <location line="-1584"/>
         <source>Match %1 of %2</source>
         <translation>Coincidencia %1 de %2</translation>
     </message>
@@ -2406,12 +2411,12 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1710"/>
+        <location line="+1730"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location line="-1703"/>
+        <location line="-1723"/>
         <source>Aligning…</source>
         <translation>Alineando…</translation>
     </message>
@@ -2512,14 +2517,14 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1646"/>
+        <location line="+1666"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>No se exportó nada: no hay secuencia consenso o no se pudo escribir el archivo:
 </translation>
     </message>
     <message>
-        <location line="-1643"/>
+        <location line="-1663"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Exportar GenBank con anotaciones (.gbk)...</translation>
     </message>
@@ -2619,6 +2624,16 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <location line="+4"/>
         <source>📋 Copy Sequence</source>
         <translation>📋 Copiar secuencia</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>▭ Select Whole Sequence</source>
+        <translation>▭ Seleccionar toda la secuencia</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select the whole read, consensus or reference with the selection (without a selection, the consensus)</source>
+        <translation>Seleccionar entera la lectura, el consenso o la referencia con la selección (sin selección, el consenso)</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -2885,29 +2900,39 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+4"/>
+        <source>🔤 Bases Only</source>
+        <translation>🔤 Solo bases</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Hide the chromatograms and show only the base letters; press again to show them</source>
+        <translation>Ocultar los cromatogramas y mostrar solo las letras de las bases; pulse de nuevo para mostrarlos</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>🏷 Features</source>
         <translation>🏷 Anotaciones</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1519"/>
+        <location line="+1522"/>
         <source>📋 Differences</source>
         <translation>📋 Diferencias</translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1520"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Exportar diferencias (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+308"/>
-        <location line="+1207"/>
+        <location line="+310"/>
+        <location line="+1208"/>
         <source>🎯 Primers</source>
         <translation>🎯 Cebadores</translation>
     </message>
     <message>
-        <location line="-1512"/>
+        <location line="-1515"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Mostrar u ocultar los sitios de unión de los cebadores de la biblioteca (en la referencia o, si no la hay, en el consenso)</translation>
     </message>
@@ -2963,13 +2988,13 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+273"/>
-        <location line="+1221"/>
+        <location line="+275"/>
+        <location line="+1222"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1492"/>
+        <location line="-1495"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Mostrar u ocultar las flechas de ORF de la referencia y del consenso (las filas de letras ORF A y ORF B se quedan)</translation>
     </message>
@@ -3171,17 +3196,17 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>📤 Export</source>
         <translation>📤 Exportar</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-200"/>
         <source>&amp;Edit</source>
         <translation>&amp;Editar</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>🔧 Search Options</source>
         <translation>🔧 Opciones de búsqueda</translation>
     </message>
@@ -3191,7 +3216,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>&amp;Ver</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>☰ Header Rows</source>
         <translation>☰ Filas de cabecera</translation>
     </message>
@@ -3407,12 +3432,12 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+806"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Buscar bases...</translation>
     </message>
     <message>
-        <location line="-795"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Opciones de búsqueda: códigos IUPAC, desapareamientos, proteína</translation>
     </message>
@@ -3427,7 +3452,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Resultados y anotaciones</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Text-to-Speech Controls</source>
         <translation>Lectura en voz alta</translation>
     </message>

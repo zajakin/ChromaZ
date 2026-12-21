@@ -239,7 +239,7 @@
 <context>
     <name>ContigWidget</name>
     <message>
-        <location filename="../contigwidget.cpp" line="+99"/>
+        <location filename="../contigwidget.cpp" line="+101"/>
         <source>sequence is too short</source>
         <translation>sekvence ir pārāk īsa</translation>
     </message>
@@ -300,19 +300,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3047"/>
-        <location line="+1271"/>
+        <location line="+3062"/>
+        <location line="+1380"/>
         <source>Consensus</source>
         <translation>Konsenss</translation>
     </message>
     <message>
-        <location line="-4317"/>
-        <location line="+4317"/>
+        <location line="-4441"/>
+        <location line="+4441"/>
         <source>Reference</source>
         <translation>Atsauce</translation>
     </message>
     <message>
-        <location line="-4312"/>
+        <location line="-4436"/>
         <source>Enzyme</source>
         <translation>Enzīms</translation>
     </message>
@@ -408,7 +408,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1037"/>
+        <location line="+1052"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
@@ -647,12 +647,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3682"/>
+        <location line="+3791"/>
         <source>Browse...</source>
         <translation>Pārlūkot...</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3783"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -852,7 +852,7 @@ Pārbaudiet, vai mape eksistē un tajā var rakstīt un vai fails nav atvērts c
         <translation>Neviens no ielādētajiem enzīmiem negriež konsensa sekvenci.</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+352"/>
         <source>%1 %2 aa%3</source>
         <translation>%1 %2 aa%3</translation>
     </message>
@@ -867,7 +867,7 @@ Pārbaudiet, vai mape eksistē un tajā var rakstīt un vai fails nav atvērts c
         <translation>⛔ Zemāk esošās sekvences nav iekļautas kontigā (identitāte &lt; %1%)</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+151"/>
         <source>CONTIG (Auto):</source>
         <translation>KONTIGS (auto):</translation>
     </message>
@@ -912,7 +912,7 @@ Pārbaudiet, vai mape eksistē un tajā var rakstīt un vai fails nav atvērts c
         <translation>nav izlīdzināts</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+48"/>
         <source>Not aligned to the reference (placed without gaps at its start)</source>
         <translation>Nav izlīdzināts pret atsauci (novietots bez robiem tās sākumā)</translation>
     </message>
@@ -937,7 +937,7 @@ Pārbaudiet, vai mape eksistē un tajā var rakstīt un vai fails nav atvērts c
         <translation>Apgrieztas %1 bāzes aiz atsauces beigām</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+289"/>
         <source>Copy Selection as Image</source>
         <translation>Kopēt atlasi kā attēlu</translation>
     </message>
@@ -962,6 +962,11 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <location line="+1"/>
         <source>🧪 Translate Feature</source>
         <translation>🧪 Translēt anotāciju</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>▭ Select Whole Sequence (Ctrl+A)</source>
+        <translation>▭ Atlasīt visu secību (Ctrl+A)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2396,12 +2401,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1594"/>
+        <location line="+1614"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sangera izlīdzināšana un kontigu redaktors</translation>
     </message>
     <message>
-        <location line="-1564"/>
+        <location line="-1584"/>
         <source>Match %1 of %2</source>
         <translation>Sakritība %1 no %2</translation>
     </message>
@@ -2412,12 +2417,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1710"/>
+        <location line="+1730"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
     <message>
-        <location line="-1703"/>
+        <location line="-1723"/>
         <source>Aligning…</source>
         <translation>Izlīdzina…</translation>
     </message>
@@ -2518,14 +2523,14 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1646"/>
+        <location line="+1666"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nekas netika eksportēts: nav konsensa sekvences vai failu neizdevās ierakstīt:
 </translation>
     </message>
     <message>
-        <location line="-1643"/>
+        <location line="-1663"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Eksportēt GenBank ar anotācijām (.gbk)...</translation>
     </message>
@@ -2625,6 +2630,16 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <location line="+4"/>
         <source>📋 Copy Sequence</source>
         <translation>📋 Kopēt sekvenci</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>▭ Select Whole Sequence</source>
+        <translation>▭ Atlasīt visu secību</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select the whole read, consensus or reference with the selection (without a selection, the consensus)</source>
+        <translation>Atlasīt visu lasījumu, konsensu vai references secību, kurā ir atlase (bez atlases — konsensu)</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -2892,29 +2907,39 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+4"/>
+        <source>🔤 Bases Only</source>
+        <translation>🔤 Tikai bāzes</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Hide the chromatograms and show only the base letters; press again to show them</source>
+        <translation>Paslēpt hromatogrammas un rādīt tikai bāzu burtus; nospiediet vēlreiz, lai tās parādītu</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>🏷 Features</source>
         <translation>🏷 Anotācijas</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1519"/>
+        <location line="+1522"/>
         <source>📋 Differences</source>
         <translation>📋 Atšķirības</translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1520"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Eksportēt atšķirības (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+308"/>
-        <location line="+1207"/>
+        <location line="+310"/>
+        <location line="+1208"/>
         <source>🎯 Primers</source>
         <translation>🎯 Praimeri</translation>
     </message>
     <message>
-        <location line="-1512"/>
+        <location line="-1515"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Rādīt vai slēpt bibliotēkas praimeru piesaistes vietas (atsaucē vai, ja tās nav, konsensā)</translation>
     </message>
@@ -2970,13 +2995,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+15"/>
-        <location line="+273"/>
-        <location line="+1221"/>
+        <location line="+275"/>
+        <location line="+1222"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1492"/>
+        <location line="-1495"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Rādīt vai slēpt atsauces un konsensa ORF bultiņas (burtu rindas ORF A un ORF B paliek)</translation>
     </message>
@@ -3178,17 +3203,17 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+8"/>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>📤 Export</source>
         <translation>📤 Eksports</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-200"/>
         <source>&amp;Edit</source>
         <translation>&amp;Rediģēt</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>🔧 Search Options</source>
         <translation>🔧 Meklēšanas opcijas</translation>
     </message>
@@ -3198,7 +3223,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>&amp;Skats</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>☰ Header Rows</source>
         <translation>☰ Galvenes rindas</translation>
     </message>
@@ -3414,12 +3439,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+7"/>
-        <location line="+806"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Meklēt bāzes...</translation>
     </message>
     <message>
-        <location line="-795"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Meklēšanas opcijas: IUPAC kodi, nesakritības, proteīns</translation>
     </message>
@@ -3434,7 +3459,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Rezultāti un anotācijas</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Text-to-Speech Controls</source>
         <translation>Lasīšana skaļi</translation>
     </message>

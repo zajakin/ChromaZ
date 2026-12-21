@@ -1,3 +1,5 @@
+#include <QCursor>
+#include <QTimer>
 #include "contigwidget.h"
 #include <QPainter>
 #include <QPainterPath>
@@ -727,30 +729,45 @@ QString ContigWidget::getSelectedSequence() const {
 
   const int minC = std::min(selStartCol, selEndCol);
   const int len = std::abs(selEndCol - selStartCol) + 1;
-  QString seq;
-
-  if (selTrack == SEL_REF) {
-    seq = referenceSeq.mid(minC, len);
-  } else if (selTrack == SEL_CONSENSUS) {
-    seq = consensusSeq.mid(minC, len);
-  } else if (selTrack <= SEL_ORF1 && selTrack >= SEL_ORF_REV3) {
-    const int frame = SEL_ORF1 - selTrack;
-    seq = GeneticCode::alignedFrameLine(referenceSeq, frame, translationTable).mid(minC, len);
-  } else if (selTrack <= SEL_ORF_B1 && selTrack >= SEL_ORF_BREV3) {
-    const int frame = SEL_ORF_B1 - selTrack;
-    seq = GeneticCode::alignedFrameLine(consensusSeq, frame, translationTable).mid(minC, len);
-  } else if (selTrack >= 0 && selTrack < static_cast<int>(tracks.size())) {
-    const auto &track = tracks[selTrack];
-    const QString &full = track.alignment.alignedRead.isEmpty()
-                            ? track.originalData.sequence
-                            : track.alignment.alignedRead;
-    seq = full.mid(minC, len);
-  }
-
+  QString seq = rowSequence(selTrack).mid(minC, len);
   seq.remove('-').remove(' ');
   // Обратные рамки транслируются с обратной цепи: слева направо в строке идёт C→N.
   if (isReverseOrfSelection()) std::reverse(seq.begin(), seq.end());
   return seq;
+}
+
+QString ContigWidget::rowSequence(int selId) const {
+  if (selId == SEL_REF) return referenceSeq;
+  if (selId == SEL_CONSENSUS) return consensusSeq;
+  if (selId <= SEL_ORF1 && selId >= SEL_ORF_REV3)
+    return GeneticCode::alignedFrameLine(referenceSeq, SEL_ORF1 - selId, translationTable);
+  if (selId <= SEL_ORF_B1 && selId >= SEL_ORF_BREV3)
+    return GeneticCode::alignedFrameLine(consensusSeq, SEL_ORF_B1 - selId, translationTable);
+  if (selId >= 0 && selId < static_cast<int>(tracks.size())) {
+    const AlignedTrack &track = tracks[static_cast<size_t>(selId)];
+    return track.alignment.alignedRead.isEmpty() ? track.originalData.sequence : track.alignment.alignedRead;
+  }
+  return {};
+}
+
+void ContigWidget::selectRow(int selId) {
+  const QString row = rowSequence(selId);
+  auto isBase = [](QChar c) { return c != QLatin1Char('-') && c != QLatin1Char(' '); };
+  int first = 0, last = static_cast<int>(row.length()) - 1;
+  while (first <= last && !isBase(row[first])) ++first;
+  while (last >= first && !isBase(row[last])) --last;
+  if (first > last) return;   // в строке нет ни одного основания
+  selTrack = selId;
+  selStartCol = first;
+  selEndCol = last;
+  isSelecting = false;
+  update();
+}
+
+void ContigWidget::selectAll() {
+  if (selTrack != SEL_NONE && !rowSequence(selTrack).isEmpty()) selectRow(selTrack);
+  else if (!consensusSeq.isEmpty()) selectRow(SEL_CONSENSUS);
+  else if (!referenceSeq.isEmpty()) selectRow(SEL_REF);
 }
 
 // Выделение в строке трансляции (ORF A или ORF B): последовательность — белковая.
@@ -1043,7 +1060,7 @@ int ContigWidget::getTrackY(int trackIdx) const {
   for (int t = 0; t <= trackIdx && t < (int)tracks.size(); ++t) {
     if (t == numIn && numIn < (int)tracks.size()) curY += 35;
     if (t == trackIdx) return curY;
-    curY += trackHeight;
+    curY += rowHeight();
   }
   return curY;
 }
@@ -2983,7 +3000,7 @@ void ContigWidget::showColumnInTrack(int column, quint64 trackUid) {
   if (t >= 0 && sa && sa->verticalScrollBar()) {
     QScrollBar *vb = sa->verticalScrollBar();
     const int y = getTrackY(t), h = sa->viewport()->height();
-    if (y < vb->value() || y + trackHeight > vb->value() + h) vb->setValue(y - std::max(0, (h - trackHeight) / 2));
+    if (y < vb->value() || y + rowHeight() > vb->value() + h) vb->setValue(y - std::max(0, (h - rowHeight()) / 2));
   }
   update();
 }
@@ -3606,8 +3623,8 @@ int ContigWidget::getTrackFromY(int y) const {
   int tY = headerHeight + 10;
   for (size_t t = 0; t < tracks.size(); ++t) {
     if (t == (size_t)numIn && numIn < (int)tracks.size()) tY += 35;
-    if (y >= tY && y < tY + trackHeight) return t;
-    tY += trackHeight;
+    if (y >= tY && y < tY + rowHeight()) return t;
+    tY += rowHeight();
   }
   return SEL_NONE;
 }
@@ -3627,6 +3644,21 @@ void ContigWidget::zoomInY() { scaleY = std::min(10.0, scaleY * 1.2); updateLayo
 void ContigWidget::zoomOutY() { scaleY = std::max(0.001, scaleY / 1.2); updateLayoutGeometry(); update(); }
 void ContigWidget::increaseTrackHeight() { manualTrackHeight = true; trackHeight = std::min(1000, trackHeight + 15); updateLayoutGeometry(); update(); }
 void ContigWidget::decreaseTrackHeight() { manualTrackHeight = true; trackHeight = std::max(60, trackHeight - 15); updateLayoutGeometry(); update(); }
+void ContigWidget::setTracesVisible(bool visible) {
+  if (showTraces == visible) return;
+  // Строка под центром окна остаётся на месте после смены высоты треков.
+  QScrollArea *sa = enclosingScrollArea();
+  QScrollBar *vb = sa ? sa->verticalScrollBar() : nullptr;
+  const int viewH = sa && sa->viewport() ? sa->viewport()->height() : 0;
+  const int centerY = (vb ? vb->value() : 0) + viewH / 2;
+  const int firstY = getTrackY(0);
+  const double rel = tracks.empty() || centerY < firstY ? -1.0 : double(centerY - firstY) / rowHeight();
+  showTraces = visible;
+  updateLayoutGeometry();
+  update();
+  if (vb && rel >= 0) vb->setValue(qRound(firstY + rel * rowHeight()) - viewH / 2);
+}
+
 void ContigWidget::resetZoom() {
   scaleX = 14.0; scaleY = 0.05; trackHeight = 120;
   manualTrackHeight = false;    // снова подбирать высоту треков под окно
@@ -3729,7 +3761,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     int x = leftMarginWidth + minC * scaleX, w = (maxC - minC + 1) * scaleX;
     int y = 0, h = 0;
     if (const HeaderRow *row = headerRowFor(selTrack)) { y = row->selY; h = row->selHeight; }   // строки шапки
-    else if (selTrack >= 0 && selTrack < (int)tracks.size()) { y = getTrackY(selTrack); h = trackHeight - 5; }
+    else if (selTrack >= 0 && selTrack < (int)tracks.size()) { y = getTrackY(selTrack); h = rowHeight() - 5; }
     
     if (h > 0) { painter.fillRect(x, y, w, h, QColor(33, 150, 243, 100)); painter.setPen(QPen(Qt::blue, 1, Qt::DashLine)); painter.drawRect(x, y, w, h); }
   }
@@ -3951,16 +3983,17 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     // Трек целиком вне области перерисовки пропускаем (вместе с подготовкой данных хроматограммы).
     // Пики рисуются вверх от базовой линии и могут выходить за свою строку: трек ниже области
     // пропускаем, только если его самый высокий пик до неё не достаёт.
-    bool offscreen = currentY + trackHeight <= clip.top();
+    bool offscreen = currentY + rowHeight() <= clip.top();
+    if (!offscreen && currentY > clip.bottom() && !showTraces) offscreen = true;
     if (!offscreen && currentY > clip.bottom()) {
       int maxTrace = 0;
       for (const std::vector<int> *tr : {&track.originalData.traceA, &track.originalData.traceC,
                                          &track.originalData.traceG, &track.originalData.traceT})
         for (int v : *tr) maxTrace = std::max(maxTrace, v);
-      offscreen = (currentY + trackHeight - 5) - maxTrace * scaleY > clip.bottom() + 1;
+      offscreen = (currentY + rowHeight() - 5) - maxTrace * scaleY > clip.bottom() + 1;
     }
     if (offscreen) {
-      currentY += trackHeight;
+      currentY += rowHeight();
       continue;
     }
 
@@ -3972,7 +4005,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     for (auto it = std::lower_bound(track.ph.hits.begin(), track.ph.hits.end(), c0,
                                     [](const TrackHeteroplasmy::Hit &h, int c) { return h.column < c; });
          it != track.ph.hits.end() && it->column < c1; ++it) {
-      painter.fillRect(static_cast<int>(leftMarginWidth + it->column * scaleX), currentY, scaleX, trackHeight - 5, kPhTrackFill);
+      painter.fillRect(static_cast<int>(leftMarginWidth + it->column * scaleX), currentY, scaleX, rowHeight() - 5, kPhTrackFill);
     }
     drawSequenceCoordinates(currentY + 5, ri, Qt::gray);
 
@@ -4009,15 +4042,15 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
     std::vector<BasePoint> basePoints;
     const int bpFirst = std::max(0, ri.nonDashBefore(c0 - 1) - 1);
     int bpLast = std::min(numBases - 1, ri.nonDashBefore(c1 + 2));
-    if (numBases >= 2 && bpFirst < bpLast) {
+    if (showTraces && numBases >= 2 && bpFirst < bpLast) {
       basePoints.reserve(static_cast<size_t>(bpLast - bpFirst + 1));
       for (int col = ri.colOfNonDash(bpFirst), k = bpFirst; col >= 0 && col < readAligned.length() && k <= bpLast; ++col) {
         if (readAligned[col] != '-') { basePoints.push_back({leftMarginWidth + col * scaleX, col}); ++k; }
       }
       bpLast = bpFirst + static_cast<int>(basePoints.size()) - 1;
     }
-    if (numBases >= 2 && bpFirst < bpLast) {
-      int baseline = currentY + trackHeight - 5;
+    if (showTraces && numBases >= 2 && bpFirst < bpLast) {
+      int baseline = currentY + rowHeight() - 5;
       auto drawContinuousTrace = [&](const std::vector<int>& trace, QColor col) {
         if (trace.empty()) return;
         QPainterPath path;
@@ -4046,7 +4079,7 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
       };
       drawContinuousTrace(dispData.traceA, Qt::green); drawContinuousTrace(dispData.traceC, Qt::blue); drawContinuousTrace(dispData.traceG, Qt::black); drawContinuousTrace(dispData.traceT, Qt::red);
     }
-    painter.setPen(Qt::lightGray); painter.drawLine(0, currentY + trackHeight - 5, width(), currentY + trackHeight - 5); currentY += trackHeight;
+    painter.setPen(Qt::lightGray); painter.drawLine(0, currentY + rowHeight() - 5, width(), currentY + rowHeight() - 5); currentY += rowHeight();
   }
   
   // Закладки: пунктирная вертикаль через треки и флажок над линейкой референса (коричневые).
@@ -4124,13 +4157,19 @@ void ContigWidget::paintEvent(QPaintEvent *event) {
 
   QFont labelFont("SansSerif", 9);
   for (size_t t = 0; t < tracks.size(); ++t) {
-    int tY = getTrackY(t); QRect nameRect(scrollX + 10, tY, leftMarginWidth - 25, trackHeight - 5);
+    int tY = getTrackY(t); QRect nameRect(scrollX + 10, tY, leftMarginWidth - 25, rowHeight() - 5);
     painter.setFont(labelFont); painter.setPen(tracks[t].inContig ? Qt::darkBlue : Qt::red);
     QString rcMark = tracks[t].alignment.isReverseComplement ? " [RC]" : "";
     const QString identityText = tracks[t].placedUnaligned ? tr("not aligned")
                                                            : QString("%1%").arg(tracks[t].alignment.identity, 0, 'f', 1);
     QString labelText = QString("%1%2 (%3)").arg(tracks[t].fileName, rcMark, identityText);
     labelText += phLabelSuffix(tracks[t].ph);
+    if (!showTraces) {   // без хроматограммы строка низкая: имя в одну строку, середина сокращается
+      nameRect.setTop(tY + 6);
+      painter.drawText(nameRect, Qt::AlignLeft | Qt::AlignTop,
+                       painter.fontMetrics().elidedText(labelText, Qt::ElideMiddle, nameRect.width()));
+      continue;
+    }
     painter.drawText(nameRect, Qt::TextWordWrap | Qt::TextWrapAnywhere | Qt::AlignLeft | Qt::AlignTop, labelText);
   }
 }
@@ -4218,8 +4257,81 @@ void ContigWidget::mousePressEvent(QMouseEvent *event) {
       if (!isAligning()) { dragSourceTrackIdx = t; dragUndoPushed = false; }
       return;
     }
-    if (c >= 0 && t != SEL_NONE) { selTrack = t; selStartCol = c; selEndCol = c; isSelecting = true; update(); }
+    if (c >= 0 && t != SEL_NONE) {
+      if ((event->modifiers() & Qt::ShiftModifier) && t == selTrack && selStartCol >= 0) {
+        selEndCol = c;              // Shift+щелчок — продолжить выделение в той же строке
+      } else {
+        selTrack = t; selStartCol = c; selEndCol = c;
+      }
+      isSelecting = true;
+      if (!autoScrollTimer) {
+        autoScrollTimer = new QTimer(this);
+        autoScrollTimer->setInterval(30);
+        connect(autoScrollTimer, &QTimer::timeout, this, &ContigWidget::autoScrollSelection);
+      }
+      autoScrollTimer->start();
+      update();
+    }
   }
+}
+
+// Конец выделения — колонка под x; левее данных (над панелью имён) и правее окна — крайняя видимая.
+void ContigWidget::dragSelectionTo(int x) {
+  const int scrollX = getScrollX();
+  const QScrollArea *sa = enclosingScrollArea();
+  const int viewW = (sa && sa->viewport()) ? sa->viewport()->width() : width();
+  x = std::clamp(x, scrollX + leftMarginWidth, std::max(scrollX + leftMarginWidth, scrollX + viewW - 1));
+  const int c = std::clamp(getColFromX(x), 0, std::max(0, getMaxCols() - 1));
+  if (c != selEndCol) { selEndCol = c; update(); }
+}
+
+// Таймер протягивания: курсор у края области данных или за ним — прокрутка тем быстрее, чем дальше курсор.
+void ContigWidget::autoScrollSelection() {
+  if (!isSelecting || !(QGuiApplication::mouseButtons() & Qt::LeftButton)) {
+    isSelecting = false;
+    if (autoScrollTimer) autoScrollTimer->stop();
+    return;
+  }
+  QScrollArea *sa = enclosingScrollArea();
+  if (!sa || !sa->viewport() || !sa->horizontalScrollBar()) return;
+  const QPoint vp = sa->viewport()->mapFromGlobal(QCursor::pos());
+  const int edge = 24;                       // зона у края, где прокрутка уже начинается
+  const int left = leftMarginWidth + edge, right = sa->viewport()->width() - edge;
+  int dx = 0;
+  if (vp.x() < left) dx = -(left - vp.x());
+  else if (vp.x() > right) dx = vp.x() - right;
+  if (dx != 0) {
+    const int step = std::clamp(std::abs(dx) / 2 + 4, 4, 200) * (dx < 0 ? -1 : 1);
+    QScrollBar *bar = sa->horizontalScrollBar();
+    bar->setValue(bar->value() + step);
+  }
+  dragSelectionTo(mapFromGlobal(QCursor::pos()).x());
+}
+
+void ContigWidget::moveSelectionCursor(int delta, bool extend) {
+  const int last = std::max(0, getMaxCols() - 1);
+  const int cursor = std::clamp(selEndCol + delta, 0, last);
+  if (extend) {
+    selEndCol = cursor;
+  } else {
+    selStartCol = selEndCol = cursor;
+  }
+  isSelecting = false;
+  ensureColumnVisible(cursor);
+  update();
+}
+
+// Прокрутить так, чтобы колонка была видна справа от панели имён (с небольшим запасом).
+void ContigWidget::ensureColumnVisible(int col) {
+  QScrollArea *sa = enclosingScrollArea();
+  if (!sa || !sa->viewport() || !sa->horizontalScrollBar()) return;
+  QScrollBar *bar = sa->horizontalScrollBar();
+  const int margin = static_cast<int>(std::max(2 * scaleX, 20.0));
+  const int x0 = static_cast<int>(leftMarginWidth + col * scaleX);
+  const int x1 = static_cast<int>(leftMarginWidth + (col + 1) * scaleX);
+  const int visL = bar->value() + leftMarginWidth, visR = bar->value() + sa->viewport()->width();
+  if (x0 - margin < visL) bar->setValue(x0 - margin - leftMarginWidth);
+  else if (x1 + margin > visR) bar->setValue(x1 + margin - sa->viewport()->width());
 }
 
 void ContigWidget::mouseMoveEvent(QMouseEvent *event) {
@@ -4243,11 +4355,17 @@ void ContigWidget::mouseMoveEvent(QMouseEvent *event) {
   }
   if (isResizingMargin) { leftMarginWidth = std::clamp(x - scrollX, 80, 800); updateLayoutGeometry(); update(); return; }
   if (std::abs(x - (scrollX + leftMarginWidth - 5)) <= 8) setCursor(Qt::SplitHCursor); else if (!isSelecting) unsetCursor();
-  if (isSelecting) { int c = getColFromX(x); if (c >= 0) { selEndCol = c; update(); } }
+  if (isSelecting) dragSelectionTo(x);
   if (hoverCol != oldHover) update();
 }
 
-void ContigWidget::mouseReleaseEvent(QMouseEvent *event) { if (event->button() == Qt::LeftButton) { dragSourceTrackIdx = -2; if (isResizingMargin) { isResizingMargin = false; unsetCursor(); } isSelecting = false; } }
+void ContigWidget::mouseReleaseEvent(QMouseEvent *event) {
+  if (event->button() != Qt::LeftButton) return;
+  dragSourceTrackIdx = -2;
+  if (isResizingMargin) { isResizingMargin = false; unsetCursor(); }
+  isSelecting = false;
+  if (autoScrollTimer) autoScrollTimer->stop();
+}
 
 void ContigWidget::keyPressEvent(QKeyEvent *event) {
   // Необработанные клавиши (PageUp/PageDown/Home/End, стрелки без выделения…) уходят родителю —
@@ -4260,8 +4378,16 @@ bool ContigWidget::handleKey(QKeyEvent *event) {
   if (event->matches(QKeySequence::Undo)) { undo(); return true; }
   if (event->matches(QKeySequence::Redo)) { redo(); return true; }
   if (event->matches(QKeySequence::Copy)) { copySelectedToClipboard(); return true; }
-  if (isAligning()) return false;   // правки во время выравнивания не принимаются
+  if (event->matches(QKeySequence::SelectAll)) { selectAll(); return true; }
   if (selTrack == SEL_NONE || selStartCol < 0) return false;
+  // Стрелки: курсор; с Shift — выделение растёт или сжимается от неподвижного начала.
+  if (event->key() == Qt::Key_Left || event->key() == Qt::Key_Right) {
+    const bool extend = event->modifiers() & Qt::ShiftModifier;
+    const int step = (event->modifiers() & Qt::ControlModifier) ? 10 : 1;
+    moveSelectionCursor(event->key() == Qt::Key_Left ? -step : step, extend);
+    return true;
+  }
+  if (isAligning()) return false;   // правки во время выравнивания не принимаются
   int col = selStartCol; QString text = event->text().toUpper();
   const bool isEditLetter = !text.isEmpty() && (text == "A" || text == "C" || text == "G" || text == "T" || text == "N" || text == "-");
   const bool isDelete = event->key() == Qt::Key_Backspace || event->key() == Qt::Key_Delete;
@@ -4271,9 +4397,7 @@ bool ContigWidget::handleKey(QKeyEvent *event) {
       pushUndoState(); if (col < referenceSeq.length()) referenceSeq[col] = text[0]; else referenceSeq.append(text[0]); calculateConsensusAndSNPs(); updateLayoutGeometry(); update();
     } else if (isDelete) {
       if (col < referenceSeq.length()) { pushUndoState(); if (referenceSeq[col] != '-') referenceSeq[col] = '-'; else referenceSeq.remove(col, 1); calculateConsensusAndSNPs(); updateLayoutGeometry(); update(); }
-    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); }
-    else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); }
-    else return false;
+    } else return false;
     return true;
   }
 
@@ -4286,17 +4410,13 @@ bool ContigWidget::handleKey(QKeyEvent *event) {
       if (col < consensusSeq.length() && consensusSeq[col] != '-') {
         pushUndoState(); consensusOverrides[col] = QLatin1Char('-'); calculateConsensusAndSNPs(); update();
       }
-    } else if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); }
-    else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); }
-    else return false;
+    } else return false;
     return true;
   }
 
   if (selTrack >= 0 && selTrack < (int)tracks.size()) {
     auto &track = tracks[selTrack]; auto &read = track.alignment.alignedRead; auto &origSeq = track.originalData.sequence;
     auto &qScores = track.originalData.qualityScores; auto &bPos = track.originalData.basePositions; bool isRC = track.alignment.isReverseComplement;
-    if (event->key() == Qt::Key_Left) { selStartCol = std::max(0, selStartCol - 1); selEndCol = selStartCol; update(); return true; }
-    else if (event->key() == Qt::Key_Right) { selStartCol++; selEndCol = selStartCol; update(); return true; }
     if (!isEditLetter && !isDelete) return false;
     if (col >= read.length()) return true;
     int rawIdx = 0; for (int i = 0; i < col && i < read.length(); ++i) { if (read[i] != '-') rawIdx++; }
@@ -4428,6 +4548,12 @@ void ContigWidget::contextMenuEvent(QContextMenuEvent *event) {
     connect(menu.addAction(tr("📋 Copy Feature Sequence")), &QAction::triggered, this, [this, featureIdx]() { copyFeatureSequence(featureIdx); });
     connect(menu.addAction(tr("🧪 Translate Feature")), &QAction::triggered, this, [this, featureIdx]() { translateFeature(featureIdx); });
     menu.addSeparator();
+  }
+  {   // «Выделить всё» — строка под курсором (рид, консенсус, референс, ORF), иначе как Ctrl+A
+    const int row = getTrackFromY(event->pos().y());
+    const bool seqRow = event->pos().x() >= getScrollX() + leftMarginWidth && !rowSequence(row).isEmpty();
+    connect(menu.addAction(tr("▭ Select Whole Sequence (Ctrl+A)")), &QAction::triggered, this,
+            [this, row, seqRow]() { if (seqRow) selectRow(row); else selectAll(); });
   }
   QAction *copyAct = menu.addAction(tr("📋 Copy Sequence (Ctrl+C)"));
   connect(copyAct, &QAction::triggered, this, &ContigWidget::copySelectedToClipboard);
@@ -5264,7 +5390,7 @@ int ContigWidget::exportAllTracesScf(const QString &dir) const {
 QSize ContigWidget::fragmentSize(int c0, int c1, int onlyTrack) const {
   const int numCols = std::max(1, c1 - c0 + 1);
   const int w = static_cast<int>(numCols * scaleX) + leftMarginWidth;
-  const int h = onlyTrack >= 0 ? headerHeight + 10 + trackHeight : getTrackY(static_cast<int>(tracks.size())) + 20;
+  const int h = onlyTrack >= 0 ? headerHeight + 10 + rowHeight() : getTrackY(static_cast<int>(tracks.size())) + 20;
   return QSize(w, h);
 }
 
@@ -5282,7 +5408,7 @@ void ContigWidget::paintFragment(QPainter &painter, int c0, int c1, int onlyTrac
   } else {
     const int headerH = headerHeight + 10;
     render(&painter, QPoint(0, 0), QRegion(panelX, 0, sz.width(), headerH), RenderFlags(DrawChildren));
-    render(&painter, QPoint(0, headerH), QRegion(panelX, getTrackY(onlyTrack), sz.width(), trackHeight), RenderFlags(DrawChildren));
+    render(&painter, QPoint(0, headerH), QRegion(panelX, getTrackY(onlyTrack), sz.width(), rowHeight()), RenderFlags(DrawChildren));
   }
   scrollXOverride = -1;
   selTrack = savedSel;

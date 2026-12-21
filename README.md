@@ -87,6 +87,7 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
   * **Coverage** — the mini-map (read depth, Phred strip, a GC band in a 50-bp window from blue 0 % through white 50 % to red 100 %, SNP and heteroplasmy ticks, the visible region; click or drag to navigate) and statistics (covered columns, depth, low-quality columns, total GC); the **🛠 Sequencing Primers for Weak Regions…** button;
   * **Differences**, **Primers**, **ORFs**, **Bookmarks** — described below.
 * **Header rows** (*View → Header Rows*): the reference, its annotations (up to 3 lanes), primer sites, ORF arrows, the six frames of the reference (ORF A), the consensus with its primer sites and ORF arrows, the six frames of the consensus (ORF B).
+* **🔤 Bases Only** (*Results & Annotations* toolbar, *View* menu) hides the chromatograms: each read becomes a low row of base letters with the quality bar, and the differences are easier to see. Press it again to show the traces; they are shown by default.
 
 ### 🏷 Reference Annotations (GenBank & SnapGene)
 * The FEATURES of a GenBank reference or the annotations of a SnapGene `.dna` file are drawn in up to three lanes, with tooltips (type, location, strand, qualifiers); right-click a feature to select it, copy its sequence or translate it (`/codon_start`, `/transl_table`). **🏷 Features** shows or hides the row.
@@ -201,6 +202,9 @@ ChromaZ can run three programs that are **not part of ChromaZ and not included i
 | **Ctrl + S** / **Ctrl + Shift + S** | Save / save as a `.ChromaZ` project |
 | **Ctrl + P** | Print & export the PDF report |
 | **Ctrl + Z** / **Ctrl + Y** (**Ctrl + Shift + Z**) | Undo / redo |
+| **Drag** / **Shift + click** | Select a part of a sequence; dragging past the window edge scrolls the view |
+| **Shift + ←/→** (**Ctrl + Shift** — 10 bases) | Extend the selection; the view follows the cursor |
+| **Ctrl + A** | Select the whole read, consensus or reference (without a selection — the consensus); also *Edit* and the right-click menu |
 | **Ctrl + C** | Copy the selected sequence (DNA or ORF protein) |
 | **Ctrl + F** | Find a sequence |
 | **Ctrl + G** | Go to a position, a column or a feature |

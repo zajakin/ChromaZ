@@ -34,7 +34,7 @@
 <context>
     <name>ContigWidget</name>
     <message numerus="yes">
-        <location filename="../contigwidget.cpp" line="+4856"/>
+        <location filename="../contigwidget.cpp" line="+4982"/>
         <source>%n mismatch(es)</source>
         <translation>
             <numerusform>%n mismatch</numerusform>
@@ -64,7 +64,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="+703"/>
+        <location filename="../mainwindow.cpp" line="+711"/>
         <source>Heteroplasmy: double peaks in %n column(s)</source>
         <translation>
             <numerusform>Heteroplasmy: double peaks in %n column</numerusform>
@@ -72,7 +72,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+844"/>
+        <location line="+857"/>
         <source>, %n primer(s) added to the library</source>
         <translation>
             <numerusform>, %n primer added to the library</numerusform>

@@ -233,7 +233,7 @@
 <context>
     <name>ContigWidget</name>
     <message>
-        <location filename="../contigwidget.cpp" line="+99"/>
+        <location filename="../contigwidget.cpp" line="+101"/>
         <source>sequence is too short</source>
         <translation>序列太短</translation>
     </message>
@@ -294,19 +294,19 @@
     </message>
     <message>
         <location line="+3"/>
-        <location line="+3047"/>
-        <location line="+1271"/>
+        <location line="+3062"/>
+        <location line="+1380"/>
         <source>Consensus</source>
         <translation>一致序列</translation>
     </message>
     <message>
-        <location line="-4317"/>
-        <location line="+4317"/>
+        <location line="-4441"/>
+        <location line="+4441"/>
         <source>Reference</source>
         <translation>参考序列</translation>
     </message>
     <message>
-        <location line="-4312"/>
+        <location line="-4436"/>
         <source>Enzyme</source>
         <translation>酶</translation>
     </message>
@@ -402,7 +402,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+1037"/>
+        <location line="+1052"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -641,12 +641,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3682"/>
+        <location line="+3791"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location line="-3674"/>
+        <location line="-3783"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -846,7 +846,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>已加载的酶都不切割一致序列。</translation>
     </message>
     <message>
-        <location line="+337"/>
+        <location line="+352"/>
         <source>%1 %2 aa%3</source>
         <translation>%1 %2 aa%3</translation>
     </message>
@@ -861,7 +861,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>⛔ 以下序列未纳入重叠群（一致度 &lt; %1%）</translation>
     </message>
     <message>
-        <location line="+150"/>
+        <location line="+151"/>
         <source>CONTIG (Auto):</source>
         <translation>重叠群（自动）：</translation>
     </message>
@@ -906,7 +906,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>未比对</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+48"/>
         <source>Not aligned to the reference (placed without gaps at its start)</source>
         <translation>未比对到参考序列（无空位地放在其起始处）</translation>
     </message>
@@ -931,7 +931,7 @@ Check that the folder exists and is writable, and that the file is not open in a
         <translation>已截掉参考序列末端之外的 %1 个碱基</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+289"/>
         <source>Copy Selection as Image</source>
         <translation>将所选区域复制为图像</translation>
     </message>
@@ -956,6 +956,11 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+1"/>
         <source>🧪 Translate Feature</source>
         <translation>🧪 翻译注释</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>▭ Select Whole Sequence (Ctrl+A)</source>
+        <translation>▭ 选择整条序列 (Ctrl+A)</translation>
     </message>
     <message>
         <location line="+3"/>
@@ -2384,12 +2389,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1594"/>
+        <location line="+1614"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger 比对与重叠群编辑器</translation>
     </message>
     <message>
-        <location line="-1564"/>
+        <location line="-1584"/>
         <source>Match %1 of %2</source>
         <translation>第 %1 个匹配，共 %2 个</translation>
     </message>
@@ -2400,12 +2405,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1710"/>
+        <location line="+1730"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="-1703"/>
+        <location line="-1723"/>
         <source>Aligning…</source>
         <translation>正在比对…</translation>
     </message>
@@ -2506,14 +2511,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1646"/>
+        <location line="+1666"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>未导出任何内容：没有一致序列，或无法写入文件：
 </translation>
     </message>
     <message>
-        <location line="-1643"/>
+        <location line="-1663"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 导出带注释的 GenBank（.gbk）...</translation>
     </message>
@@ -2613,6 +2618,16 @@ Zoom out or select fewer columns and try again.</source>
         <location line="+4"/>
         <source>📋 Copy Sequence</source>
         <translation>📋 复制序列</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>▭ Select Whole Sequence</source>
+        <translation>▭ 选择整条序列</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Select the whole read, consensus or reference with the selection (without a selection, the consensus)</source>
+        <translation>选择包含选区的整条读段、共有序列或参考序列（没有选区时选择共有序列）</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -2878,29 +2893,39 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+4"/>
+        <source>🔤 Bases Only</source>
+        <translation>🔤 仅显示碱基</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Hide the chromatograms and show only the base letters; press again to show them</source>
+        <translation>隐藏色谱图，只显示碱基字母；再次点击即可重新显示</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>🏷 Features</source>
         <translation>🏷 注释</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1519"/>
+        <location line="+1522"/>
         <source>📋 Differences</source>
         <translation>📋 差异</translation>
     </message>
     <message>
-        <location line="-1517"/>
+        <location line="-1520"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 导出差异（TSV）...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+308"/>
-        <location line="+1207"/>
+        <location line="+310"/>
+        <location line="+1208"/>
         <source>🎯 Primers</source>
         <translation>🎯 引物</translation>
     </message>
     <message>
-        <location line="-1512"/>
+        <location line="-1515"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>显示或隐藏引物库中引物的结合位点（在参考序列上；没有参考序列时在一致序列上）</translation>
     </message>
@@ -2956,13 +2981,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+273"/>
-        <location line="+1221"/>
+        <location line="+275"/>
+        <location line="+1222"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1492"/>
+        <location line="-1495"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>显示或隐藏参考序列和一致序列的 ORF 箭头（ORF A 和 ORF B 字母行保留）</translation>
     </message>
@@ -3164,17 +3189,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+217"/>
+        <location line="+219"/>
         <source>📤 Export</source>
         <translation>📤 导出</translation>
     </message>
     <message>
-        <location line="-198"/>
+        <location line="-200"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>🔧 Search Options</source>
         <translation>🔧 查找选项</translation>
     </message>
@@ -3184,7 +3209,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>视图(&amp;V)</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+11"/>
         <source>☰ Header Rows</source>
         <translation>☰ 标题行</translation>
     </message>
@@ -3400,12 +3425,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+806"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>查找碱基...</translation>
     </message>
     <message>
-        <location line="-795"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>查找选项：IUPAC 代码、错配、蛋白质</translation>
     </message>
@@ -3420,7 +3445,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>结果与注释</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+52"/>
         <source>Text-to-Speech Controls</source>
         <translation>朗读控制</translation>
     </message>

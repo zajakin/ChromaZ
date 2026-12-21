@@ -191,6 +191,7 @@ private:
   QAction *actLoadRef = nullptr;
   QAction *actRemoveRef = nullptr;
   QAction *actSplitContigs = nullptr;
+  QAction *actSelectAll = nullptr;
   QString windowLabel;          // «Contig 2», «Unassembled reads» — окна, созданные «Split into Contigs»
   bool unassembledWindow = false; // окно «Unassembled reads»: риды без контига второй раз не переносятся
   bool refineFromSplit = false; // Refine задан разделением на контиги — в настройки не пишется
@@ -262,6 +263,7 @@ private:
   QAction *actTrackHeightUp = nullptr;
   QAction *actTrackHeightDown = nullptr;
   QAction *actResetZoom = nullptr;
+  QAction *actBasesOnly = nullptr;
   QAction *actToggleFeatures = nullptr;
   QAction *actToggleOrfA = nullptr;
   QAction *actToggleOrfB = nullptr;
