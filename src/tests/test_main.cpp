@@ -2612,6 +2612,16 @@ class TestChromaZ : public QObject {
     return out;
   }
 
+  void testPrimerSiteLabels() {
+    PrimerSite f; f.start = 119; f.end = 139;
+    PrimerSite r; r.start = 435; r.end = 455; r.reverse = true;
+    QCOMPARE(Primers::siteLabel(f), QString("+120–139"));
+    QCOMPARE(Primers::siteLabel(r), QString::fromUtf8("−436–455"));
+    QCOMPARE(Primers::sitesLabel({f, r}), QString::fromUtf8("+120–139, −436–455"));
+    QCOMPARE(Primers::sitesLabel({f, r, f}, 2), QString::fromUtf8("+120–139, −436–455, …"));
+    QCOMPARE(Primers::sitesLabel({}), QString::fromUtf8("—"));
+  }
+
   void testTreeDistances() {
     // Гэпы, N, пробелы и концы строк не сравниваются; регистр не важен.
     const auto m = PhyloTree::distances({"ACGTACGTAC", "acgtacgtaa", "--GTNCGTAC-", "------------TTTT"}, PhyloTree::Model::PDistance);

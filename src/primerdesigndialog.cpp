@@ -23,6 +23,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <atomic>
+#include <map>
 #include <set>
 
 // Задание для рабочего потока: что запускается и что вернул Primer3.
@@ -36,7 +37,7 @@ struct PrimerDesignDialog::Job {
   Mode mode = Pcr;
   int source = -1;
   QString templ, base;
-  std::vector<CheckItem> checkItems;
+  std::vector<QString> checkKeys;   // режим проверки: CheckItem::key() для каждой записи
 };
 
 namespace {
@@ -128,9 +129,15 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   auto *chkBox = new QWidget(options);
   auto *chkLay = new QVBoxLayout(chkBox);
   chkLay->setContentsMargins(0, 0, 0, 0);
+  auto *chkRow = new QHBoxLayout;
   checkInfo = new QLabel(chkBox);
   checkInfo->setWordWrap(true);
-  chkLay->addWidget(checkInfo);
+  chkRow->addWidget(checkInfo, 1);
+  tickAllBtn = new QPushButton(tr("Tick All"), chkBox);
+  tickNoneBtn = new QPushButton(tr("Untick All"), chkBox);
+  chkRow->addWidget(tickAllBtn);
+  chkRow->addWidget(tickNoneBtn);
+  chkLay->addLayout(chkRow);
   options->addWidget(chkBox);
   lay->addWidget(options);
 
@@ -218,9 +225,28 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   bottom->addWidget(closeBtn);
   lay->addLayout(bottom);
 
-  connect(modeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { updateModeUi(); });
+  connect(modeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) { onModeChanged(); });
+  connect(templateCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+    if (mode() == Check && !isRunning()) { rebuildCheckList(); showResults(); }
+  });
+  auto tickAll = [this](bool on) {
+    for (CheckItem &it : checkItems) it.ticked = on;
+    showResults();
+    updateModeUi();
+  };
+  connect(tickAllBtn, &QPushButton::clicked, this, [tickAll]() { tickAll(true); });
+  connect(tickNoneBtn, &QPushButton::clicked, this, [tickAll]() { tickAll(false); });
+  connect(table, &QTableWidget::itemChanged, this, [this](QTableWidgetItem *item) {
+    if (resultMode != Check || item->column() != 0) return;
+    const int row = item->row();
+    if (row < 0 || row >= static_cast<int>(rowRefs.size())) return;
+    const int ci = rowRefs[static_cast<size_t>(row)].check;
+    if (ci < 0 || ci >= static_cast<int>(checkItems.size())) return;
+    checkItems[static_cast<size_t>(ci)].ticked = item->checkState() == Qt::Checked;
+    updateModeUi();
+  });
   connect(selectionBtn, &QPushButton::clicked, this, [this]() {
-    if (!useSelection()) status->setText(tr("Select a region in the alignment first."));
+    if (!useSelection()) setStatus(tr("Select a region in the alignment first."), true);
   });
   connect(tmBtn, &QPushButton::clicked, this, [this]() {
     if (hooks.showTmConditions) hooks.showTmConditions();
@@ -237,13 +263,18 @@ PrimerDesignDialog::PrimerDesignDialog(ContigWidget *c, Hooks h, QWidget *parent
   connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
   connect(contig, &ContigWidget::consensusUpdated, this, &PrimerDesignDialog::onTemplateChanged);
   connect(contig, &ContigWidget::userReferenceChanged, this, &PrimerDesignDialog::onTemplateChanged);
-  connect(contig, &ContigWidget::primersChanged, this, [this]() { updateConditions(); updateModeUi(); });
+  connect(contig, &ContigWidget::primersChanged, this, [this]() {
+    updateConditions();
+    if (mode() == Check && !isRunning()) { rebuildCheckList(); showResults(); }
+    updateModeUi();
+  });
 
   resize(860, 600);
   refreshTemplates();
   updateModeUi();
   updateConditions();
   clearResults(QString());
+  if (mode() == Check) { rebuildCheckList(); showResults(); }
 }
 
 PrimerDesignDialog::~PrimerDesignDialog() {
@@ -292,15 +323,66 @@ void PrimerDesignDialog::updateModeUi() {
   runBtn->setText(m == Check ? tr("🔍 Check") : tr("🛠 Design"));
   runBtn->setEnabled(!isRunning() && (templateCombo->count() > 0 || m == Check));
   if (m == Check) {
-    const size_t sel = hooks.selectedLibraryPrimers ? hooks.selectedLibraryPrimers().size() : 0;
-    int shown = 0;
-    for (const Primer &p : contig->primers()) if (p.show) ++shown;
-    checkInfo->setText(sel > 0 ? tr("Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin "
-                                    "and 3' end stability; sites are counted on the template.", nullptr, static_cast<int>(sel))
-                               : tr("No primers are selected on the «Primers» tab: all %n shown primer(s) of the library "
-                                    "will be checked (Tm, GC, self-dimers, hairpin, 3' end stability, sites on the template).",
-                                    nullptr, shown));
+    int ticked = 0;
+    for (const CheckItem &it : checkItems) if (it.ticked) ++ticked;
+    checkInfo->setText(tr("Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3' end stability); "
+                          "%n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.",
+                          nullptr, ticked));
+    runBtn->setText(tr("🔍 Check Ticked"));
+    runBtn->setEnabled(!isRunning() && ticked > 0);
   }
+}
+
+void PrimerDesignDialog::setStatus(const QString &text, bool error) {
+  status->setStyleSheet(error ? QStringLiteral("color: #c62828;") : QString());
+  status->setText(text);
+}
+
+void PrimerDesignDialog::onModeChanged() {
+  updateModeUi();
+  if (isRunning()) return;
+  if (mode() == Check) {
+    rebuildCheckList();
+    showResults();
+  } else if (resultMode != mode()) {
+    clearResults(mode() == Pcr ? tr("Enter the target and press «Design» for PCR primer pairs.")
+                               : tr("Enter the target(s) and press «Design» for sequencing primers."));
+  }
+}
+
+void PrimerDesignDialog::rebuildCheckList() {
+  if (!contig) return;
+  std::map<QString, CheckItem> old;
+  for (const CheckItem &it : checkItems) old[it.key()] = it;
+  const bool first = checkItems.empty();
+  const int src = templateSource();
+  resultSource = src;
+  resultTemplate = src >= 0 ? contig->templateSequence(src) : QString();
+  resultMode = Check;
+  checkItems.clear();
+  const std::vector<Primer> &lib = contig->primers();
+  for (size_t i = 0; i < lib.size(); ++i) {
+    CheckItem it;
+    it.name = lib[i].name;
+    it.seq = lib[i].seq;
+    const auto o = old.find(it.key());
+    if (o != old.end()) it = o->second;
+    else it.ticked = first;
+    it.library = static_cast<int>(i);
+    it.problem = Primer3::checkProblem(it.seq);
+    it.sites = resultTemplate.isEmpty() ? std::vector<PrimerSite>() : Primers::findSites(resultTemplate, it.seq);
+    checkItems.push_back(it);
+  }
+}
+
+void PrimerDesignDialog::setCheckedPrimers(const std::vector<int> &libraryIndexes) {
+  if (isRunning()) return;
+  if (mode() != Check) setMode(Check);
+  rebuildCheckList();
+  const std::set<int> want(libraryIndexes.begin(), libraryIndexes.end());
+  for (CheckItem &it : checkItems) it.ticked = want.empty() || want.count(it.library) > 0;
+  showResults();
+  updateModeUi();
 }
 
 void PrimerDesignDialog::updateConditions() {
@@ -372,33 +454,41 @@ void PrimerDesignDialog::startDesign() {
   const TmConditions &tc = contig->tmConditions();
   const Primer3::Conditions cond{tc.naMM, tc.mgMM, tc.primerNM};
   if (m == Check) {
-    std::vector<int> sel = hooks.selectedLibraryPrimers ? hooks.selectedLibraryPrimers() : std::vector<int>();
-    const std::vector<Primer> &lib = contig->primers();
-    if (sel.empty())
-      for (size_t i = 0; i < lib.size(); ++i) if (lib[i].show) sel.push_back(static_cast<int>(i));
-    if (sel.empty()) { status->setText(tr("The primer library has no shown primers to check.")); return; }
-    for (int i : sel) {
-      if (i < 0 || i >= static_cast<int>(lib.size())) continue;
-      CheckItem it;
-      it.name = lib[static_cast<size_t>(i)].name;
-      it.seq = lib[static_cast<size_t>(i)].seq;
-      it.problem = Primer3::checkProblem(it.seq);
-      it.sites = j->templ.isEmpty() ? -1 : static_cast<int>(Primers::findSites(j->templ, it.seq).size());
-      if (it.problem.isEmpty()) {
-        it.record = static_cast<int>(j->records.size());
-        j->records.push_back(Primer3::checkTags(it.name, it.seq, cond));
+    rebuildCheckList();
+    int ticked = 0;
+    for (CheckItem &it : checkItems) {
+      if (!it.ticked) continue;
+      ++ticked;
+      it.done = false;
+      it.error.clear();
+      it.oligo = Primer3::Oligo();
+      if (!it.problem.isEmpty()) {   // Primer3 такой праймер не примет: причина — в «Notes»
+        it.done = true;
+        it.error = it.problem;
+        continue;
       }
-      j->checkItems.push_back(it);
+      j->checkKeys.push_back(it.key());
+      j->records.push_back(Primer3::checkTags(it.name, it.seq, cond));
+    }
+    if (ticked == 0) {
+      showResults();
+      setStatus(tr("Tick the primers to check in the first column."), true);
+      return;
     }
   } else {
-    if (src < 0) { status->setText(tr("There is no template: align reads or load a reference first.")); return; }
+    if (src < 0) { clearResults(QString()); setStatus(tr("There is no template: align reads or load a reference first."), true); return; }
     QString why;
     const std::vector<std::pair<int, int>> tg = targets(&why);
     if (!why.isEmpty() || tg.empty()) {
-      status->setText(why.isEmpty() ? tr("Enter a target (for example 120-480) or use the selection.") : why);
+      clearResults(QString());
+      setStatus(why.isEmpty() ? tr("Enter a target (for example 120-480) or use the selection.") : why, true);
       return;
     }
-    if (m == Pcr && tg.size() != 1) { status->setText(tr("PCR primers are designed around one target: enter a single range.")); return; }
+    if (m == Pcr && tg.size() != 1) {
+      clearResults(QString());
+      setStatus(tr("PCR primers are designed around one target: enter a single range."), true);
+      return;
+    }
     Primer3::Common c;
     c.name = j->base;
     c.templ = j->templ;
@@ -437,7 +527,7 @@ void PrimerDesignDialog::startDesign() {
     return;
   }
   cancelBtn->setEnabled(true);
-  status->setText(tr("Running Primer3…"));
+  setStatus(tr("Running Primer3…"));
   worker = QThread::create([j]() { j->ok = Primer3::run(j->tool, j->records, j->cancel, &j->out, &j->error); });
   connect(worker, &QThread::finished, this, &PrimerDesignDialog::onFinished);
   worker->start();
@@ -454,10 +544,29 @@ void PrimerDesignDialog::onFinished() {
   cancelBtn->setEnabled(false);
   runBtn->setEnabled(templateCombo->count() > 0 || mode() == Check);
   if (!j) return;
-  if (j->cancel.load()) { status->setText(tr("Cancelled.")); emit designFinished(false); return; }
-  if (!j->ok) { status->setText(j->error); emit designFinished(false); return; }
+  if (j->cancel.load()) { setStatus(tr("Cancelled.")); emit designFinished(false); return; }
+  if (!j->ok) {
+    if (j->mode != Check) clearResults(QString());
+    setStatus(j->error, true);
+    emit designFinished(false);
+    return;
+  }
   records = std::move(j->out);
-  checkItems = j->checkItems;
+  if (j->mode == Check) {
+    std::map<QString, size_t> byKey;
+    for (size_t i = 0; i < checkItems.size(); ++i) byKey[checkItems[i].key()] = i;
+    for (size_t k = 0; k < j->checkKeys.size(); ++k) {
+      const auto it = byKey.find(j->checkKeys[k]);
+      if (it == byKey.end()) continue;   // праймер убран из библиотеки, пока работал Primer3
+      CheckItem &ci = checkItems[it->second];
+      ci.done = true;
+      const Primer3::Record *r = k < records.size() ? &records[k] : nullptr;
+      if (!r) ci.error = tr("not checked (Primer3 stopped earlier)");
+      else if (!r->error.isEmpty()) ci.error = tr("Primer3: %1").arg(r->error);
+      else if (r->lefts.empty()) ci.error = tr("no result");
+      else ci.oligo = r->lefts.front();
+    }
+  }
   resultMode = j->mode;
   resultSource = j->source;
   resultTemplate = j->templ;
@@ -469,7 +578,6 @@ void PrimerDesignDialog::onFinished() {
 void PrimerDesignDialog::clearResults(const QString &message) {
   if (!contig) return;
   records.clear();
-  checkItems.clear();
   rowRefs.clear();
   {
     QSignalBlocker block(table);
@@ -480,13 +588,17 @@ void PrimerDesignDialog::clearResults(const QString &message) {
   resultSource = -1;
   resultTemplate.clear();
   contig->setPrimerPreview({});
-  status->setText(message);
+  setStatus(message);
   addBtn->setEnabled(false);
   copyBtn->setEnabled(false);
 }
 
 void PrimerDesignDialog::onTemplateChanged() {
   refreshTemplates();
+  if (mode() == Check) {
+    if (!isRunning()) { rebuildCheckList(); showResults(); }
+    return;
+  }
   if (resultSource >= 0 && contig->templateSequence(resultSource) != resultTemplate)
     clearResults(tr("The template has changed: run the design again."));
 }
@@ -564,37 +676,48 @@ void PrimerDesignDialog::showResults() {
                                   static_cast<int>(refs.size())));
     }
   } else {
-    headers = {tr("Primer"), tr("Sequence (5'→3')"), tr("Tm (°C)"), tr("GC (%)"), tr("Dimers any / 3' (°C)"), tr("Hairpin (°C)"),
-               tr("3' end ΔG (kcal/mol)"), tr("Sites"), tr("Notes")};
-    tmCol = 2; thFrom = 4; thTo = 5;
+    headers = {tr("Primer"), tr("Sequence (5'→3')"), tr("Sites (strand, position)"), tr("Tm (°C)"), tr("GC (%)"),
+               tr("Dimers any / 3' (°C)"), tr("Hairpin (°C)"), tr("3' end ΔG (kcal/mol)"), tr("Notes")};
+    tmCol = 3; thFrom = 5; thTo = 6;
     seqCols = {1};
-    int checked = 0, skipped = 0;
+    int checked = 0, failed = 0, ticked = 0;
     for (size_t i = 0; i < checkItems.size(); ++i) {
       const CheckItem &it = checkItems[i];
-      const QString sites = it.sites < 0 ? QStringLiteral("—") : QString::number(it.sites);
-      const Primer3::Record *r = it.record >= 0 && it.record < static_cast<int>(records.size()) ? &records[static_cast<size_t>(it.record)] : nullptr;
-      if (!it.problem.isEmpty() || !r || !r->error.isEmpty() || r->lefts.empty()) {
-        const QString why = !it.problem.isEmpty() ? it.problem
-                            : !r ? tr("not checked (Primer3 stopped earlier)")
-                            : !r->error.isEmpty() ? tr("Primer3: %1").arg(r->error)
-                                                  : tr("no result");
-        cells.push_back({it.name, it.seq, "—", "—", "—", "—", "—", sites, why});
-        ++skipped;
+      if (it.ticked) ++ticked;
+      const QString sites = resultTemplate.isEmpty() ? QStringLiteral("—") : Primers::sitesLabel(it.sites);
+      QString tip;
+      if (!resultTemplate.isEmpty()) {
+        QStringList lines;
+        for (const PrimerSite &site : it.sites)
+          lines << tr("%1 (%2 strand), %n mismatch(es)", nullptr, static_cast<int>(site.mismatches.size()))
+                       .arg(Primers::siteLabel(site), site.reverse ? tr("reverse") : tr("forward"));
+        tip = lines.isEmpty() ? tr("No binding site on the template (up to 2 mismatches, the last 8 bases exact)")
+                              : lines.join(QLatin1Char('\n'));
+      }
+      if (!it.done) {
+        cells.push_back({it.name, it.seq, sites, "", "", "", "", "", it.problem.isEmpty() ? QString() : it.problem});
+      } else if (!it.error.isEmpty()) {
+        cells.push_back({it.name, it.seq, sites, "—", "—", "—", "—", "—", it.error});
+        ++failed;
       } else {
-        const Primer3::Oligo &o = r->lefts.front();
-        cells.push_back({it.name, it.seq, f1(o.tm), QString::number(o.gc, 'f', 0), f1(o.selfAny) + " / " + f1(o.selfEnd),
-                         f1(o.hairpin), QString::number(o.endStability, 'f', 2), sites, o.problems});
+        const Primer3::Oligo &o = it.oligo;
+        cells.push_back({it.name, it.seq, sites, f1(o.tm), QString::number(o.gc, 'f', 0), f1(o.selfAny) + " / " + f1(o.selfEnd),
+                         f1(o.hairpin), QString::number(o.endStability, 'f', 2), o.problems});
         ++checked;
       }
-      tips.push_back(QString());
+      tips.push_back(tip);
       RowRef ref;
       ref.check = static_cast<int>(i);
       rowRefs.push_back(ref);
     }
-    notes << tr("%n primer(s) checked", nullptr, checked) + (skipped ? tr(", %n not checked (see Notes)", nullptr, skipped) : QString()) +
-                 QStringLiteral(".");
-    if (resultSource == 0) notes << tr("Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).");
-    else if (resultSource == 1) notes << tr("Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).");
+    if (checked + failed > 0)
+      notes << tr("%n primer(s) checked", nullptr, checked) + (failed ? tr(", %n not checked (see Notes)", nullptr, failed) : QString()) +
+                   QStringLiteral(".");
+    else
+      notes << tr("%n of %1 primer(s) ticked: press «Check Ticked».", nullptr, ticked).arg(checkItems.size());
+    if (resultSource == 0) notes << tr("Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).");
+    else if (resultSource == 1) notes << tr("Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).");
+    else notes << tr("No template: binding sites are not searched.");
   }
   if (rec && resultMode != Check) {
     if (!rec->error.isEmpty()) notes.prepend(tr("Primer3: %1").arg(rec->error));
@@ -615,13 +738,18 @@ void PrimerDesignDialog::showResults() {
   for (size_t r = 0; r < cells.size(); ++r) {
     for (int c = 0; c < cells[r].size(); ++c) {
       auto *item = new QTableWidgetItem(cells[r][c]);
-      if (!tips[r].isEmpty()) item->setToolTip(tips[r]);
+      if (!tips[r].isEmpty() && (resultMode != Check || c == 2)) item->setToolTip(tips[r]);
+      if (resultMode == Check && c == 0) {
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(checkItems[r].ticked ? Qt::Checked : Qt::Unchecked);
+        item->setToolTip(tr("Tick to check this primer with Primer3"));
+      }
       if (seqCols.contains(c)) item->setFont(QFont(QStringLiteral("Monospace")));
       table->setItem(static_cast<int>(r), c, item);
     }
   }
   table->resizeColumnsToContents();
-  status->setText(notes.join(QLatin1Char(' ')));
+  setStatus(notes.join(QLatin1Char(' ')));
   addBtn->setEnabled(resultMode != Check && !rowRefs.empty());
   copyBtn->setEnabled(!rowRefs.empty());
   contig->setPrimerPreview({});
@@ -665,7 +793,7 @@ void PrimerDesignDialog::updatePreview() {
     } else if (resultMode == Check && r.check >= 0 && r.check < static_cast<int>(checkItems.size())) {
       const CheckItem &it = checkItems[static_cast<size_t>(r.check)];
       int shown = 0;
-      for (const PrimerSite &s : Primers::findSites(resultTemplate, it.seq)) {
+      for (const PrimerSite &s : it.sites) {
         if (++shown > 20) break;
         Primer3::Oligo o;
         o.start = s.start;

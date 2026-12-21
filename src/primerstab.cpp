@@ -63,7 +63,11 @@ PrimersTab::PrimersTab(ContigWidget *c, QWidget *parent) : QWidget(parent), cont
   table->setObjectName("PrimersTable");
   table->setColumnCount(9);
   table->setHorizontalHeaderLabels({tr("Show"), tr("Name"), tr("Sequence (5'→3')"), tr("Length"), tr("Tm °C"), tr("GC %"), tr("Sites (Ref)"), tr("Sites (Cons)"), tr("Note")});
-  table->horizontalHeaderItem(0)->setToolTip(tr("Show the binding sites on the header and use the primer for vector trimming"));
+  table->horizontalHeaderItem(0)->setToolTip(tr("Show the binding sites in the «Primer sites» row and use the primer for vector "
+                                                "trimming (the Primer3 check uses the selected rows instead)"));
+  for (int c : {6, 7})
+    table->horizontalHeaderItem(c)->setToolTip(tr("Binding sites: + forward and − reverse strand, positions from 1 (up to 2 "
+                                                  "mismatches, the last 8 bases exact); double-click a row to show its first site"));
   table->horizontalHeaderItem(4)->setToolTip(tr("Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)"));
   table->setEditTriggers(QAbstractItemView::NoEditTriggers);
   table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -72,6 +76,19 @@ PrimersTab::PrimersTab(ContigWidget *c, QWidget *parent) : QWidget(parent), cont
   table->setSortingEnabled(true);
   layout->addWidget(table, 1);
   connect(table, &QTableWidget::itemChanged, this, &PrimersTab::onItemChanged);
+  // Двойной щелчок: первый сайт праймера (на консенсусе, без него — на референсе) в выравнивании.
+  connect(table, &QTableWidget::itemDoubleClicked, this, [this](QTableWidgetItem *item) {
+    if (!item || item->column() == 0) return;
+    const QTableWidgetItem *first = table->item(item->row(), 0);
+    if (!first) return;
+    const int idx = first->data(kPrimerRole).toInt();
+    int src = item->column() == 6 ? 0 : 1;
+    std::vector<PrimerSite> sites = contig->primerSitesOf(idx, src);
+    if (sites.empty()) sites = contig->primerSitesOf(idx, src = 1 - src);
+    if (sites.empty()) return;
+    const int c0 = contig->templateColumn(src, sites.front().start), c1 = contig->templateColumn(src, sites.front().end - 1);
+    if (c0 >= 0 && c1 >= c0) contig->showConsensusRange(c0, c1);
+  });
 }
 
 void PrimersTab::markStale() {
@@ -110,8 +127,21 @@ void PrimersTab::populate() {
     const double gc = gcPercent(p.seq);
     table->setItem(r, 5, new NumberItem(QString::number(gc, 'f', 0), gc));
     for (int src = 0; src < 2; ++src) {
-      const int n = contig->countPrimerSites(r, src);
-      table->setItem(r, 6 + src, new NumberItem(n >= 0 ? QString::number(n) : QStringLiteral("–"), n));
+      const bool hasTemplate = !contig->templateSequence(src).isEmpty();
+      const std::vector<PrimerSite> sites = contig->primerSitesOf(r, src);
+      const int n = hasTemplate ? static_cast<int>(sites.size()) : -1;
+      QString text = QStringLiteral("–");
+      if (n == 0) text = QStringLiteral("0");
+      else if (n > 0) text = QString("%1: %2").arg(n).arg(Primers::sitesLabel(sites, 2));
+      auto *item = new NumberItem(text, n);
+      if (n > 0) {
+        QStringList lines;
+        for (const PrimerSite &site : sites)
+          lines << tr("%1 (%2 strand), %n mismatch(es)", nullptr, static_cast<int>(site.mismatches.size()))
+                       .arg(Primers::siteLabel(site), site.reverse ? tr("reverse") : tr("forward"));
+        item->setToolTip(lines.join(QLatin1Char('\n')));
+      }
+      table->setItem(r, 6 + src, item);
     }
     QString note = p.note;
     if (p.builtIn) note = note.isEmpty() ? tr("built-in") : tr("built-in: %1").arg(note);

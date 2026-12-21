@@ -295,19 +295,19 @@
     <message>
         <location line="+3"/>
         <location line="+3062"/>
-        <location line="+1380"/>
+        <location line="+1388"/>
         <source>Consensus</source>
         <translation>一致序列</translation>
     </message>
     <message>
-        <location line="-4441"/>
-        <location line="+4441"/>
+        <location line="-4449"/>
+        <location line="+4449"/>
         <location line="+552"/>
         <source>Reference</source>
         <translation>参考序列</translation>
     </message>
     <message>
-        <location line="-4988"/>
+        <location line="-4996"/>
         <source>Enzyme</source>
         <translation>酶</translation>
     </message>
@@ -642,12 +642,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3791"/>
+        <location line="+3799"/>
         <source>Browse...</source>
         <translation>浏览...</translation>
     </message>
     <message>
-        <location line="-3783"/>
+        <location line="-3791"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -1119,7 +1119,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>注释 %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+230"/>
         <source>5&apos;-%1-3&apos; (%2 nt)</source>
         <translation>5&apos;-%1-3&apos; (%2 nt)</translation>
     </message>
@@ -2512,14 +2512,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1676"/>
+        <location line="+1675"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>未导出任何内容：没有一致序列，或无法写入文件：
 </translation>
     </message>
     <message>
-        <location line="-1673"/>
+        <location line="-1672"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 导出带注释的 GenBank（.gbk）...</translation>
     </message>
@@ -2909,24 +2909,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1532"/>
+        <location line="+1531"/>
         <source>📋 Differences</source>
         <translation>📋 差异</translation>
     </message>
     <message>
-        <location line="-1530"/>
+        <location line="-1529"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 导出差异（TSV）...</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+318"/>
-        <location line="+1210"/>
+        <location line="+1209"/>
         <source>🎯 Primers</source>
         <translation>🎯 引物</translation>
     </message>
     <message>
-        <location line="-1525"/>
+        <location line="-1524"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>显示或隐藏引物库中引物的结合位点（在参考序列上；没有参考序列时在一致序列上）</translation>
     </message>
@@ -2983,12 +2983,12 @@ Zoom out or select fewer columns and try again.</source>
     <message>
         <location line="+15"/>
         <location line="+283"/>
-        <location line="+1224"/>
+        <location line="+1225"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>显示或隐藏参考序列和一致序列的 ORF 箭头（ORF A 和 ORF B 字母行保留）</translation>
     </message>
@@ -3004,12 +3004,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+1497"/>
+        <location line="+1498"/>
         <source>🌳 Tree</source>
         <translation>🌳 系统树</translation>
     </message>
     <message>
-        <location line="-1496"/>
+        <location line="-1497"/>
         <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
         <translation>在分析面板中显示重叠群读段的系统发育树（邻接法或 UPGMA）</translation>
     </message>
@@ -3437,12 +3437,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+808"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>查找碱基...</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>查找选项：IUPAC 代码、错配、蛋白质</translation>
     </message>
@@ -3778,12 +3778,12 @@ Restore them?</source>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+265"/>
+        <location line="+264"/>
         <source>No alignment</source>
         <translation>没有比对</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-263"/>
         <source>Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q&lt;20): %7</source>
         <translation>列数：%1   |   已覆盖：%2（%3%）   |   平均深度：%4   |   最大深度：%5   |   深度 ≥ 2：%6%   |   低质量列（Q&lt;20）：%7</translation>
     </message>
@@ -3793,7 +3793,7 @@ Restore them?</source>
         <translation>   |   GC: %1%</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <location line="+15"/>
         <source>Sequencing Primers for Weak Regions</source>
         <translation>弱区域测序引物</translation>
@@ -4025,11 +4025,11 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability of the selected primers (all shown primers when none is selected), calculated by Primer3</source>
-        <translation>由 Primer3 计算所选引物（未选择时为所有显示的引物）的 Tm、GC、自身二聚体、发夹结构和 3&apos; 端稳定性</translation>
+        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability by Primer3 for the primers selected in this table (all primers when no row is selected); they are ticked in the «Design Primers» window</source>
+        <translation>由 Primer3 计算本表中所选引物（未选任何行时为全部引物）的 Tm、GC、自身二聚体、发夹和 3&apos; 端稳定性；它们会在「设计引物」窗口中被勾选</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 书签</translation>
     </message>
@@ -4054,7 +4054,7 @@ The arrow opens Trim Settings.</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location line="+259"/>
+        <location line="+263"/>
         <source>Find Sequence</source>
         <translation>查找序列</translation>
     </message>
@@ -4723,7 +4723,7 @@ GC（50 bp 窗口）：%1 %</translation>
 <context>
     <name>PrimerDesignDialog</name>
     <message>
-        <location filename="../primerdesigndialog.cpp" line="+50"/>
+        <location filename="../primerdesigndialog.cpp" line="+51"/>
         <source>Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ&apos;s Tm of the same primer.</source>
         <translation>由 Primer3 计算（SantaLucia 1998，与 ChromaZ 相同），使用“Tm 条件”中的盐浓度和引物浓度；Primer3 还计入会结合 Mg²⁺ 的 0.6 mM dNTP，因此其 Tm 通常比 ChromaZ 中同一引物的 Tm 低 1–2 °C。</translation>
     </message>
@@ -4833,7 +4833,17 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>可用读长：</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+10"/>
+        <source>Tick All</source>
+        <translation>全部勾选</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Untick All</source>
+        <translation>全部取消</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <location line="+19"/>
         <source>min</source>
         <translation>最小</translation>
@@ -4896,7 +4906,7 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>关闭</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+28"/>
         <source>Select a region in the alignment first.</source>
         <translation>请先在比对中选择一个区域。</translation>
     </message>
@@ -4906,7 +4916,7 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>正在取消…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+51"/>
         <source>Consensus (%1 bp)</source>
         <translation>一致序列（%1 bp）</translation>
     </message>
@@ -4926,21 +4936,29 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>🛠 设计</translation>
     </message>
     <message numerus="yes">
-        <location line="+6"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
+        <location line="+394"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
         <translation>
-            <numerusform>检查在“引物”选项卡中选中的 %n 个引物：Tm、GC、自身二聚体、发夹结构和 3&apos; 端稳定性；位点在模板上计数。</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>“引物”选项卡中没有选中引物：将检查引物库中显示的全部 %n 个引物（Tm、GC、自身二聚体、发夹结构、3&apos; 端稳定性、模板上的位点）。</numerusform>
+            <numerusform>已勾选 %n / %1 条引物：请点击「检查已勾选」。</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
+        <source>Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>位点：在参考序列上，+ 为正链、− 为反链，位置从 1 开始（最多 2 个错配，最后 8 个碱基须完全匹配）。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>位点：在共有序列上，+ 为正链、− 为反链，位置从 1 开始（最多 2 个错配，最后 8 个碱基须完全匹配）。</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No template: binding sites are not searched.</source>
+        <translation>没有模板：不搜索结合位点。</translation>
+    </message>
+    <message>
+        <location line="-330"/>
         <source>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures are calculated by Primer3.</source>
         <translation>Na⁺ %1 mM，Mg²⁺ %2 mM，引物 %3 nM — 来自“Tm 条件”；Tm 和二级结构由 Primer3 计算。</translation>
     </message>
@@ -4955,27 +4973,22 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>目标区域 %1-%2 超出模板范围（1-%3）。</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>The primer library has no shown primers to check.</source>
-        <translation>引物库中没有可检查的显示引物。</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+49"/>
         <source>There is no template: align reads or load a reference first.</source>
         <translation>没有模板：请先比对读段或加载参考序列。</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Enter a target (for example 120-480) or use the selection.</source>
         <translation>请输入目标区域（例如 120-480）或使用所选区域。</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>PCR primers are designed around one target: enter a single range.</source>
         <translation>PCR 引物围绕一个目标区域设计：请只输入一个范围。</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Design Primers</source>
         <translation>设计引物</translation>
     </message>
@@ -5005,7 +5018,7 @@ GC（50 bp 窗口）：%1 %</translation>
         <translation>已取消。</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+56"/>
         <source>The template has changed: run the design again.</source>
         <translation>模板已改变：请重新运行设计。</translation>
     </message>
@@ -5100,18 +5113,18 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="-31"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Dimers any / 3&apos; (°C)</source>
         <translation>二聚体 任意 / 3&apos;（°C）</translation>
     </message>
     <message>
-        <location line="-30"/>
-        <location line="+30"/>
+        <location line="-31"/>
+        <location line="+31"/>
         <source>Hairpin (°C)</source>
         <translation>发夹（°C）</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-12"/>
         <source>Reads %1 from %2; 3&apos; end ΔG %3 kcal/mol</source>
         <translation>从 %2 开始%1读取；3&apos; 端 ΔG %3 kcal/mol</translation>
     </message>
@@ -5148,14 +5161,14 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>序列（5&apos;→3&apos;）</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Sites (strand, position)</source>
+        <translation>位点（链、位置）</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>3&apos; end ΔG (kcal/mol)</source>
         <translation>3&apos; 端 ΔG（kcal/mol）</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Sites</source>
-        <translation>位点数</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -5163,23 +5176,72 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>备注</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-116"/>
         <source>not checked (Primer3 stopped earlier)</source>
         <translation>未检查（Primer3 提前停止）</translation>
     </message>
+    <message numerus="yes">
+        <location line="-236"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation>
+            <numerusform>勾选要用 Primer3 检查的库引物（Tm、GC、自身二聚体、发夹、3&apos; 端稳定性）；已勾选 %n 条。模板上的结合位点会立即显示；选中行即可在比对中查看。</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>🔍 Check Ticked</source>
+        <translation>🔍 检查已勾选</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Enter the target and press «Design» for PCR primer pairs.</source>
+        <translation>输入目标区域并点击「设计」以获得 PCR 引物对。</translation>
+    </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <source>Enter the target(s) and press «Design» for sequencing primers.</source>
+        <translation>输入一个或多个目标区域并点击「设计」以获得测序引物。</translation>
+    </message>
+    <message>
+        <location line="+126"/>
+        <source>Tick the primers to check in the first column.</source>
+        <translation>请在第一列勾选要检查的引物。</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+158"/>
         <source>Primer3: %1</source>
         <translation>Primer3: %1</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-157"/>
         <source>no result</source>
         <translation>没有结果</translation>
     </message>
     <message numerus="yes">
-        <location line="+14"/>
+        <location line="+126"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1（%2），%n 个错配</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>反链</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>正链</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No binding site on the template (up to 2 mismatches, the last 8 bases exact)</source>
+        <translation>模板上没有结合位点（最多 2 个错配，最后 8 个碱基须完全匹配）</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+20"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>已检查 %n 个引物</numerusform>
@@ -5193,22 +5255,17 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         </translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>位点：参考序列上的结合位点（最多 2 处错配，最后 8 个碱基须完全匹配）。</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>位点：一致序列上的结合位点（最多 2 处错配，最后 8 个碱基须完全匹配）。</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>警告：%1</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+17"/>
+        <source>Tick to check this primer with Primer3</source>
+        <translation>勾选以用 Primer3 检查此引物</translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>reference</source>
         <translation>参考序列</translation>
     </message>
@@ -5351,16 +5408,21 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="+1"/>
-        <source>Show the binding sites on the header and use the primer for vector trimming</source>
-        <translation>在标题行显示结合位点，并将该引物用于修剪载体</translation>
+        <source>Show the binding sites in the «Primer sites» row and use the primer for vector trimming (the Primer3 check uses the selected rows instead)</source>
+        <translation>在「引物」行显示结合位点，并用该引物修剪载体序列（Primer3 检查使用所选的行）</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Binding sites: + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact); double-click a row to show its first site</source>
+        <translation>结合位点：+ 为正链、− 为反链，位置从 1 开始（最多 2 个错配，最后 8 个碱基须完全匹配）；双击某行可显示其第一个位点</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)</source>
         <translation>按“Tm 条件”计算的最近邻法 Tm（🎯 引物 菜单）</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+49"/>
         <source>Built-in primer (Addgene sequencing primers list): can be hidden, not removed</source>
         <translation>内置引物（Addgene 测序引物列表）：可以隐藏，不能删除</translation>
     </message>
@@ -5369,8 +5431,25 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <source>Added for this session (--primers): not saved</source>
         <translation>仅为本次会话添加（--primers）：不会保存</translation>
     </message>
+    <message numerus="yes">
+        <location line="+19"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1（%2），%n 个错配</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>反链</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>正链</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>built-in</source>
         <translation>内置</translation>
     </message>

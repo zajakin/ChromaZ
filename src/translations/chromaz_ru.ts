@@ -301,19 +301,19 @@
     <message>
         <location line="+3"/>
         <location line="+3062"/>
-        <location line="+1380"/>
+        <location line="+1388"/>
         <source>Consensus</source>
         <translation>Консенсус</translation>
     </message>
     <message>
-        <location line="-4441"/>
-        <location line="+4441"/>
+        <location line="-4449"/>
+        <location line="+4449"/>
         <location line="+552"/>
         <source>Reference</source>
         <translation>Референс</translation>
     </message>
     <message>
-        <location line="-4988"/>
+        <location line="-4996"/>
         <source>Enzyme</source>
         <translation>Фермент</translation>
     </message>
@@ -648,12 +648,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3791"/>
+        <location line="+3799"/>
         <source>Browse...</source>
         <translation>Обзор...</translation>
     </message>
     <message>
-        <location line="-3783"/>
+        <location line="-3791"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -1125,7 +1125,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>аннотация %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+230"/>
         <source>5&apos;-%1-3&apos; (%2 nt)</source>
         <translation>5&apos;-%1-3&apos; (%2 nt)</translation>
     </message>
@@ -2494,14 +2494,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1676"/>
+        <location line="+1675"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Ничего не экспортировано: нет консенсусной последовательности или файл не удалось записать:
 </translation>
     </message>
     <message>
-        <location line="-1673"/>
+        <location line="-1672"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
@@ -2893,24 +2893,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1532"/>
+        <location line="+1531"/>
         <source>📋 Differences</source>
         <translation>📋 Различия</translation>
     </message>
     <message>
-        <location line="-1530"/>
+        <location line="-1529"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Экспорт различий (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+318"/>
-        <location line="+1210"/>
+        <location line="+1209"/>
         <source>🎯 Primers</source>
         <translation>🎯 Праймеры</translation>
     </message>
     <message>
-        <location line="-1525"/>
+        <location line="-1524"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Показать или скрыть сайты связывания праймеров библиотеки (на референсе, а без него — на консенсусе)</translation>
     </message>
@@ -2967,12 +2967,12 @@ Zoom out or select fewer columns and try again.</source>
     <message>
         <location line="+15"/>
         <location line="+283"/>
-        <location line="+1224"/>
+        <location line="+1225"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Показать или скрыть стрелки ORF референса и консенсуса (буквенные строки ORF A и ORF B остаются)</translation>
     </message>
@@ -2988,12 +2988,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+1497"/>
+        <location line="+1498"/>
         <source>🌳 Tree</source>
         <translation>🌳 Дерево</translation>
     </message>
     <message>
-        <location line="-1496"/>
+        <location line="-1497"/>
         <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
         <translation>Филогенетическое дерево ридов контига (Neighbor-Joining или UPGMA) в панели анализа</translation>
     </message>
@@ -3421,12 +3421,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+808"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Найти основания...</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Параметры поиска: коды IUPAC, несовпадения, белок</translation>
     </message>
@@ -3776,12 +3776,12 @@ Restore them?</source>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+265"/>
+        <location line="+264"/>
         <source>No alignment</source>
         <translation>Нет выравнивания</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-263"/>
         <source>Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q&lt;20): %7</source>
         <translation>Колонок: %1   |   Покрыто: %2 (%3%)   |   Ср. глубина: %4   |   Макс. глубина: %5   |   Глубина ≥ 2: %6%   |   Колонок Q&lt;20: %7</translation>
     </message>
@@ -3791,7 +3791,7 @@ Restore them?</source>
         <translation>   |   GC: %1%</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <location line="+15"/>
         <source>Sequencing Primers for Weak Regions</source>
         <translation>Праймеры для слабых участков</translation>
@@ -4025,11 +4025,11 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability of the selected primers (all shown primers when none is selected), calculated by Primer3</source>
-        <translation>Tm, GC, самодимеры, шпильки и стабильность 3&apos;-конца выбранных праймеров (если ничего не выбрано — всех показанных), по расчёту Primer3</translation>
+        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability by Primer3 for the primers selected in this table (all primers when no row is selected); they are ticked in the «Design Primers» window</source>
+        <translation>Tm, GC, самодимеры, шпилька и стабильность 3&apos;-конца от Primer3 для праймеров, выделенных в этой таблице (всех, если ничего не выделено); в окне «Подбор праймеров» они отмечаются галочками</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Закладки</translation>
     </message>
@@ -4054,7 +4054,7 @@ The arrow opens Trim Settings.</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+259"/>
+        <location line="+263"/>
         <source>Find Sequence</source>
         <translation>Поиск последовательности</translation>
     </message>
@@ -4165,7 +4165,7 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location filename="../alignjob.cpp" line="-560"/>
-        <location filename="../mainwindow.cpp" line="-2794"/>
+        <location filename="../mainwindow.cpp" line="-2799"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Перекрытие (как в CAP3)</translation>
     </message>
@@ -4761,7 +4761,7 @@ GC (окно 50 bp): %1 %</translation>
 <context>
     <name>PrimerDesignDialog</name>
     <message>
-        <location filename="../primerdesigndialog.cpp" line="+50"/>
+        <location filename="../primerdesigndialog.cpp" line="+51"/>
         <source>Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ&apos;s Tm of the same primer.</source>
         <translation>Рассчитано Primer3 (SantaLucia 1998, как в ChromaZ) с концентрациями соли и праймера из «Условий Tm»; Primer3 также учитывает 0.6 mM dNTP, которые связывают Mg²⁺, поэтому его Tm обычно на 1–2 °C ниже, чем Tm того же праймера в ChromaZ.</translation>
     </message>
@@ -4871,7 +4871,17 @@ GC (окно 50 bp): %1 %</translation>
         <translation>Полезная длина рида:</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+10"/>
+        <source>Tick All</source>
+        <translation>Отметить все</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Untick All</source>
+        <translation>Снять все</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <location line="+19"/>
         <source>min</source>
         <translation>мин.</translation>
@@ -4934,7 +4944,7 @@ GC (окно 50 bp): %1 %</translation>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+28"/>
         <source>Select a region in the alignment first.</source>
         <translation>Сначала выделите участок в выравнивании.</translation>
     </message>
@@ -4944,7 +4954,7 @@ GC (окно 50 bp): %1 %</translation>
         <translation>Отмена…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+51"/>
         <source>Consensus (%1 bp)</source>
         <translation>Консенсус (%1 bp)</translation>
     </message>
@@ -4964,25 +4974,31 @@ GC (окно 50 bp): %1 %</translation>
         <translation>🛠 Подобрать</translation>
     </message>
     <message numerus="yes">
-        <location line="+6"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
+        <location line="+394"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
         <translation>
-            <numerusform>Проверяет %n праймер, выбранный на вкладке «Праймеры»: Tm, GC, самодимеры, шпильки и стабильность 3&apos;-конца; сайты считаются на матрице.</numerusform>
-            <numerusform>Проверяет %n праймера, выбранных на вкладке «Праймеры»: Tm, GC, самодимеры, шпильки и стабильность 3&apos;-конца; сайты считаются на матрице.</numerusform>
-            <numerusform>Проверяет %n праймеров, выбранных на вкладке «Праймеры»: Tm, GC, самодимеры, шпильки и стабильность 3&apos;-конца; сайты считаются на матрице.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>На вкладке «Праймеры» ничего не выбрано: будет проверен %n показанный праймер библиотеки (Tm, GC, самодимеры, шпильки, стабильность 3&apos;-конца, сайты на матрице).</numerusform>
-            <numerusform>На вкладке «Праймеры» ничего не выбрано: будут проверены все %n показанных праймера библиотеки (Tm, GC, самодимеры, шпильки, стабильность 3&apos;-конца, сайты на матрице).</numerusform>
-            <numerusform>На вкладке «Праймеры» ничего не выбрано: будут проверены все %n показанных праймеров библиотеки (Tm, GC, самодимеры, шпильки, стабильность 3&apos;-конца, сайты на матрице).</numerusform>
+            <numerusform>Отмечен %n из %1 праймеров: нажмите «Проверить отмеченные».</numerusform>
+            <numerusform>Отмечено %n из %1 праймеров: нажмите «Проверить отмеченные».</numerusform>
+            <numerusform>Отмечено %n из %1 праймеров: нажмите «Проверить отмеченные».</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
+        <source>Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Сайты: на референсе, + прямая и − обратная цепь, позиции с 1 (до 2 несовпадений, последние 8 оснований точно).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Сайты: на консенсусе, + прямая и − обратная цепь, позиции с 1 (до 2 несовпадений, последние 8 оснований точно).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No template: binding sites are not searched.</source>
+        <translation>Нет матрицы: сайты не ищутся.</translation>
+    </message>
+    <message>
+        <location line="-330"/>
         <source>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures are calculated by Primer3.</source>
         <translation>Na⁺ %1 mM, Mg²⁺ %2 mM, праймер %3 nM — из «Условий Tm»; Tm и вторичные структуры рассчитывает Primer3.</translation>
     </message>
@@ -4997,27 +5013,22 @@ GC (окно 50 bp): %1 %</translation>
         <translation>Мишень %1-%2 выходит за пределы матрицы (1-%3).</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>The primer library has no shown primers to check.</source>
-        <translation>В библиотеке праймеров нет показанных праймеров для проверки.</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+49"/>
         <source>There is no template: align reads or load a reference first.</source>
         <translation>Нет матрицы: сначала выровняйте риды или загрузите референс.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Enter a target (for example 120-480) or use the selection.</source>
         <translation>Введите мишень (например, 120-480) или возьмите выделение.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>PCR primers are designed around one target: enter a single range.</source>
         <translation>Праймеры для ПЦР подбираются вокруг одной мишени: введите один диапазон.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Design Primers</source>
         <translation>Подбор праймеров</translation>
     </message>
@@ -5047,7 +5058,7 @@ GC (окно 50 bp): %1 %</translation>
         <translation>Отменено.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+56"/>
         <source>The template has changed: run the design again.</source>
         <translation>Матрица изменилась: запустите подбор снова.</translation>
     </message>
@@ -5144,18 +5155,18 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="-31"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Dimers any / 3&apos; (°C)</source>
         <translation>Димеры любые / 3&apos; (°C)</translation>
     </message>
     <message>
-        <location line="-30"/>
-        <location line="+30"/>
+        <location line="-31"/>
+        <location line="+31"/>
         <source>Hairpin (°C)</source>
         <translation>Шпилька (°C)</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-12"/>
         <source>Reads %1 from %2; 3&apos; end ΔG %3 kcal/mol</source>
         <translation>Читает %1 от %2; ΔG 3&apos;-конца %3 kcal/mol</translation>
     </message>
@@ -5194,14 +5205,14 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>Последовательность (5&apos;→3&apos;)</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Sites (strand, position)</source>
+        <translation>Сайты (цепь, позиция)</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>3&apos; end ΔG (kcal/mol)</source>
         <translation>ΔG 3&apos;-конца (kcal/mol)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Sites</source>
-        <translation>Сайты</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -5209,23 +5220,76 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>Примечания</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-116"/>
         <source>not checked (Primer3 stopped earlier)</source>
         <translation>не проверен (Primer3 остановился раньше)</translation>
     </message>
+    <message numerus="yes">
+        <location line="-236"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation>
+            <numerusform>Отметьте праймеры библиотеки для проверки в Primer3 (Tm, GC, самодимеры, шпилька, стабильность 3&apos;-конца); отмечен %n. Сайты на матрице видны сразу; выделите строки, чтобы увидеть их в выравнивании.</numerusform>
+            <numerusform>Отметьте праймеры библиотеки для проверки в Primer3 (Tm, GC, самодимеры, шпилька, стабильность 3&apos;-конца); отмечено %n. Сайты на матрице видны сразу; выделите строки, чтобы увидеть их в выравнивании.</numerusform>
+            <numerusform>Отметьте праймеры библиотеки для проверки в Primer3 (Tm, GC, самодимеры, шпилька, стабильность 3&apos;-конца); отмечено %n. Сайты на матрице видны сразу; выделите строки, чтобы увидеть их в выравнивании.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>🔍 Check Ticked</source>
+        <translation>🔍 Проверить отмеченные</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Enter the target and press «Design» for PCR primer pairs.</source>
+        <translation>Задайте мишень и нажмите «Подобрать» для пар праймеров ПЦР.</translation>
+    </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <source>Enter the target(s) and press «Design» for sequencing primers.</source>
+        <translation>Задайте мишень (или несколько) и нажмите «Подобрать» для праймеров секвенирования.</translation>
+    </message>
+    <message>
+        <location line="+126"/>
+        <source>Tick the primers to check in the first column.</source>
+        <translation>Отметьте галочками в первой колонке праймеры для проверки.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+158"/>
         <source>Primer3: %1</source>
         <translation>Primer3: %1</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-157"/>
         <source>no result</source>
         <translation>нет результата</translation>
     </message>
     <message numerus="yes">
-        <location line="+14"/>
+        <location line="+126"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 цепь), %n несовпадение</numerusform>
+            <numerusform>%1 (%2 цепь), %n несовпадения</numerusform>
+            <numerusform>%1 (%2 цепь), %n несовпадений</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>обратная</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>прямая</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No binding site on the template (up to 2 mismatches, the last 8 bases exact)</source>
+        <translation>Сайтов на матрице нет (до 2 несовпадений, последние 8 оснований точно)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+20"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>Проверен %n праймер</numerusform>
@@ -5243,22 +5307,17 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         </translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Сайты: сайты связывания на референсе (до 2 несовпадений, последние 8 оснований — точно).</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Сайты: сайты связывания на консенсусе (до 2 несовпадений, последние 8 оснований — точно).</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>Предупреждение: %1</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+17"/>
+        <source>Tick to check this primer with Primer3</source>
+        <translation>Отметьте, чтобы проверить этот праймер в Primer3</translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>reference</source>
         <translation>референс</translation>
     </message>
@@ -5405,16 +5464,21 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="+1"/>
-        <source>Show the binding sites on the header and use the primer for vector trimming</source>
-        <translation>Показывать сайты связывания в заголовке и использовать праймер для обрезки вектора</translation>
+        <source>Show the binding sites in the «Primer sites» row and use the primer for vector trimming (the Primer3 check uses the selected rows instead)</source>
+        <translation>Показать сайты в строке «Праймеры» и использовать праймер для обрезки вектора (проверка в Primer3 берёт выделенные строки)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Binding sites: + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact); double-click a row to show its first site</source>
+        <translation>Сайты: + прямая и − обратная цепь, позиции с 1 (до 2 несовпадений, последние 8 оснований точно); двойной щелчок по строке показывает первый сайт</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)</source>
         <translation>Tm по ближайшим соседям с «Условиями Tm» (меню 🎯 Праймеры)</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+49"/>
         <source>Built-in primer (Addgene sequencing primers list): can be hidden, not removed</source>
         <translation>Встроенный праймер (список праймеров для секвенирования Addgene): можно скрыть, но не удалить</translation>
     </message>
@@ -5423,8 +5487,27 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <source>Added for this session (--primers): not saved</source>
         <translation>Добавлен на этот сеанс (--primers): не сохраняется</translation>
     </message>
+    <message numerus="yes">
+        <location line="+19"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 цепь), %n несовпадение</numerusform>
+            <numerusform>%1 (%2 цепь), %n несовпадения</numerusform>
+            <numerusform>%1 (%2 цепь), %n несовпадений</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>обратная</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>прямая</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>built-in</source>
         <translation>встроенный</translation>
     </message>

@@ -34,7 +34,7 @@
 <context>
     <name>ContigWidget</name>
     <message numerus="yes">
-        <location filename="../contigwidget.cpp" line="+4982"/>
+        <location filename="../contigwidget.cpp" line="+4990"/>
         <source>%n mismatch(es)</source>
         <translation>
             <numerusform>%n mismatch</numerusform>
@@ -123,7 +123,7 @@ Restore them?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+106"/>
+        <location line="+105"/>
         <source>%n weak region(s) (%1 bp): press «Design» for sequencing primers</source>
         <translation>
             <numerusform>%n weak region (%1 bp): press «Design» for sequencing primers</numerusform>
@@ -172,23 +172,15 @@ Restore them?</numerusform>
 <context>
     <name>PrimerDesignDialog</name>
     <message numerus="yes">
-        <location filename="../primerdesigndialog.cpp" line="+298"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
-        <translation>
-            <numerusform>Checks the %n primer selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</numerusform>
-            <numerusform>Checks the %n primers selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</numerusform>
+        <location filename="../primerdesigndialog.cpp" line="+328"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>No primers are selected on the «Primers» tab: the %n shown primer of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</numerusform>
-            <numerusform>No primers are selected on the «Primers» tab: all %n shown primers of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+233"/>
+        <location line="+317"/>
         <source>%n primer pair(s) (best first).</source>
         <translation>
             <numerusform>%n primer pair.</numerusform>
@@ -204,7 +196,15 @@ Restore them?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+31"/>
+        <location line="+17"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+22"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>%n primer checked</numerusform>
@@ -220,7 +220,15 @@ Restore them?</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+121"/>
+        <location line="+3"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+126"/>
         <source>%n primer(s) added to the library (%1).</source>
         <translation>
             <numerusform>%n primer added to the library (%1).</numerusform>
@@ -239,7 +247,15 @@ Restore them?</numerusform>
 <context>
     <name>PrimersTab</name>
     <message numerus="yes">
-        <location filename="../primerstab.cpp" line="+124"/>
+        <location filename="../primerstab.cpp" line="+140"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
         <source>%n primer(s), %1 shown</source>
         <translation>
             <numerusform>%n primer, %1 shown</numerusform>

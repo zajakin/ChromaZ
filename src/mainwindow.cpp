@@ -2062,7 +2062,6 @@ void MainWindow::showPrimerDesign(int mode, bool fromSelection) {
   if (!primerDesign) {
     PrimerDesignDialog::Hooks hooks;
     hooks.locate = [this]() { return Primer3::locate(primer3Dir); };
-    hooks.selectedLibraryPrimers = [this]() { return primersTab ? primersTab->selectedPrimers() : std::vector<int>(); };
     hooks.addToLibrary = [this](std::vector<Primer> list) {
       const int n = primersTab ? primersTab->addPrimers(std::move(list)) : 0;
       if (n > 0) writeSettings();
@@ -2327,11 +2326,13 @@ void MainWindow::createAnalysisDock() {
     design->setToolTip(actDesignPrimers->toolTip());
     connect(design, &QPushButton::clicked, this, [this]() { showPrimerDesign(PrimerDesignDialog::Pcr, true); });
     auto *check = new QPushButton(tr("🔍 Check with Primer3"), primersTab);
-    check->setToolTip(tr("Tm, GC, self-dimers, hairpin and 3' end stability of the selected primers (all shown primers when "
-                      "none is selected), calculated by Primer3"));
+    check->setToolTip(tr("Tm, GC, self-dimers, hairpin and 3' end stability by Primer3 for the primers selected in this table "
+                         "(all primers when no row is selected); they are ticked in the «Design Primers» window"));
     connect(check, &QPushButton::clicked, this, [this]() {
       showPrimerDesign(PrimerDesignDialog::Check, false);
-      if (primerDesign) primerDesign->startDesign();
+      if (!primerDesign) return;
+      primerDesign->setCheckedPrimers(primersTab->selectedPrimers());
+      primerDesign->startDesign();
     });
     primersTab->buttonRow()->addWidget(design);
     primersTab->buttonRow()->addWidget(check);

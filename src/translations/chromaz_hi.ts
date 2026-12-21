@@ -298,19 +298,19 @@
     <message>
         <location line="+3"/>
         <location line="+3062"/>
-        <location line="+1380"/>
+        <location line="+1388"/>
         <source>Consensus</source>
         <translation>कंसेंसस</translation>
     </message>
     <message>
-        <location line="-4441"/>
-        <location line="+4441"/>
+        <location line="-4449"/>
+        <location line="+4449"/>
         <location line="+552"/>
         <source>Reference</source>
         <translation>संदर्भ</translation>
     </message>
     <message>
-        <location line="-4988"/>
+        <location line="-4996"/>
         <source>Enzyme</source>
         <translation>एंजाइम</translation>
     </message>
@@ -645,12 +645,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3791"/>
+        <location line="+3799"/>
         <source>Browse...</source>
         <translation>ब्राउज़ करें...</translation>
     </message>
     <message>
-        <location line="-3783"/>
+        <location line="-3791"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -1122,7 +1122,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>एनोटेशन %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+230"/>
         <source>5&apos;-%1-3&apos; (%2 nt)</source>
         <translation>5&apos;-%1-3&apos; (%2 nt)</translation>
     </message>
@@ -2518,14 +2518,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1676"/>
+        <location line="+1675"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>कुछ निर्यात नहीं हुआ: कंसेंसस अनुक्रम नहीं है या फ़ाइल नहीं लिखी जा सकी:
 </translation>
     </message>
     <message>
-        <location line="-1673"/>
+        <location line="-1672"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 एनोटेशन सहित GenBank निर्यात करें (.gbk)...</translation>
     </message>
@@ -2916,24 +2916,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1532"/>
+        <location line="+1531"/>
         <source>📋 Differences</source>
         <translation>📋 अंतर</translation>
     </message>
     <message>
-        <location line="-1530"/>
+        <location line="-1529"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 अंतर निर्यात करें (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+318"/>
-        <location line="+1210"/>
+        <location line="+1209"/>
         <source>🎯 Primers</source>
         <translation>🎯 प्राइमर</translation>
     </message>
     <message>
-        <location line="-1525"/>
+        <location line="-1524"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>लाइब्रेरी प्राइमरों के बंधन स्थल दिखाएँ या छिपाएँ (संदर्भ पर, या उसके न होने पर कंसेंसस पर)</translation>
     </message>
@@ -2990,12 +2990,12 @@ Zoom out or select fewer columns and try again.</source>
     <message>
         <location line="+15"/>
         <location line="+283"/>
-        <location line="+1224"/>
+        <location line="+1225"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>संदर्भ और कंसेंसस के ORF तीर दिखाएँ या छिपाएँ (अक्षर पंक्तियाँ ORF A और ORF B बनी रहती हैं)</translation>
     </message>
@@ -3011,12 +3011,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+1497"/>
+        <location line="+1498"/>
         <source>🌳 Tree</source>
         <translation>🌳 ट्री</translation>
     </message>
     <message>
-        <location line="-1496"/>
+        <location line="-1497"/>
         <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
         <translation>विश्लेषण पैनल में कॉन्टिग रीड्स का फ़ाइलोजेनेटिक ट्री (Neighbor-Joining या UPGMA)</translation>
     </message>
@@ -3444,12 +3444,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+808"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>बेस खोजें...</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>खोज विकल्प: IUPAC कोड, बेमेल, प्रोटीन</translation>
     </message>
@@ -3792,12 +3792,12 @@ Restore them?</source>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+265"/>
+        <location line="+264"/>
         <source>No alignment</source>
         <translation>कोई संरेखण नहीं</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-263"/>
         <source>Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q&lt;20): %7</source>
         <translation>कॉलम: %1   |   ढके: %2 (%3%)   |   औसत गहराई: %4   |   अधिकतम गहराई: %5   |   गहराई ≥ 2: %6%   |   कॉलम Q&lt;20: %7</translation>
     </message>
@@ -3807,7 +3807,7 @@ Restore them?</source>
         <translation>   |   GC: %1%</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <location line="+15"/>
         <source>Sequencing Primers for Weak Regions</source>
         <translation>कमज़ोर क्षेत्रों के अनुक्रमण प्राइमर</translation>
@@ -4040,11 +4040,11 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location line="+1"/>
-        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability of the selected primers (all shown primers when none is selected), calculated by Primer3</source>
-        <translation>चुने हुए प्राइमरों (कोई न चुना हो तो सभी दिखाए गए) के Tm, GC, स्व-डाइमर, हेयरपिन और 3&apos; सिरे की स्थिरता, Primer3 द्वारा गणना</translation>
+        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability by Primer3 for the primers selected in this table (all primers when no row is selected); they are ticked in the «Design Primers» window</source>
+        <translation>इस तालिका में चुने गए प्राइमरों (कोई पंक्ति न चुनी हो तो सभी) के लिए Primer3 से Tm, GC, सेल्फ़-डाइमर, हेयरपिन और 3&apos; सिरे की स्थिरता; «प्राइमर डिज़ाइन करें» विंडो में वे टिक हो जाते हैं</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 बुकमार्क</translation>
     </message>
@@ -4069,7 +4069,7 @@ The arrow opens Trim Settings.</source>
         <translation>बंद करें</translation>
     </message>
     <message>
-        <location line="+259"/>
+        <location line="+263"/>
         <source>Find Sequence</source>
         <translation>अनुक्रम खोजें</translation>
     </message>
@@ -4742,7 +4742,7 @@ GC (50-bp विंडो): %1 %</translation>
 <context>
     <name>PrimerDesignDialog</name>
     <message>
-        <location filename="../primerdesigndialog.cpp" line="+50"/>
+        <location filename="../primerdesigndialog.cpp" line="+51"/>
         <source>Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ&apos;s Tm of the same primer.</source>
         <translation>Primer3 द्वारा गणना (SantaLucia 1998, ChromaZ की तरह) «Tm शर्तें» की लवण और प्राइमर सांद्रता के साथ; Primer3 Mg²⁺ को बाँधने वाले 0.6 mM dNTP भी गिनता है, इसलिए उसका Tm आमतौर पर ChromaZ में उसी प्राइमर के Tm से 1–2 °C कम होता है।</translation>
     </message>
@@ -4852,7 +4852,17 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>उपयोगी रीड लंबाई:</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+10"/>
+        <source>Tick All</source>
+        <translation>सभी टिक करें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Untick All</source>
+        <translation>सभी टिक हटाएँ</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <location line="+19"/>
         <source>min</source>
         <translation>न्यून.</translation>
@@ -4915,7 +4925,7 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>बंद करें</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+28"/>
         <source>Select a region in the alignment first.</source>
         <translation>पहले संरेखण में कोई क्षेत्र चुनें।</translation>
     </message>
@@ -4925,7 +4935,7 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>रद्द हो रहा है…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+51"/>
         <source>Consensus (%1 bp)</source>
         <translation>कंसेंसस (%1 bp)</translation>
     </message>
@@ -4945,23 +4955,30 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>🛠 डिज़ाइन करें</translation>
     </message>
     <message numerus="yes">
-        <location line="+6"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
+        <location line="+394"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
         <translation>
-            <numerusform>«प्राइमर» टैब पर चुना गया %n प्राइमर जाँचता है: Tm, GC, स्व-डाइमर, हेयरपिन और 3&apos; सिरे की स्थिरता; स्थल टेम्पलेट पर गिने जाते हैं।</numerusform>
-            <numerusform>«प्राइमर» टैब पर चुने गए %n प्राइमर जाँचता है: Tm, GC, स्व-डाइमर, हेयरपिन और 3&apos; सिरे की स्थिरता; स्थल टेम्पलेट पर गिने जाते हैं।</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>«प्राइमर» टैब पर कोई प्राइमर नहीं चुना गया: लाइब्रेरी का दिखाया गया %n प्राइमर जाँचा जाएगा (Tm, GC, स्व-डाइमर, हेयरपिन, 3&apos; सिरे की स्थिरता, टेम्पलेट पर स्थल)।</numerusform>
-            <numerusform>«प्राइमर» टैब पर कोई प्राइमर नहीं चुना गया: लाइब्रेरी के सभी %n दिखाए गए प्राइमर जाँचे जाएँगे (Tm, GC, स्व-डाइमर, हेयरपिन, 3&apos; सिरे की स्थिरता, टेम्पलेट पर स्थल)।</numerusform>
+            <numerusform>%1 में से %n प्राइमर टिक है: «टिक किए गए जाँचें» दबाएँ।</numerusform>
+            <numerusform>%1 में से %n प्राइमर टिक हैं: «टिक किए गए जाँचें» दबाएँ।</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
+        <source>Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>साइट: संदर्भ पर, + फ़ॉरवर्ड और − रिवर्स स्ट्रैंड, स्थान 1 से (2 तक बेमेल, अंतिम 8 बेस सटीक)।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>साइट: कंसेंसस पर, + फ़ॉरवर्ड और − रिवर्स स्ट्रैंड, स्थान 1 से (2 तक बेमेल, अंतिम 8 बेस सटीक)।</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No template: binding sites are not searched.</source>
+        <translation>टेम्पलेट नहीं है: बाइंडिंग साइट नहीं खोजी जातीं।</translation>
+    </message>
+    <message>
+        <location line="-330"/>
         <source>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures are calculated by Primer3.</source>
         <translation>Na⁺ %1 mM, Mg²⁺ %2 mM, प्राइमर %3 nM — «Tm शर्तें» से; Tm और द्वितीयक संरचनाओं की गणना Primer3 करता है।</translation>
     </message>
@@ -4976,27 +4993,22 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>लक्ष्य %1-%2 टेम्पलेट से बाहर है (1-%3)।</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>The primer library has no shown primers to check.</source>
-        <translation>प्राइमर लाइब्रेरी में जाँचने के लिए कोई दिखाया गया प्राइमर नहीं है।</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+49"/>
         <source>There is no template: align reads or load a reference first.</source>
         <translation>कोई टेम्पलेट नहीं है: पहले रीड संरेखित करें या संदर्भ लोड करें।</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Enter a target (for example 120-480) or use the selection.</source>
         <translation>कोई लक्ष्य दर्ज करें (जैसे 120-480) या चयन का उपयोग करें।</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>PCR primers are designed around one target: enter a single range.</source>
         <translation>PCR प्राइमर एक लक्ष्य के आसपास डिज़ाइन होते हैं: एक ही श्रेणी दर्ज करें।</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Design Primers</source>
         <translation>प्राइमर डिज़ाइन</translation>
     </message>
@@ -5026,7 +5038,7 @@ GC (50-bp विंडो): %1 %</translation>
         <translation>रद्द किया गया।</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+56"/>
         <source>The template has changed: run the design again.</source>
         <translation>टेम्पलेट बदल गया है: डिज़ाइन फिर से चलाएँ।</translation>
     </message>
@@ -5122,18 +5134,18 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="-31"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Dimers any / 3&apos; (°C)</source>
         <translation>डाइमर कोई भी / 3&apos; (°C)</translation>
     </message>
     <message>
-        <location line="-30"/>
-        <location line="+30"/>
+        <location line="-31"/>
+        <location line="+31"/>
         <source>Hairpin (°C)</source>
         <translation>हेयरपिन (°C)</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-12"/>
         <source>Reads %1 from %2; 3&apos; end ΔG %3 kcal/mol</source>
         <translation>%2 से %1 पढ़ता है; 3&apos; सिरे का ΔG %3 kcal/mol</translation>
     </message>
@@ -5171,14 +5183,14 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>अनुक्रम (5&apos;→3&apos;)</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Sites (strand, position)</source>
+        <translation>साइट (स्ट्रैंड, स्थान)</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>3&apos; end ΔG (kcal/mol)</source>
         <translation>3&apos; सिरे का ΔG (kcal/mol)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Sites</source>
-        <translation>स्थल संख्या</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -5186,23 +5198,74 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <translation>टिप्पणियाँ</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-116"/>
         <source>not checked (Primer3 stopped earlier)</source>
         <translation>जाँचा नहीं गया (Primer3 पहले रुक गया)</translation>
     </message>
+    <message numerus="yes">
+        <location line="-236"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation>
+            <numerusform>Primer3 से जाँचने के लिए लाइब्रेरी प्राइमर टिक करें (Tm, GC, सेल्फ़-डाइमर, हेयरपिन, 3&apos; सिरे की स्थिरता); %n टिक है। टेम्पलेट पर बाइंडिंग साइट तुरंत दिखती हैं; उन्हें संरेखण में देखने के लिए पंक्तियाँ चुनें।</numerusform>
+            <numerusform>Primer3 से जाँचने के लिए लाइब्रेरी प्राइमर टिक करें (Tm, GC, सेल्फ़-डाइमर, हेयरपिन, 3&apos; सिरे की स्थिरता); %n टिक हैं। टेम्पलेट पर बाइंडिंग साइट तुरंत दिखती हैं; उन्हें संरेखण में देखने के लिए पंक्तियाँ चुनें।</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>🔍 Check Ticked</source>
+        <translation>🔍 टिक किए गए जाँचें</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Enter the target and press «Design» for PCR primer pairs.</source>
+        <translation>लक्ष्य दर्ज करें और PCR प्राइमर जोड़ियों के लिए «डिज़ाइन करें» दबाएँ।</translation>
+    </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <source>Enter the target(s) and press «Design» for sequencing primers.</source>
+        <translation>लक्ष्य (एक या अधिक) दर्ज करें और सीक्वेंसिंग प्राइमरों के लिए «डिज़ाइन करें» दबाएँ।</translation>
+    </message>
+    <message>
+        <location line="+126"/>
+        <source>Tick the primers to check in the first column.</source>
+        <translation>जाँचने वाले प्राइमर पहले कॉलम में टिक करें।</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+158"/>
         <source>Primer3: %1</source>
         <translation>Primer3: %1</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-157"/>
         <source>no result</source>
         <translation>कोई परिणाम नहीं</translation>
     </message>
     <message numerus="yes">
-        <location line="+14"/>
+        <location line="+126"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 स्ट्रैंड), %n बेमेल</numerusform>
+            <numerusform>%1 (%2 स्ट्रैंड), %n बेमेल</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>रिवर्स</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>फ़ॉरवर्ड</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No binding site on the template (up to 2 mismatches, the last 8 bases exact)</source>
+        <translation>टेम्पलेट पर कोई बाइंडिंग साइट नहीं (2 तक बेमेल, अंतिम 8 बेस सटीक)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+20"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>%n प्राइमर जाँचा गया</numerusform>
@@ -5218,22 +5281,17 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         </translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>स्थल: संदर्भ पर बंधन स्थल (2 तक बेमेल, अंतिम 8 बेस सटीक)।</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>स्थल: कंसेंसस पर बंधन स्थल (2 तक बेमेल, अंतिम 8 बेस सटीक)।</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>चेतावनी: %1</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+17"/>
+        <source>Tick to check this primer with Primer3</source>
+        <translation>इस प्राइमर को Primer3 से जाँचने के लिए टिक करें</translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>reference</source>
         <translation>संदर्भ</translation>
     </message>
@@ -5378,16 +5436,21 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
     </message>
     <message>
         <location line="+1"/>
-        <source>Show the binding sites on the header and use the primer for vector trimming</source>
-        <translation>हेडर में बंधन स्थल दिखाएँ और वेक्टर ट्रिमिंग के लिए प्राइमर का उपयोग करें</translation>
+        <source>Show the binding sites in the «Primer sites» row and use the primer for vector trimming (the Primer3 check uses the selected rows instead)</source>
+        <translation>«प्राइमर» पंक्ति में बाइंडिंग साइट दिखाएँ और प्राइमर को वेक्टर ट्रिमिंग के लिए इस्तेमाल करें (Primer3 जाँच इसके बजाय चुनी गई पंक्तियाँ लेती है)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Binding sites: + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact); double-click a row to show its first site</source>
+        <translation>बाइंडिंग साइट: + फ़ॉरवर्ड और − रिवर्स स्ट्रैंड, स्थान 1 से (2 तक बेमेल, अंतिम 8 बेस सटीक); किसी पंक्ति पर डबल-क्लिक से उसकी पहली साइट दिखती है</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)</source>
         <translation>«Tm शर्तें» के साथ निकटतम-पड़ोसी Tm (🎯 प्राइमर मेनू)</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+49"/>
         <source>Built-in primer (Addgene sequencing primers list): can be hidden, not removed</source>
         <translation>अंतर्निहित प्राइमर (Addgene अनुक्रमण प्राइमर सूची): छिपाया जा सकता है, हटाया नहीं जा सकता</translation>
     </message>
@@ -5396,8 +5459,26 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <source>Added for this session (--primers): not saved</source>
         <translation>इस सत्र के लिए जोड़ा गया (--primers): सहेजा नहीं जाता</translation>
     </message>
+    <message numerus="yes">
+        <location line="+19"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 स्ट्रैंड), %n बेमेल</numerusform>
+            <numerusform>%1 (%2 स्ट्रैंड), %n बेमेल</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>रिवर्स</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>फ़ॉरवर्ड</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>built-in</source>
         <translation>अंतर्निहित</translation>
     </message>

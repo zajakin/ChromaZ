@@ -1,3 +1,4 @@
+#include <QStringList>
 #include "primers.h"
 #include "ab1parser.h"
 #include <QRegularExpression>
@@ -221,3 +222,15 @@ std::vector<Primer> fromSettings(const QStringList &lines) {
 }
 
 } // namespace Primers
+
+QString Primers::siteLabel(const PrimerSite &site) {
+  return QString("%1%2–%3").arg(site.reverse ? QChar(0x2212) : QChar('+')).arg(site.start + 1).arg(site.end);
+}
+
+QString Primers::sitesLabel(const std::vector<PrimerSite> &sites, int maxShown) {
+  if (sites.empty()) return QString(QChar(0x2014));
+  QStringList parts;
+  for (size_t i = 0; i < sites.size() && static_cast<int>(i) < maxShown; ++i) parts << siteLabel(sites[i]);
+  if (static_cast<int>(sites.size()) > maxShown) parts << QStringLiteral("…");
+  return parts.join(QStringLiteral(", "));
+}

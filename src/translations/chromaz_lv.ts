@@ -301,19 +301,19 @@
     <message>
         <location line="+3"/>
         <location line="+3062"/>
-        <location line="+1380"/>
+        <location line="+1388"/>
         <source>Consensus</source>
         <translation>Konsenss</translation>
     </message>
     <message>
-        <location line="-4441"/>
-        <location line="+4441"/>
+        <location line="-4449"/>
+        <location line="+4449"/>
         <location line="+552"/>
         <source>Reference</source>
         <translation>Atsauce</translation>
     </message>
     <message>
-        <location line="-4988"/>
+        <location line="-4996"/>
         <source>Enzyme</source>
         <translation>Enzīms</translation>
     </message>
@@ -648,12 +648,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3791"/>
+        <location line="+3799"/>
         <source>Browse...</source>
         <translation>Pārlūkot...</translation>
     </message>
     <message>
-        <location line="-3783"/>
+        <location line="-3791"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -1125,7 +1125,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>anotācija %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+230"/>
         <source>5&apos;-%1-3&apos; (%2 nt)</source>
         <translation>5&apos;-%1-3&apos; (%2 nt)</translation>
     </message>
@@ -2524,14 +2524,14 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1676"/>
+        <location line="+1675"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nekas netika eksportēts: nav konsensa sekvences vai failu neizdevās ierakstīt:
 </translation>
     </message>
     <message>
-        <location line="-1673"/>
+        <location line="-1672"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Eksportēt GenBank ar anotācijām (.gbk)...</translation>
     </message>
@@ -2923,24 +2923,24 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1532"/>
+        <location line="+1531"/>
         <source>📋 Differences</source>
         <translation>📋 Atšķirības</translation>
     </message>
     <message>
-        <location line="-1530"/>
+        <location line="-1529"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Eksportēt atšķirības (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+318"/>
-        <location line="+1210"/>
+        <location line="+1209"/>
         <source>🎯 Primers</source>
         <translation>🎯 Praimeri</translation>
     </message>
     <message>
-        <location line="-1525"/>
+        <location line="-1524"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Rādīt vai slēpt bibliotēkas praimeru piesaistes vietas (atsaucē vai, ja tās nav, konsensā)</translation>
     </message>
@@ -2997,12 +2997,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     <message>
         <location line="+15"/>
         <location line="+283"/>
-        <location line="+1224"/>
+        <location line="+1225"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Rādīt vai slēpt atsauces un konsensa ORF bultiņas (burtu rindas ORF A un ORF B paliek)</translation>
     </message>
@@ -3018,12 +3018,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+6"/>
-        <location line="+1497"/>
+        <location line="+1498"/>
         <source>🌳 Tree</source>
         <translation>🌳 Koks</translation>
     </message>
     <message>
-        <location line="-1496"/>
+        <location line="-1497"/>
         <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
         <translation>Kontiga nolasījumu filoģenētiskais koks (Neighbor-Joining vai UPGMA) analīzes panelī</translation>
     </message>
@@ -3451,12 +3451,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+7"/>
-        <location line="+808"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Meklēt bāzes...</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Meklēšanas opcijas: IUPAC kodi, nesakritības, proteīns</translation>
     </message>
@@ -3806,12 +3806,12 @@ Atjaunot?</numerusform>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+265"/>
+        <location line="+264"/>
         <source>No alignment</source>
         <translation>Nav izlīdzinājuma</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-263"/>
         <source>Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q&lt;20): %7</source>
         <translation>Kolonnas: %1   |   Pārklātas: %2 (%3%)   |   Vid. dziļums: %4   |   Maks. dziļums: %5   |   Dziļums ≥ 2: %6%   |   Kolonnas Q&lt;20: %7</translation>
     </message>
@@ -3821,7 +3821,7 @@ Atjaunot?</numerusform>
         <translation>   |   GC: %1%</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <location line="+15"/>
         <source>Sequencing Primers for Weak Regions</source>
         <translation>Praimeri vājiem apgabaliem</translation>
@@ -4055,11 +4055,11 @@ Bultiņa atver apgriešanas iestatījumus.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability of the selected primers (all shown primers when none is selected), calculated by Primer3</source>
-        <translation>Atlasīto praimeru (ja neviens nav atlasīts — visu rādīto) Tm, GC, pašdimēri, matadata un 3&apos; gala stabilitāte, ko aprēķina Primer3</translation>
+        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability by Primer3 for the primers selected in this table (all primers when no row is selected); they are ticked in the «Design Primers» window</source>
+        <translation>Tm, GC, pašdimēri, matadata un 3&apos; gala stabilitāte no Primer3 šajā tabulā atlasītajiem praimeriem (visiem, ja neviena rinda nav atlasīta); logā «Praimeru veidošana» tie tiek atzīmēti</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Grāmatzīmes</translation>
     </message>
@@ -4084,7 +4084,7 @@ Bultiņa atver apgriešanas iestatījumus.</translation>
         <translation>Aizvērt</translation>
     </message>
     <message>
-        <location line="+259"/>
+        <location line="+263"/>
         <source>Find Sequence</source>
         <translation>Meklēt sekvenci</translation>
     </message>
@@ -4761,7 +4761,7 @@ GC (50 bp logs): %1 %</translation>
 <context>
     <name>PrimerDesignDialog</name>
     <message>
-        <location filename="../primerdesigndialog.cpp" line="+50"/>
+        <location filename="../primerdesigndialog.cpp" line="+51"/>
         <source>Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ&apos;s Tm of the same primer.</source>
         <translation>Aprēķinājis Primer3 (SantaLucia 1998, kā ChromaZ) ar sāls un praimera koncentrācijām no «Tm apstākļi»; Primer3 ņem vērā arī 0.6 mM dNTP, kas saista Mg²⁺, tāpēc tā Tm parasti ir par 1–2 °C zemāka nekā tā paša praimera Tm ChromaZ.</translation>
     </message>
@@ -4871,7 +4871,17 @@ GC (50 bp logs): %1 %</translation>
         <translation>Izmantojamais nolasījuma garums:</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+10"/>
+        <source>Tick All</source>
+        <translation>Atzīmēt visus</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Untick All</source>
+        <translation>Noņemt visas atzīmes</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <location line="+19"/>
         <source>min</source>
         <translation>min.</translation>
@@ -4934,7 +4944,7 @@ GC (50 bp logs): %1 %</translation>
         <translation>Aizvērt</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+28"/>
         <source>Select a region in the alignment first.</source>
         <translation>Vispirms atlasiet apgabalu izlīdzinājumā.</translation>
     </message>
@@ -4944,7 +4954,7 @@ GC (50 bp logs): %1 %</translation>
         <translation>Atceļ…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+51"/>
         <source>Consensus (%1 bp)</source>
         <translation>Konsenss (%1 bp)</translation>
     </message>
@@ -4964,25 +4974,31 @@ GC (50 bp logs): %1 %</translation>
         <translation>🛠 Veidot</translation>
     </message>
     <message numerus="yes">
-        <location line="+6"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
+        <location line="+394"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
         <translation>
-            <numerusform>Pārbauda %n cilnē «Praimeri» atlasīto praimeri: Tm, GC, pašdimērus, matadatu un 3&apos; gala stabilitāti; vietas tiek skaitītas matricā.</numerusform>
-            <numerusform>Pārbauda %n cilnē «Praimeri» atlasītos praimerus: Tm, GC, pašdimērus, matadatu un 3&apos; gala stabilitāti; vietas tiek skaitītas matricā.</numerusform>
-            <numerusform>Pārbauda %n cilnē «Praimeri» atlasīto praimeru: Tm, GC, pašdimērus, matadatu un 3&apos; gala stabilitāti; vietas tiek skaitītas matricā.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>Cilnē «Praimeri» nekas nav atlasīts: tiks pārbaudīts %n rādītais bibliotēkas praimeris (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte, vietas matricā).</numerusform>
-            <numerusform>Cilnē «Praimeri» nekas nav atlasīts: tiks pārbaudīti visi %n rādītie bibliotēkas praimeri (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte, vietas matricā).</numerusform>
-            <numerusform>Cilnē «Praimeri» nekas nav atlasīts: tiks pārbaudīti visi rādītie bibliotēkas praimeri (%n) (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte, vietas matricā).</numerusform>
+            <numerusform>Atzīmēts %n no %1 praimeriem: nospiediet «Pārbaudīt atzīmētos».</numerusform>
+            <numerusform>Atzīmēti %n no %1 praimeriem: nospiediet «Pārbaudīt atzīmētos».</numerusform>
+            <numerusform>Atzīmēti %n no %1 praimeriem: nospiediet «Pārbaudīt atzīmētos».</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
+        <source>Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Vietas: uz atsauces, + tiešā un − pretējā virkne, pozīcijas no 1 (līdz 2 nesakritībām, pēdējās 8 bāzes precīzi).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Vietas: uz konsensa, + tiešā un − pretējā virkne, pozīcijas no 1 (līdz 2 nesakritībām, pēdējās 8 bāzes precīzi).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No template: binding sites are not searched.</source>
+        <translation>Nav matricas: saistīšanās vietas netiek meklētas.</translation>
+    </message>
+    <message>
+        <location line="-330"/>
         <source>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures are calculated by Primer3.</source>
         <translation>Na⁺ %1 mM, Mg²⁺ %2 mM, praimeris %3 nM — no «Tm apstākļi»; Tm un sekundārās struktūras aprēķina Primer3.</translation>
     </message>
@@ -4997,27 +5013,22 @@ GC (50 bp logs): %1 %</translation>
         <translation>Mērķis %1-%2 ir ārpus matricas (1-%3).</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>The primer library has no shown primers to check.</source>
-        <translation>Praimeru bibliotēkā nav rādītu praimeru, ko pārbaudīt.</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+49"/>
         <source>There is no template: align reads or load a reference first.</source>
         <translation>Nav matricas: vispirms izlīdziniet nolasījumus vai ielādējiet atsauci.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Enter a target (for example 120-480) or use the selection.</source>
         <translation>Ievadiet mērķi (piemēram, 120-480) vai izmantojiet atlasi.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>PCR primers are designed around one target: enter a single range.</source>
         <translation>PCR praimerus veido ap vienu mērķi: ievadiet vienu diapazonu.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Design Primers</source>
         <translation>Praimeru veidošana</translation>
     </message>
@@ -5047,7 +5058,7 @@ GC (50 bp logs): %1 %</translation>
         <translation>Atcelts.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+56"/>
         <source>The template has changed: run the design again.</source>
         <translation>Matrica ir mainījusies: palaidiet veidošanu vēlreiz.</translation>
     </message>
@@ -5144,18 +5155,18 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
     </message>
     <message>
         <location line="-31"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Dimers any / 3&apos; (°C)</source>
         <translation>Dimēri jebkuri / 3&apos; (°C)</translation>
     </message>
     <message>
-        <location line="-30"/>
-        <location line="+30"/>
+        <location line="-31"/>
+        <location line="+31"/>
         <source>Hairpin (°C)</source>
         <translation>Matadata (°C)</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-12"/>
         <source>Reads %1 from %2; 3&apos; end ΔG %3 kcal/mol</source>
         <translation>Nolasa %1 no %2; 3&apos; gala ΔG %3 kcal/mol</translation>
     </message>
@@ -5194,14 +5205,14 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
         <translation>Sekvence (5&apos;→3&apos;)</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Sites (strand, position)</source>
+        <translation>Vietas (virkne, pozīcija)</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>3&apos; end ΔG (kcal/mol)</source>
         <translation>3&apos; gala ΔG (kcal/mol)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Sites</source>
-        <translation>Vietas</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -5209,23 +5220,76 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
         <translation>Piezīmes</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-116"/>
         <source>not checked (Primer3 stopped earlier)</source>
         <translation>nav pārbaudīts (Primer3 apstājās agrāk)</translation>
     </message>
+    <message numerus="yes">
+        <location line="-236"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation>
+            <numerusform>Atzīmējiet bibliotēkas praimerus pārbaudei ar Primer3 (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte); atzīmēts %n. Saistīšanās vietas uz matricas redzamas uzreiz; atlasiet rindas, lai tās redzētu izlīdzinājumā.</numerusform>
+            <numerusform>Atzīmējiet bibliotēkas praimerus pārbaudei ar Primer3 (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte); atzīmēti %n. Saistīšanās vietas uz matricas redzamas uzreiz; atlasiet rindas, lai tās redzētu izlīdzinājumā.</numerusform>
+            <numerusform>Atzīmējiet bibliotēkas praimerus pārbaudei ar Primer3 (Tm, GC, pašdimēri, matadata, 3&apos; gala stabilitāte); atzīmēti %n. Saistīšanās vietas uz matricas redzamas uzreiz; atlasiet rindas, lai tās redzētu izlīdzinājumā.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>🔍 Check Ticked</source>
+        <translation>🔍 Pārbaudīt atzīmētos</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Enter the target and press «Design» for PCR primer pairs.</source>
+        <translation>Ievadiet mērķi un nospiediet «Veidot», lai iegūtu PCR praimeru pārus.</translation>
+    </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <source>Enter the target(s) and press «Design» for sequencing primers.</source>
+        <translation>Ievadiet mērķi (vai vairākus) un nospiediet «Veidot», lai iegūtu sekvencēšanas praimerus.</translation>
+    </message>
+    <message>
+        <location line="+126"/>
+        <source>Tick the primers to check in the first column.</source>
+        <translation>Pirmajā kolonnā atzīmējiet pārbaudāmos praimerus.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+158"/>
         <source>Primer3: %1</source>
         <translation>Primer3: %1</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-157"/>
         <source>no result</source>
         <translation>nav rezultāta</translation>
     </message>
     <message numerus="yes">
-        <location line="+14"/>
+        <location line="+126"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 virkne), %n nesakritība</numerusform>
+            <numerusform>%1 (%2 virkne), %n nesakritības</numerusform>
+            <numerusform>%1 (%2 virkne), %n nesakritību</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>pretējā</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>tiešā</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No binding site on the template (up to 2 mismatches, the last 8 bases exact)</source>
+        <translation>Uz matricas nav saistīšanās vietu (līdz 2 nesakritībām, pēdējās 8 bāzes precīzi)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+20"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>Pārbaudīts %n praimeris</numerusform>
@@ -5243,22 +5307,17 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
         </translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Vietas: piesaistes vietas atsaucē (līdz 2 nesakritībām, pēdējās 8 bāzes — precīzi).</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Vietas: piesaistes vietas konsensā (līdz 2 nesakritībām, pēdējās 8 bāzes — precīzi).</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>Brīdinājums: %1</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+17"/>
+        <source>Tick to check this primer with Primer3</source>
+        <translation>Atzīmējiet, lai pārbaudītu šo praimeri ar Primer3</translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>reference</source>
         <translation>atsauce</translation>
     </message>
@@ -5405,16 +5464,21 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
     </message>
     <message>
         <location line="+1"/>
-        <source>Show the binding sites on the header and use the primer for vector trimming</source>
-        <translation>Rādīt piesaistes vietas galvenē un izmantot praimeri vektora apgriešanai</translation>
+        <source>Show the binding sites in the «Primer sites» row and use the primer for vector trimming (the Primer3 check uses the selected rows instead)</source>
+        <translation>Rādīt saistīšanās vietas rindā «PRAIMERI» un izmantot praimeri vektora apgriešanai (Primer3 pārbaude izmanto atlasītās rindas)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Binding sites: + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact); double-click a row to show its first site</source>
+        <translation>Saistīšanās vietas: + tiešā un − pretējā virkne, pozīcijas no 1 (līdz 2 nesakritībām, pēdējās 8 bāzes precīzi); dubultklikšķis uz rindas parāda pirmo vietu</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)</source>
         <translation>Tm pēc tuvākajiem kaimiņiem ar «Tm apstākļi» (izvēlne 🎯 Praimeri)</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+49"/>
         <source>Built-in primer (Addgene sequencing primers list): can be hidden, not removed</source>
         <translation>Iebūvēts praimeris (Addgene sekvencēšanas praimeru saraksts): var paslēpt, bet ne noņemt</translation>
     </message>
@@ -5423,8 +5487,27 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
         <source>Added for this session (--primers): not saved</source>
         <translation>Pievienots šai sesijai (--primers): netiek saglabāts</translation>
     </message>
+    <message numerus="yes">
+        <location line="+19"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (%2 virkne), %n nesakritība</numerusform>
+            <numerusform>%1 (%2 virkne), %n nesakritības</numerusform>
+            <numerusform>%1 (%2 virkne), %n nesakritību</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>pretējā</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>tiešā</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>built-in</source>
         <translation>iebūvēts</translation>
     </message>

@@ -298,19 +298,19 @@
     <message>
         <location line="+3"/>
         <location line="+3062"/>
-        <location line="+1380"/>
+        <location line="+1388"/>
         <source>Consensus</source>
         <translation>Consenso</translation>
     </message>
     <message>
-        <location line="-4441"/>
-        <location line="+4441"/>
+        <location line="-4449"/>
+        <location line="+4449"/>
         <location line="+552"/>
         <source>Reference</source>
         <translation>Referência</translation>
     </message>
     <message>
-        <location line="-4988"/>
+        <location line="-4996"/>
         <source>Enzyme</source>
         <translation>Enzima</translation>
     </message>
@@ -645,12 +645,12 @@
     </message>
     <message>
         <location line="+10"/>
-        <location line="+3791"/>
+        <location line="+3799"/>
         <source>Browse...</source>
         <translation>Procurar...</translation>
     </message>
     <message>
-        <location line="-3783"/>
+        <location line="-3791"/>
         <location line="+82"/>
         <location line="+5"/>
         <source>Export PDF Report</source>
@@ -1122,7 +1122,7 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>anotação %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+230"/>
         <source>5&apos;-%1-3&apos; (%2 nt)</source>
         <translation>5&apos;-%1-3&apos; (%2 nt)</translation>
     </message>
@@ -2518,14 +2518,14 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1676"/>
+        <location line="+1675"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nada foi exportado: não há sequência consenso ou não foi possível gravar o arquivo:
 </translation>
     </message>
     <message>
-        <location line="-1673"/>
+        <location line="-1672"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Exportar GenBank com anotações (.gbk)...</translation>
     </message>
@@ -2916,24 +2916,24 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1532"/>
+        <location line="+1531"/>
         <source>📋 Differences</source>
         <translation>📋 Diferenças</translation>
     </message>
     <message>
-        <location line="-1530"/>
+        <location line="-1529"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Exportar diferenças (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
         <location line="+318"/>
-        <location line="+1210"/>
+        <location line="+1209"/>
         <source>🎯 Primers</source>
         <translation>🎯 Primers</translation>
     </message>
     <message>
-        <location line="-1525"/>
+        <location line="-1524"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Mostrar ou ocultar os sítios de ligação dos primers da biblioteca (na referência ou, sem ela, no consenso)</translation>
     </message>
@@ -2990,12 +2990,12 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
     <message>
         <location line="+15"/>
         <location line="+283"/>
-        <location line="+1224"/>
+        <location line="+1225"/>
         <source>➡ ORFs</source>
         <translation>➡ ORFs</translation>
     </message>
     <message>
-        <location line="-1505"/>
+        <location line="-1506"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Mostrar ou ocultar as setas de ORF da referência e do consenso (as linhas de letras ORF A e ORF B continuam)</translation>
     </message>
@@ -3011,12 +3011,12 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
     </message>
     <message>
         <location line="+6"/>
-        <location line="+1497"/>
+        <location line="+1498"/>
         <source>🌳 Tree</source>
         <translation>🌳 Árvore</translation>
     </message>
     <message>
-        <location line="-1496"/>
+        <location line="-1497"/>
         <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
         <translation>Árvore filogenética das leituras do contig (Neighbor-Joining ou UPGMA) no painel de análise</translation>
     </message>
@@ -3444,12 +3444,12 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+808"/>
+        <location line="+807"/>
         <source>Find bases...</source>
         <translation>Buscar bases...</translation>
     </message>
     <message>
-        <location line="-797"/>
+        <location line="-796"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Opções de busca: códigos IUPAC, incompatibilidades, proteína</translation>
     </message>
@@ -3792,12 +3792,12 @@ Restaurá-las?</numerusform>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+265"/>
+        <location line="+264"/>
         <source>No alignment</source>
         <translation>Sem alinhamento</translation>
     </message>
     <message>
-        <location line="-264"/>
+        <location line="-263"/>
         <source>Columns: %1   |   Covered: %2 (%3%)   |   Mean depth: %4   |   Max depth: %5   |   Depth ≥ 2: %6%   |   Low-quality columns (Q&lt;20): %7</source>
         <translation>Colunas: %1   |   Cobertas: %2 (%3%)   |   Prof. média: %4   |   Prof. máx.: %5   |   Prof. ≥ 2: %6%   |   Colunas Q&lt;20: %7</translation>
     </message>
@@ -3807,7 +3807,7 @@ Restaurá-las?</numerusform>
         <translation>   |   GC: %1%</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+47"/>
         <location line="+15"/>
         <source>Sequencing Primers for Weak Regions</source>
         <translation>Primers para regiões fracas</translation>
@@ -4040,11 +4040,11 @@ A seta abre as configurações de aparagem.</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability of the selected primers (all shown primers when none is selected), calculated by Primer3</source>
-        <translation>Tm, GC, autodímeros, grampo e estabilidade da extremidade 3&apos; dos primers selecionados (de todos os exibidos quando nenhum está selecionado), calculados pelo Primer3</translation>
+        <source>Tm, GC, self-dimers, hairpin and 3&apos; end stability by Primer3 for the primers selected in this table (all primers when no row is selected); they are ticked in the «Design Primers» window</source>
+        <translation>Tm, GC, autodímeros, grampo e estabilidade da extremidade 3&apos; calculados pelo Primer3 para os primers selecionados nesta tabela (todos quando nenhuma linha está selecionada); na janela «Projetar primers» eles ficam marcados</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+28"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Marcadores</translation>
     </message>
@@ -4069,7 +4069,7 @@ A seta abre as configurações de aparagem.</translation>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location line="+259"/>
+        <location line="+263"/>
         <source>Find Sequence</source>
         <translation>Buscar sequência</translation>
     </message>
@@ -4742,7 +4742,7 @@ GC (janela de 50 bp): %1 %</translation>
 <context>
     <name>PrimerDesignDialog</name>
     <message>
-        <location filename="../primerdesigndialog.cpp" line="+50"/>
+        <location filename="../primerdesigndialog.cpp" line="+51"/>
         <source>Calculated by Primer3 (SantaLucia 1998, like ChromaZ) with the salt and primer concentrations of «Tm Conditions»; Primer3 also counts 0.6 mM dNTPs, which bind Mg²⁺, so its Tm is usually 1–2 °C lower than ChromaZ&apos;s Tm of the same primer.</source>
         <translation>Calculado pelo Primer3 (SantaLucia 1998, como no ChromaZ) com as concentrações de sal e de primer de «Condições de Tm»; o Primer3 também conta 0.6 mM de dNTPs, que se ligam ao Mg²⁺, por isso sua Tm costuma ser 1–2 °C menor que a Tm do mesmo primer no ChromaZ.</translation>
     </message>
@@ -4852,7 +4852,17 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>Comprimento útil da leitura:</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+10"/>
+        <source>Tick All</source>
+        <translation>Marcar todos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Untick All</source>
+        <translation>Desmarcar todos</translation>
+    </message>
+    <message>
+        <location line="+20"/>
         <location line="+19"/>
         <source>min</source>
         <translation>mín.</translation>
@@ -4915,7 +4925,7 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+28"/>
         <source>Select a region in the alignment first.</source>
         <translation>Selecione primeiro uma região no alinhamento.</translation>
     </message>
@@ -4925,7 +4935,7 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location line="+46"/>
+        <location line="+51"/>
         <source>Consensus (%1 bp)</source>
         <translation>Consenso (%1 bp)</translation>
     </message>
@@ -4945,23 +4955,30 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>🛠 Projetar</translation>
     </message>
     <message numerus="yes">
-        <location line="+6"/>
-        <source>Checks the %n primer(s) selected on the «Primers» tab: Tm, GC, self-dimers, hairpin and 3&apos; end stability; sites are counted on the template.</source>
+        <location line="+394"/>
+        <source>%n of %1 primer(s) ticked: press «Check Ticked».</source>
         <translation>
-            <numerusform>Verifica o %n primer selecionado na aba «Primers»: Tm, GC, autodímeros, grampo e estabilidade da extremidade 3&apos;; os sítios são contados no molde.</numerusform>
-            <numerusform>Verifica os %n primers selecionados na aba «Primers»: Tm, GC, autodímeros, grampo e estabilidade da extremidade 3&apos;; os sítios são contados no molde.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location line="+2"/>
-        <source>No primers are selected on the «Primers» tab: all %n shown primer(s) of the library will be checked (Tm, GC, self-dimers, hairpin, 3&apos; end stability, sites on the template).</source>
-        <translation>
-            <numerusform>Nenhum primer selecionado na aba «Primers»: o %n primer exibido da biblioteca será verificado (Tm, GC, autodímeros, grampo, estabilidade da extremidade 3&apos;, sítios no molde).</numerusform>
-            <numerusform>Nenhum primer selecionado na aba «Primers»: os %n primers exibidos da biblioteca serão verificados (Tm, GC, autodímeros, grampo, estabilidade da extremidade 3&apos;, sítios no molde).</numerusform>
+            <numerusform>%n de %1 primer marcado: clique em «Verificar marcados».</numerusform>
+            <numerusform>%n de %1 primers marcados: clique em «Verificar marcados».</numerusform>
         </translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+1"/>
+        <source>Sites: on the reference, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Sítios: na referência, + fita direta e − reversa, posições a partir de 1 (até 2 erros de pareamento, as últimas 8 bases exatas).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Sites: on the consensus, + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact).</source>
+        <translation>Sítios: no consenso, + fita direta e − reversa, posições a partir de 1 (até 2 erros de pareamento, as últimas 8 bases exatas).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No template: binding sites are not searched.</source>
+        <translation>Sem molde: os sítios de ligação não são procurados.</translation>
+    </message>
+    <message>
+        <location line="-330"/>
         <source>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — from «Tm Conditions»; Tm and secondary structures are calculated by Primer3.</source>
         <translation>Na⁺ %1 mM, Mg²⁺ %2 mM, primer %3 nM — de «Condições de Tm»; a Tm e as estruturas secundárias são calculadas pelo Primer3.</translation>
     </message>
@@ -4976,27 +4993,22 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>O alvo %1-%2 está fora do molde (1-%3).</translation>
     </message>
     <message>
-        <location line="+31"/>
-        <source>The primer library has no shown primers to check.</source>
-        <translation>A biblioteca de primers não tem primers exibidos para verificar.</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location line="+49"/>
         <source>There is no template: align reads or load a reference first.</source>
         <translation>Não há molde: alinhe leituras ou carregue uma referência primeiro.</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Enter a target (for example 120-480) or use the selection.</source>
         <translation>Informe um alvo (por exemplo, 120-480) ou use a seleção.</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+5"/>
         <source>PCR primers are designed around one target: enter a single range.</source>
         <translation>Primers de PCR são projetados ao redor de um único alvo: informe um só intervalo.</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+22"/>
         <source>Design Primers</source>
         <translation>Projetar primers</translation>
     </message>
@@ -5026,7 +5038,7 @@ GC (janela de 50 bp): %1 %</translation>
         <translation>Cancelado.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+56"/>
         <source>The template has changed: run the design again.</source>
         <translation>O molde mudou: execute o projeto de novo.</translation>
     </message>
@@ -5122,18 +5134,18 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
     </message>
     <message>
         <location line="-31"/>
-        <location line="+31"/>
+        <location line="+32"/>
         <source>Dimers any / 3&apos; (°C)</source>
         <translation>Dímeros qualquer / 3&apos; (°C)</translation>
     </message>
     <message>
-        <location line="-30"/>
-        <location line="+30"/>
+        <location line="-31"/>
+        <location line="+31"/>
         <source>Hairpin (°C)</source>
         <translation>Grampo (°C)</translation>
     </message>
     <message>
-        <location line="-11"/>
+        <location line="-12"/>
         <source>Reads %1 from %2; 3&apos; end ΔG %3 kcal/mol</source>
         <translation>Lê %1 a partir de %2; ΔG da extremidade 3&apos; %3 kcal/mol</translation>
     </message>
@@ -5171,14 +5183,14 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
         <translation>Sequência (5&apos;→3&apos;)</translation>
     </message>
     <message>
+        <location line="+0"/>
+        <source>Sites (strand, position)</source>
+        <translation>Sítios (fita, posição)</translation>
+    </message>
+    <message>
         <location line="+1"/>
         <source>3&apos; end ΔG (kcal/mol)</source>
         <translation>ΔG da extremidade 3&apos; (kcal/mol)</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Sites</source>
-        <translation>Sítios</translation>
     </message>
     <message>
         <location line="+0"/>
@@ -5186,23 +5198,74 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
         <translation>Notas</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="-116"/>
         <source>not checked (Primer3 stopped earlier)</source>
         <translation>não verificado (o Primer3 parou antes)</translation>
     </message>
+    <message numerus="yes">
+        <location line="-236"/>
+        <source>Tick the library primers to check with Primer3 (Tm, GC, self-dimers, hairpin, 3&apos; end stability); %n ticked. Binding sites on the template are shown at once; select rows to see them in the alignment.</source>
+        <translation>
+            <numerusform>Marque os primers da biblioteca a verificar com o Primer3 (Tm, GC, autodímeros, grampo, estabilidade da extremidade 3&apos;); %n marcado. Os sítios de ligação no molde aparecem na hora; selecione linhas para vê-los no alinhamento.</numerusform>
+            <numerusform>Marque os primers da biblioteca a verificar com o Primer3 (Tm, GC, autodímeros, grampo, estabilidade da extremidade 3&apos;); %n marcados. Os sítios de ligação no molde aparecem na hora; selecione linhas para vê-los no alinhamento.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>🔍 Check Ticked</source>
+        <translation>🔍 Verificar marcados</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Enter the target and press «Design» for PCR primer pairs.</source>
+        <translation>Informe o alvo e clique em «Projetar» para pares de primers de PCR.</translation>
+    </message>
     <message>
         <location line="+1"/>
-        <location line="+21"/>
+        <source>Enter the target(s) and press «Design» for sequencing primers.</source>
+        <translation>Informe o(s) alvo(s) e clique em «Projetar» para primers de sequenciamento.</translation>
+    </message>
+    <message>
+        <location line="+126"/>
+        <source>Tick the primers to check in the first column.</source>
+        <translation>Marque na primeira coluna os primers a verificar.</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <location line="+158"/>
         <source>Primer3: %1</source>
         <translation>Primer3: %1</translation>
     </message>
     <message>
-        <location line="-20"/>
+        <location line="-157"/>
         <source>no result</source>
         <translation>sem resultado</translation>
     </message>
     <message numerus="yes">
-        <location line="+14"/>
+        <location line="+126"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (fita %2), %n erro de pareamento</numerusform>
+            <numerusform>%1 (fita %2), %n erros de pareamento</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>reversa</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>direta</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>No binding site on the template (up to 2 mismatches, the last 8 bases exact)</source>
+        <translation>Nenhum sítio de ligação no molde (até 2 erros de pareamento, as últimas 8 bases exatas)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+20"/>
         <source>%n primer(s) checked</source>
         <translation>
             <numerusform>%n primer verificado</numerusform>
@@ -5218,22 +5281,17 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
         </translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Sites: binding sites on the reference (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Sítios: sítios de ligação na referência (até 2 incompatibilidades, as últimas 8 bases exatas).</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Sites: binding sites on the consensus (up to 2 mismatches, the last 8 bases exact).</source>
-        <translation>Sítios: sítios de ligação no consenso (até 2 incompatibilidades, as últimas 8 bases exatas).</translation>
-    </message>
-    <message>
-        <location line="+8"/>
+        <location line="+14"/>
         <source>Warning: %1</source>
         <translation>Aviso: %1</translation>
     </message>
     <message>
-        <location line="+89"/>
+        <location line="+17"/>
+        <source>Tick to check this primer with Primer3</source>
+        <translation>Marque para verificar este primer com o Primer3</translation>
+    </message>
+    <message>
+        <location line="+77"/>
         <source>reference</source>
         <translation>referência</translation>
     </message>
@@ -5378,16 +5436,21 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
     </message>
     <message>
         <location line="+1"/>
-        <source>Show the binding sites on the header and use the primer for vector trimming</source>
-        <translation>Mostrar os sítios de ligação no cabeçalho e usar o primer para aparar o vetor</translation>
+        <source>Show the binding sites in the «Primer sites» row and use the primer for vector trimming (the Primer3 check uses the selected rows instead)</source>
+        <translation>Mostrar os sítios de ligação na linha «PRIMERS» e usar o primer para aparar o vetor (a verificação com o Primer3 usa as linhas selecionadas)</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+3"/>
+        <source>Binding sites: + forward and − reverse strand, positions from 1 (up to 2 mismatches, the last 8 bases exact); double-click a row to show its first site</source>
+        <translation>Sítios de ligação: + fita direta e − reversa, posições a partir de 1 (até 2 erros de pareamento, as últimas 8 bases exatas); clique duplo numa linha mostra o primeiro sítio</translation>
+    </message>
+    <message>
+        <location line="+2"/>
         <source>Nearest-neighbor Tm with the «Tm conditions» (🎯 Primers menu)</source>
         <translation>Tm por vizinhos mais próximos com as «Condições de Tm» (menu 🎯 Primers)</translation>
     </message>
     <message>
-        <location line="+36"/>
+        <location line="+49"/>
         <source>Built-in primer (Addgene sequencing primers list): can be hidden, not removed</source>
         <translation>Primer integrado (lista de primers de sequenciamento da Addgene): pode ser ocultado, não removido</translation>
     </message>
@@ -5396,8 +5459,26 @@ Autodímeros E qualquer %5 / 3&apos; %6, D qualquer %7 / 3&apos; %8; par qualque
         <source>Added for this session (--primers): not saved</source>
         <translation>Adicionado para esta sessão (--primers): não é salvo</translation>
     </message>
+    <message numerus="yes">
+        <location line="+19"/>
+        <source>%1 (%2 strand), %n mismatch(es)</source>
+        <translation>
+            <numerusform>%1 (fita %2), %n erro de pareamento</numerusform>
+            <numerusform>%1 (fita %2), %n erros de pareamento</numerusform>
+        </translation>
+    </message>
     <message>
-        <location line="+13"/>
+        <location line="+1"/>
+        <source>reverse</source>
+        <translation>reversa</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>forward</source>
+        <translation>direta</translation>
+    </message>
+    <message>
+        <location line="+6"/>
         <source>built-in</source>
         <translation>integrado</translation>
     </message>

@@ -102,13 +102,14 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 ### 🎯 Primer Library & Binding Sites
 * **Library**: 23 built-in sequencing primers (names and sequences checked against the [Addgene list "Sequencing Primers"](https://www.addgene.org/mol-bio-reference/sequencing-primers/), revision of 22 October 2025) and your own primers — *Add*, *Paste*, *Import* / *Export FASTA*, *Remove*, show or hide. The library is shared by all projects and stored in the settings; `--primers <file>` adds primers for one session.
 * **Binding sites** on both strands (IUPAC codes allowed, up to 2 mismatches, the last 8 bases of the 3' end exact) in the **Primer sites** row — on the reference, or on the consensus without one; the tooltip shows the nearest-neighbour $T_m$ with the *Tm Conditions* (Na⁺ 50 mM, Mg²⁺ 1.5 mM, primer 250 nM by default).
+* **Primers tab**: the *Show* tick puts the primer's sites in the Primer sites row and uses it for vector trimming; *Sites (Ref)* and *Sites (Cons)* give the number of sites with their strand and positions (`+120–139`, `−436–455`, mismatches in the tooltip); a double-click shows the first site in the alignment.
 * **🎯 Primers** button: a click shows or hides the row; the arrow opens the Primers tab, the FASTA import, *Tm Conditions* and the primers for weak regions.
 
 ### 🛠 Primer Design (Primer3)
 * **🛠 Design Primers…** (Results toolbar, Primers tab, right-click menu) opens a window that stays open next to the alignment. The template is the consensus (primers avoid bases below Q20) or the reference; the target comes from the selection:
   * **PCR primers around the target** — product from the target length + 40 to + 400 bp by default, primers 18–20–25 nt, $T_m$ 57–60–63 °C, 5 pairs;
   * **Sequencing primers to cover the target** — one or several regions, usable read length 500 bp;
-  * **Check library primers** — $T_m$, GC, self-dimers, hairpin, 3'-end stability and the sites on the template.
+  * **Check library primers** — the whole library is listed at once with the binding sites on the template (strand and positions); tick the primers to check and press **🔍 Check Ticked** for $T_m$, GC, self-dimers, hairpin and 3'-end stability. *🔍 Check with Primer3* on the Primers tab ticks the rows selected there (all, when none is selected) and runs the check.
 * Selected results are drawn as dashed arrows in the Primer sites row (lane `PRIMER3:`); **🎯 Add to Library** names them `<project>_F1`, `<project>_R1`, …
 * **🛠 Sequencing Primers for Weak Regions…** (Coverage tab): the targets are the consensus regions read by fewer than 2 reads or with a mean quality below Q20.
 * $T_m$ here is calculated by Primer3 (SantaLucia 1998, counting 0.6 mM dNTPs that bind Mg²⁺) and is usually 1–2 °C lower than ChromaZ's own $T_m$ of the same primer. Primer3 is a separate program — see [External tools](#-external-tools).

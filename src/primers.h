@@ -39,6 +39,11 @@ bool isValidSequence(const QString &seq);
 // краями шаблона не считаются. Порядок — по началу сайта.
 std::vector<PrimerSite> findSites(const QString &templ, const QString &primer, int maxMismatches = 2, int anchor3 = 8);
 
+// Сайт для таблиц: «+120–139» (прямая цепь) или «−436–455» (обратная), позиции с 1.
+QString siteLabel(const PrimerSite &site);
+// Список сайтов: «+120–139, −436–455», после maxShown — «, …»; пусто — «—».
+QString sitesLabel(const std::vector<PrimerSite> &sites, int maxShown = 3);
+
 // Текст из буфера обмена: строки «имя<TAB>последовательность» (или «имя последовательность») либо FASTA.
 std::vector<Primer> parseText(const QString &text);
 QString toFasta(const std::vector<Primer> &primers);

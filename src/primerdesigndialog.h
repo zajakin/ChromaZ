@@ -31,7 +31,6 @@ public:
   enum Mode { Pcr = 0, Sequencing = 1, Check = 2 };
   struct Hooks {
     std::function<Primer3::Tool()> locate;                     // Primer3 с каталогом из настроек
-    std::function<std::vector<int>()> selectedLibraryPrimers;  // выбранные на вкладке «Primers»
     std::function<int(std::vector<Primer>)> addToLibrary;      // возвращает число добавленных
     std::function<QString()> projectName;                      // основа имён «<имя>_F1»; пусто — «Consensus»/«Reference»
     std::function<void()> showExternalTools;
@@ -51,6 +50,8 @@ public:
   void startDesign();                  // как кнопка «Design» / «Check»
   bool isRunning() const { return worker != nullptr; }
   int resultRows() const;
+  // Режим «Check library primers»: отметить для проверки эти праймеры библиотеки (пусто — все).
+  void setCheckedPrimers(const std::vector<int> &libraryIndexes);
 
 signals:
   void designFinished(bool ok);        // результаты (или ошибка) показаны
@@ -62,14 +63,23 @@ protected:
 
 private:
   struct Job;
+  // Строка режима проверки: праймер библиотеки, его сайты на шаблоне и результат Primer3.
   struct CheckItem {
     QString name, seq, problem;        // problem — почему Primer3 не проверяет (пусто — проверяет)
-    int record = -1;                   // номер записи в ответе Primer3
-    int sites = 0;                     // сайтов на шаблоне (Primers::findSites)
+    int library = -1;                  // номер в библиотеке
+    bool ticked = true;                // отмечен для проверки
+    std::vector<PrimerSite> sites;     // на шаблоне resultTemplate
+    bool done = false;                 // проверен (oligo или error)
+    Primer3::Oligo oligo;
+    QString error;
+    QString key() const { return name + QLatin1Char('\n') + seq; }
   };
   struct RowRef { int pair = -1; int oligo = -1; bool right = false; int check = -1; int number = 0; };
 
   void refreshTemplates();
+  void rebuildCheckList();             // библиотека → checkItems (отметки и результаты сохраняются)
+  void onModeChanged();
+  void setStatus(const QString &text, bool error = false);
   void updateModeUi();
   void updateConditions();
   void onTemplateChanged();
@@ -94,6 +104,7 @@ private:
   QDoubleSpinBox *tmMin = nullptr, *tmOpt = nullptr, *tmMax = nullptr;
   QLabel *checkInfo = nullptr, *condLabel = nullptr, *status = nullptr;
   QPushButton *runBtn = nullptr, *cancelBtn = nullptr, *addBtn = nullptr, *copyBtn = nullptr;
+  QPushButton *tickAllBtn = nullptr, *tickNoneBtn = nullptr;
   QTableWidget *table = nullptr;
 
   QThread *worker = nullptr;

@@ -13,6 +13,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 ### Changed
 - Selecting a sequence: dragging past the window edge scrolls the view and keeps selecting; Shift + click and Shift + ←/→ extend the selection (Ctrl + Shift — 10 bases), and the view follows the cursor.
+- Primer check: *Design Primers → Check library primers* lists the whole library at once with the binding sites on the template; the primers to check are ticked in the window itself (*🔍 Check with Primer3* on the Primers tab ticks the rows selected there), and the «Show» tick no longer decides what is checked. The binding sites in the window and in the Sites columns of the Primers tab show their strand and positions (`+120–139`, `−436–455`); a double-click on the tab shows the first site. Switching the task clears the old results, and errors are shown in red.
 - Several ChromaZ windows can be open at once; every window autosaves to its own file, and all of them are offered for restore after a crash.
 
 ## [1.1.0] — 2026-12-02

@@ -4851,6 +4851,14 @@ int ContigWidget::countPrimerSites(int primerIndex, int source) const {
   return static_cast<int>(Primers::findSites(templ, primerLibrary[static_cast<size_t>(primerIndex)].seq).size());
 }
 
+std::vector<PrimerSite> ContigWidget::primerSitesOf(int primerIndex, int source) const {
+  if (primerIndex < 0 || primerIndex >= static_cast<int>(primerLibrary.size())) return {};
+  if (source == 0 && !hasUserReference()) return {};
+  const QString &templ = source == 0 ? refCoords().ungapped : consCoords().ungapped;
+  if (templ.isEmpty()) return {};
+  return Primers::findSites(templ, primerLibrary[static_cast<size_t>(primerIndex)].seq);
+}
+
 void ContigWidget::setShowPrimerSites(bool visible) {
   if (showPrimerSites == visible) return;
   showPrimerSites = visible;

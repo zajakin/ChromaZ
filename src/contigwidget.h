@@ -238,6 +238,8 @@ public:
   int primerSitesSource() const;                 // 0 — референс, 1 — консенсус
   const std::vector<PrimerSite> &primerSites() const { return primerSiteCache.sites; }
   int countPrimerSites(int primerIndex, int source) const;   // -1 — нет шаблона
+  // Сайты праймера библиотеки на шаблоне source (без гэпов); пусто — нет сайтов или шаблона.
+  std::vector<PrimerSite> primerSitesOf(int primerIndex, int source) const;
   // Подбор праймеров (шаг 6.16). Шаблон: source 1 — консенсус, 0 — пользовательский референс; без гэпов.
   QString templateSequence(int source) const;
   // Качество оснований консенсуса (ConsensusResult::quality по его основаниям); у референса — пусто.
