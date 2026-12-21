@@ -305,11 +305,12 @@
     <message>
         <location line="-4441"/>
         <location line="+4441"/>
+        <location line="+552"/>
         <source>Reference</source>
         <translation>Referenz</translation>
     </message>
     <message>
-        <location line="-4436"/>
+        <location line="-4988"/>
         <source>Enzyme</source>
         <translation>Enzym</translation>
     </message>
@@ -2297,7 +2298,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     <name>MainWindow</name>
     <message>
         <location filename="../alignjob.cpp" line="-585"/>
-        <location filename="../mainwindow.cpp" line="+77"/>
+        <location filename="../mainwindow.cpp" line="+79"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Overlap (wie CAP3)</translation>
     </message>
@@ -2395,12 +2396,12 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1614"/>
+        <location line="+1624"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger-Alignment und Contig-Editor</translation>
     </message>
     <message>
-        <location line="-1584"/>
+        <location line="-1594"/>
         <source>Match %1 of %2</source>
         <translation>Treffer %1 von %2</translation>
     </message>
@@ -2411,12 +2412,12 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1730"/>
+        <location line="+1740"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location line="-1723"/>
+        <location line="-1733"/>
         <source>Aligning…</source>
         <translation>Alignment läuft…</translation>
     </message>
@@ -2517,14 +2518,14 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1666"/>
+        <location line="+1676"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nichts exportiert: Es gibt keine Konsensussequenz, oder die Datei konnte nicht geschrieben werden:
 </translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1673"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Annotiertes GenBank exportieren (.gbk)...</translation>
     </message>
@@ -2915,24 +2916,24 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1522"/>
+        <location line="+1532"/>
         <source>📋 Differences</source>
         <translation>📋 Unterschiede</translation>
     </message>
     <message>
-        <location line="-1520"/>
+        <location line="-1530"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Unterschiede exportieren (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+310"/>
-        <location line="+1208"/>
+        <location line="+318"/>
+        <location line="+1210"/>
         <source>🎯 Primers</source>
         <translation>🎯 Primer</translation>
     </message>
     <message>
-        <location line="-1515"/>
+        <location line="-1525"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Bindestellen der Bibliotheksprimer zeigen oder ausblenden (auf der Referenz, ohne Referenz auf dem Konsensus)</translation>
     </message>
@@ -2988,13 +2989,13 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+15"/>
-        <location line="+275"/>
-        <location line="+1222"/>
+        <location line="+283"/>
+        <location line="+1224"/>
         <source>➡ ORFs</source>
         <translation>➡ ORFs</translation>
     </message>
     <message>
-        <location line="-1495"/>
+        <location line="-1505"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>ORF-Pfeile der Referenz und des Konsensus zeigen oder ausblenden (die Buchstabenzeilen ORF A und ORF B bleiben)</translation>
     </message>
@@ -3010,6 +3011,17 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+6"/>
+        <location line="+1497"/>
+        <source>🌳 Tree</source>
+        <translation>🌳 Baum</translation>
+    </message>
+    <message>
+        <location line="-1496"/>
+        <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
+        <translation>Phylogenetischer Baum der Contig-Reads (Neighbor-Joining oder UPGMA) im Analysebereich</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>➡ ORFs Tab</source>
         <translation>➡ Reiter „ORFs“</translation>
     </message>
@@ -3196,12 +3208,12 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>📤 Export</source>
         <translation>📤 Export</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-201"/>
         <source>&amp;Edit</source>
         <translation>&amp;Bearbeiten</translation>
     </message>
@@ -3246,7 +3258,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
         <translation>A&amp;nalyse</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>&amp;Speech</source>
         <translation>&amp;Sprachausgabe</translation>
     </message>
@@ -3432,12 +3444,12 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
     </message>
     <message>
         <location line="+7"/>
-        <location line="+807"/>
+        <location line="+808"/>
         <source>Find bases...</source>
         <translation>Basen suchen...</translation>
     </message>
     <message>
-        <location line="-796"/>
+        <location line="-797"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Suchoptionen: IUPAC-Codes, Fehlpaarungen, Protein</translation>
     </message>
@@ -3452,7 +3464,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
         <translation>Ergebnisse und Annotationen</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>Text-to-Speech Controls</source>
         <translation>Vorlesen</translation>
     </message>
@@ -4032,7 +4044,7 @@ Der Pfeil öffnet die Trimm-Einstellungen.</translation>
         <translation>Tm, GC, Selbstdimere, Haarnadel und 3&apos;-Endstabilität der ausgewählten Primer (aller gezeigten, wenn keiner ausgewählt ist), berechnet von Primer3</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Lesezeichen</translation>
     </message>
@@ -4057,7 +4069,7 @@ Der Pfeil öffnet die Trimm-Einstellungen.</translation>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+259"/>
         <source>Find Sequence</source>
         <translation>Sequenz suchen</translation>
     </message>
@@ -5573,6 +5585,180 @@ Selbstdimere L beliebig %5 / 3&apos; %6, R beliebig %7 / 3&apos; %8; Paar belieb
         <location line="+4"/>
         <source>%1 failed (exit code %2)%3</source>
         <translation>%1 ist fehlgeschlagen (Exitcode %2)%3</translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message>
+        <location filename="../treetab.cpp" line="+168"/>
+        <source>Neighbor-Joining</source>
+        <translation>Neighbor-Joining</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Neighbor-Joining: unrooted tree, rooted at the reference or at the midpoint; UPGMA: rooted tree that assumes a constant rate</source>
+        <translation>Neighbor-Joining: ungewurzelter Baum, gewurzelt an der Referenz oder in der Mitte des längsten Pfads; UPGMA: gewurzelter Baum mit Annahme einer konstanten Rate</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Jukes–Cantor</source>
+        <translation>Jukes–Cantor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>p-distance</source>
+        <translation>p-Distanz</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance: share of differing bases (p-distance) or its Jukes–Cantor correction for multiple substitutions. Only columns where both sequences have A, C, G or T are compared</source>
+        <translation>Distanz: Anteil abweichender Basen (p-Distanz) oder deren Jukes–Cantor-Korrektur für Mehrfachsubstitutionen. Verglichen werden nur Spalten, in denen beide Sequenzen A, C, G oder T haben</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> Min overlap:</source>
+        <translation> Min. Überlappung:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> bp</source>
+        <translation> bp</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fewest compared columns for a pair of sequences; sequences that overlap less are left out of the tree</source>
+        <translation>Mindestzahl verglichener Spalten für ein Sequenzpaar; Sequenzen mit geringerer Überlappung bleiben außerhalb des Baums</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reference</source>
+        <translation>Referenz</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reference to the tree and root the Neighbor-Joining tree at it</source>
+        <translation>Die Referenz in den Baum aufnehmen und den Neighbor-Joining-Baum an ihr wurzeln</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reads below the line</source>
+        <translation>Reads unter der Linie</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reads below the red line (not in the contig), in red</source>
+        <translation>Die Reads unter der roten Linie (nicht im Contig) in Rot hinzufügen</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>📤 Export</source>
+        <translation>📤 Export</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Copy Newick</source>
+        <translation>Newick kopieren</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Newick...</source>
+        <translation>Newick speichern...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Image (PNG, PDF)...</source>
+        <translation>Bild speichern (PNG, PDF)...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy Distance Matrix</source>
+        <translation>Distanzmatrix kopieren</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Too many sequences for a tree: %1 (at most %2)</source>
+        <translation>Zu viele Sequenzen für einen Baum: %1 (höchstens %2)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation>
+            <numerusform>Ein Baum braucht mindestens 2 Sequenzen mit einer Überlappung von %n Spalte oder mehr</numerusform>
+            <numerusform>Ein Baum braucht mindestens 2 Sequenzen mit einer Überlappung von %n Spalten oder mehr</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation>
+            <numerusform>%n Sequenz</numerusform>
+            <numerusform>%n Sequenzen</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>rooted at the reference</source>
+        <translation>an der Referenz gewurzelt</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>midpoint root</source>
+        <translation>Mittelpunktwurzel</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>scale: substitutions per site</source>
+        <translation>Maßstab: Substitutionen pro Position</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>scale: differences per site</source>
+        <translation>Maßstab: Unterschiede pro Position</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not in the tree (overlap &lt; %1 bp): %2</source>
+        <translation>nicht im Baum (Überlappung &lt; %1 bp): %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Save Tree (Newick)</source>
+        <translation>Baum speichern (Newick)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newick (*.nwk *.newick *.tree);;All Files (*)</source>
+        <translation>Newick (*.nwk *.newick *.tree);;Alle Dateien (*)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+49"/>
+        <source>Save Tree</source>
+        <translation>Baum speichern</translation>
+    </message>
+    <message>
+        <location line="-49"/>
+        <location line="+49"/>
+        <source>Could not write %1</source>
+        <translation>%1 konnte nicht geschrieben werden</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Save Tree Image</source>
+        <translation>Baumbild speichern</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG Image (*.png);;PDF (*.pdf)</source>
+        <translation>PNG-Bild (*.png);;PDF (*.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>TreeView</name>
+    <message>
+        <location line="-203"/>
+        <source>Click to show the sequence in the alignment</source>
+        <translation>Klicken, um die Sequenz im Alignment zu zeigen</translation>
     </message>
 </context>
 <context>

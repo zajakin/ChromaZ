@@ -10,6 +10,7 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QLocale>
+#include <QSaveFile>
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QDir>
@@ -55,6 +56,7 @@
 #include "labcalcdialog.h"
 #include "primer3.h"
 #include "orfstab.h"
+#include "treetab.h"
 #include "bookmarkstab.h"
 #include "i18n.h"
 #include "uifont.h"
@@ -848,6 +850,14 @@ void MainWindow::createActions() {
     a->setCheckable(true);
     connect(a, &QAction::toggled, this, [this, s](bool on) { contigWidget->setShowOrfArrows(s, on); writeSettings(); });
   }
+  actTreeTab = new QAction(tr("🌳 Tree"), this);
+  actTreeTab->setToolTip(tr("Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel"));
+  connect(actTreeTab, &QAction::triggered, this, [this]() {
+    if (!analysisDock || !treeTab) return;
+    analysisDock->show();
+    analysisDock->raise();
+    analysisTabs->setCurrentWidget(treeTab);
+  });
   actOrfsTab = new QAction(tr("➡ ORFs Tab"), this);
   connect(actOrfsTab, &QAction::triggered, this, &MainWindow::showOrfsTab);
   actOrfMinLength = new QAction(tr("Min ORF Length..."), this);
@@ -1111,6 +1121,7 @@ void MainWindow::createMenus() {
   QMenu *orfsMenu = analysisMenu->addMenu(tr("➡ ORFs"));
   orfsMenu->addAction(actOrfsTab);
   orfsMenu->addAction(actOrfMinLength);
+  analysisMenu->addAction(actTreeTab);
   analysisMenu->addSeparator();
   analysisMenu->addAction(actPrevSnp);
   analysisMenu->addAction(actNextSnp);
@@ -1467,6 +1478,7 @@ void MainWindow::createToolBars() {
   orfMenu->addAction(actOrfMinLength);
   orfButton->setMenu(orfMenu);
   resultsBar->addWidget(orfButton);
+  resultsBar->addAction(actTreeTab);
   auto *bookmarkButton = new QToolButton(this);
   bookmarkButton->setDefaultAction(actToggleBookmark);
   bookmarkButton->setPopupMode(QToolButton::MenuButtonPopup);
@@ -2333,6 +2345,12 @@ void MainWindow::createAnalysisDock() {
   analysisTabs->addTab(orfsTab, tr("➡ ORFs"));
   connect(contigWidget, &ContigWidget::orfsChanged, orfsTab, &OrfsTab::markStale);
   connect(orfsTab, &OrfsTab::settingsChanged, this, &MainWindow::writeSettings);
+  treeTab = new TreeTab(contigWidget, analysisTabs);
+  treeTab->setObjectName("TreeTab");
+  analysisTabs->addTab(treeTab, tr("🌳 Tree"));
+  connect(contigWidget, &ContigWidget::consensusUpdated, treeTab, &TreeTab::markStale);
+  connect(contigWidget, &ContigWidget::userReferenceChanged, treeTab, &TreeTab::markStale);
+  connect(contigWidget, &ContigWidget::minIdentityThresholdChanged, treeTab, &TreeTab::markStale);
   bookmarksTab = new BookmarksTab(contigWidget, analysisTabs);
   bookmarksTab->setObjectName("BookmarksTab");
   analysisTabs->addTab(bookmarksTab, tr("🔖 Bookmarks"));
@@ -2580,6 +2598,42 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
       if (!contigWidget->hasUserReference())
         reportError("Export", "--export-diff compares the consensus with a reference: add --reference <file> (or open a project with a reference).");
       else reportOutput(contigWidget->exportDifferencesTsv(f), f, "differences");
+    });
+  }
+  if (p.isSet("export-tree")) {
+    const QString f = p.value("export-tree");
+    cliSteps.push_back([this, f, reportOutput]() {
+      // Как вкладка «🌳 Tree» по умолчанию: NJ, Джукс — Кантор, перекрытие ≥ 50, корень — референс.
+      const std::vector<ContigWidget::TreeRow> rows = contigWidget->treeRows(true, false);
+      std::vector<QString> seqs;
+      QStringList names;
+      int outgroup = -1;
+      for (size_t i = 0; i < rows.size(); ++i) {
+        seqs.push_back(rows[i].row);
+        if (rows[i].kind == ContigWidget::TreeRow::Reference) outgroup = static_cast<int>(i);
+      }
+      const PhyloTree::Result res = PhyloTree::build(seqs, PhyloTree::Model::JukesCantor, PhyloTree::Method::NeighborJoining,
+                                                     PhyloTree::kDefaultMinOverlap, outgroup);
+      if (res.kept.size() < 2) {
+        reportError("Export", "--export-tree needs at least 2 sequences that overlap by 50 columns or more.");
+        return;
+      }
+      for (int k : res.kept) names << (rows[static_cast<size_t>(k)].kind == ContigWidget::TreeRow::Reference
+                                           ? QStringLiteral("Reference") : rows[static_cast<size_t>(k)].name);
+      QSaveFile out(f);
+      bool ok = out.open(QIODevice::WriteOnly | QIODevice::Text);
+      if (ok) {
+        out.write((PhyloTree::newick(res.tree, names) + QLatin1Char('\n')).toUtf8());
+        ok = out.commit();
+      }
+      reportOutput(ok, f, "tree (Newick)");
+      QStringList left;
+      for (size_t i = 0; i < rows.size(); ++i)
+        if (std::find(res.kept.begin(), res.kept.end(), static_cast<int>(i)) == res.kept.end())
+          left << (rows[i].kind == ContigWidget::TreeRow::Reference ? QStringLiteral("Reference") : rows[i].name);
+      if (!left.isEmpty())
+        std::printf("ChromaZ: not in the tree (overlap with the others < 50 columns): %s\n",
+                    left.join(QStringLiteral(", ")).toLocal8Bit().constData());
     });
   }
   if (p.isSet("export-ph")) {

@@ -86,6 +86,7 @@ What changed in each version is listed in [CHANGELOG.md](CHANGELOG.md).
 * **🗂 Analysis Panel** (bottom dock) with tabs:
   * **Coverage** — the mini-map (read depth, Phred strip, a GC band in a 50-bp window from blue 0 % through white 50 % to red 100 %, SNP and heteroplasmy ticks, the visible region; click or drag to navigate) and statistics (covered columns, depth, low-quality columns, total GC); the **🛠 Sequencing Primers for Weak Regions…** button;
   * **Differences**, **Primers**, **ORFs**, **Bookmarks** — described below.
+  * **🌳 Tree** (also the toolbar button and *Analysis → 🌳 Tree*) — a phylogenetic tree of the contig reads: Neighbor-Joining (rooted at the reference or at the midpoint) or UPGMA on Jukes–Cantor or p-distances. Only the alignment columns where both sequences have A, C, G or T are compared; a sequence that overlaps another by fewer than *Min overlap* columns (50) is left out and named above the tree. Optionally the reference and the reads below the red line (in red). A click on a name shows the read in the alignment; *📤 Export* copies or saves the tree in Newick, saves it as PNG or PDF, or copies the distance matrix.
 * **Header rows** (*View → Header Rows*): the reference, its annotations (up to 3 lanes), primer sites, ORF arrows, the six frames of the reference (ORF A), the consensus with its primer sites and ORF arrows, the six frames of the consensus (ORF B).
 * **🔤 Bases Only** (*Results & Annotations* toolbar, *View* menu) hides the chromatograms: each read becomes a low row of base letters with the quality bar, and the differences are easier to see. Press it again to show the traces; they are shown by default.
 
@@ -253,6 +254,7 @@ Files and options are applied right after start-up (also in the app: **Help → 
 | `--export-consensus-fastq <file>` | The consensus with its quality as FASTQ |
 | `--export-diff <file>` | Differences of the consensus from the reference as TSV (needs `--reference`) |
 | `--export-ph <file>` | Heteroplasmy report as TSV (with the current thresholds, also without `--heteroplasmy`) |
+| `--export-tree <file>` | Neighbor-Joining tree of the contig reads in Newick (Jukes–Cantor, overlap ≥ 50 columns; the reference, if loaded, as the root) |
 | `--save-project <file>` | Save the resulting workspace |
 | `--quit` | Exit after the requested steps (batch mode; use `QT_QPA_PLATFORM=offscreen` without a display) |
 | `-h, --help`, `-v, --version` | Help / version |

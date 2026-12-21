@@ -159,11 +159,13 @@ private:
   QAction *actLabCalc = nullptr;            // «🧮 Calculators» (шаг 6.17)
   class LabCalcDialog *labCalc = nullptr;
   QString primer3Dir;                        // каталог Primer3, выбранный в «External Tools» (пусто — искать)
+  class TreeTab *treeTab = nullptr;          // вкладка «🌳 Tree»
   class OrfsTab *orfsTab = nullptr;          // вкладка «ORFs» (шаг 6.8)
   QAction *actToggleOrfArrows = nullptr;
   QAction *actOrfArrowsRef = nullptr;
   QAction *actOrfArrowsCons = nullptr;
   QAction *actOrfsTab = nullptr;
+  QAction *actTreeTab = nullptr;
   QAction *actOrfMinLength = nullptr;
   QAction *actExportDiff = nullptr;
   MiniMapWidget *miniMap = nullptr;

@@ -305,11 +305,12 @@
     <message>
         <location line="-4441"/>
         <location line="+4441"/>
+        <location line="+552"/>
         <source>Reference</source>
         <translation>संदर्भ</translation>
     </message>
     <message>
-        <location line="-4436"/>
+        <location line="-4988"/>
         <source>Enzyme</source>
         <translation>एंजाइम</translation>
     </message>
@@ -2297,7 +2298,7 @@ Zoom out or select fewer columns and try again.</source>
     <name>MainWindow</name>
     <message>
         <location filename="../alignjob.cpp" line="-585"/>
-        <location filename="../mainwindow.cpp" line="+77"/>
+        <location filename="../mainwindow.cpp" line="+79"/>
         <source>Overlap (CAP3-style)</source>
         <translation>ओवरलैप (CAP3 जैसा)</translation>
     </message>
@@ -2395,12 +2396,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1614"/>
+        <location line="+1624"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger संरेखण और कॉन्टिग संपादक</translation>
     </message>
     <message>
-        <location line="-1584"/>
+        <location line="-1594"/>
         <source>Match %1 of %2</source>
         <translation>%2 में से मिलान %1</translation>
     </message>
@@ -2411,12 +2412,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1730"/>
+        <location line="+1740"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="-1723"/>
+        <location line="-1733"/>
         <source>Aligning…</source>
         <translation>संरेखण हो रहा है…</translation>
     </message>
@@ -2517,14 +2518,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1666"/>
+        <location line="+1676"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>कुछ निर्यात नहीं हुआ: कंसेंसस अनुक्रम नहीं है या फ़ाइल नहीं लिखी जा सकी:
 </translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1673"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 एनोटेशन सहित GenBank निर्यात करें (.gbk)...</translation>
     </message>
@@ -2915,24 +2916,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1522"/>
+        <location line="+1532"/>
         <source>📋 Differences</source>
         <translation>📋 अंतर</translation>
     </message>
     <message>
-        <location line="-1520"/>
+        <location line="-1530"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 अंतर निर्यात करें (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+310"/>
-        <location line="+1208"/>
+        <location line="+318"/>
+        <location line="+1210"/>
         <source>🎯 Primers</source>
         <translation>🎯 प्राइमर</translation>
     </message>
     <message>
-        <location line="-1515"/>
+        <location line="-1525"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>लाइब्रेरी प्राइमरों के बंधन स्थल दिखाएँ या छिपाएँ (संदर्भ पर, या उसके न होने पर कंसेंसस पर)</translation>
     </message>
@@ -2988,13 +2989,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+275"/>
-        <location line="+1222"/>
+        <location line="+283"/>
+        <location line="+1224"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1495"/>
+        <location line="-1505"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>संदर्भ और कंसेंसस के ORF तीर दिखाएँ या छिपाएँ (अक्षर पंक्तियाँ ORF A और ORF B बनी रहती हैं)</translation>
     </message>
@@ -3010,6 +3011,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
+        <location line="+1497"/>
+        <source>🌳 Tree</source>
+        <translation>🌳 ट्री</translation>
+    </message>
+    <message>
+        <location line="-1496"/>
+        <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
+        <translation>विश्लेषण पैनल में कॉन्टिग रीड्स का फ़ाइलोजेनेटिक ट्री (Neighbor-Joining या UPGMA)</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>➡ ORFs Tab</source>
         <translation>➡ «ORF» टैब</translation>
     </message>
@@ -3196,12 +3208,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>📤 Export</source>
         <translation>📤 निर्यात</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-201"/>
         <source>&amp;Edit</source>
         <translation>संपादन(&amp;E)</translation>
     </message>
@@ -3246,7 +3258,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>विश्लेषण(&amp;N)</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>&amp;Speech</source>
         <translation>वाणी(&amp;S)</translation>
     </message>
@@ -3432,12 +3444,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+807"/>
+        <location line="+808"/>
         <source>Find bases...</source>
         <translation>बेस खोजें...</translation>
     </message>
     <message>
-        <location line="-796"/>
+        <location line="-797"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>खोज विकल्प: IUPAC कोड, बेमेल, प्रोटीन</translation>
     </message>
@@ -3452,7 +3464,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>परिणाम और एनोटेशन</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>Text-to-Speech Controls</source>
         <translation>पढ़कर सुनाने के नियंत्रण</translation>
     </message>
@@ -4032,7 +4044,7 @@ The arrow opens Trim Settings.</source>
         <translation>चुने हुए प्राइमरों (कोई न चुना हो तो सभी दिखाए गए) के Tm, GC, स्व-डाइमर, हेयरपिन और 3&apos; सिरे की स्थिरता, Primer3 द्वारा गणना</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 बुकमार्क</translation>
     </message>
@@ -4057,7 +4069,7 @@ The arrow opens Trim Settings.</source>
         <translation>बंद करें</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+259"/>
         <source>Find Sequence</source>
         <translation>अनुक्रम खोजें</translation>
     </message>
@@ -5573,6 +5585,180 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <location line="+4"/>
         <source>%1 failed (exit code %2)%3</source>
         <translation>%1 विफल रहा (निकास कोड %2)%3</translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message>
+        <location filename="../treetab.cpp" line="+168"/>
+        <source>Neighbor-Joining</source>
+        <translation>Neighbor-Joining</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Neighbor-Joining: unrooted tree, rooted at the reference or at the midpoint; UPGMA: rooted tree that assumes a constant rate</source>
+        <translation>Neighbor-Joining: बिना जड़ वाला ट्री, जिसकी जड़ संदर्भ पर या सबसे लंबे पथ के मध्य में रखी जाती है; UPGMA: जड़ वाला ट्री जो स्थिर दर मानता है</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Jukes–Cantor</source>
+        <translation>Jukes–Cantor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>p-distance</source>
+        <translation>p-दूरी</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance: share of differing bases (p-distance) or its Jukes–Cantor correction for multiple substitutions. Only columns where both sequences have A, C, G or T are compared</source>
+        <translation>दूरी: भिन्न बेसों का अनुपात (p-दूरी) या बहु-प्रतिस्थापन के लिए उसका Jukes–Cantor सुधार। केवल वे कॉलम तुलना किए जाते हैं जहाँ दोनों अनुक्रमों में A, C, G या T हो</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> Min overlap:</source>
+        <translation> न्यूनतम ओवरलैप:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> bp</source>
+        <translation> bp</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fewest compared columns for a pair of sequences; sequences that overlap less are left out of the tree</source>
+        <translation>अनुक्रमों की एक जोड़ी के लिए तुलना किए गए कॉलमों की न्यूनतम संख्या; कम ओवरलैप वाले अनुक्रम ट्री में शामिल नहीं होते</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reference</source>
+        <translation>संदर्भ</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reference to the tree and root the Neighbor-Joining tree at it</source>
+        <translation>संदर्भ को ट्री में जोड़ें और Neighbor-Joining ट्री की जड़ उस पर रखें</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reads below the line</source>
+        <translation>रेखा के नीचे के रीड्स</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reads below the red line (not in the contig), in red</source>
+        <translation>लाल रेखा के नीचे के रीड्स (कॉन्टिग में नहीं) लाल रंग में जोड़ें</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>📤 Export</source>
+        <translation>📤 निर्यात</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Copy Newick</source>
+        <translation>Newick कॉपी करें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Newick...</source>
+        <translation>Newick सहेजें...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Image (PNG, PDF)...</source>
+        <translation>छवि सहेजें (PNG, PDF)...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy Distance Matrix</source>
+        <translation>दूरी मैट्रिक्स कॉपी करें</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Too many sequences for a tree: %1 (at most %2)</source>
+        <translation>ट्री के लिए बहुत अधिक अनुक्रम: %1 (अधिकतम %2)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation>
+            <numerusform>ट्री के लिए कम से कम 2 अनुक्रम चाहिए जिनका ओवरलैप %n कॉलम या अधिक हो</numerusform>
+            <numerusform>ट्री के लिए कम से कम 2 अनुक्रम चाहिए जिनका ओवरलैप %n कॉलम या अधिक हो</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation>
+            <numerusform>%n अनुक्रम</numerusform>
+            <numerusform>%n अनुक्रम</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>rooted at the reference</source>
+        <translation>जड़ संदर्भ पर</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>midpoint root</source>
+        <translation>मध्य-बिंदु जड़</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>scale: substitutions per site</source>
+        <translation>स्केल: प्रति स्थान प्रतिस्थापन</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>scale: differences per site</source>
+        <translation>स्केल: प्रति स्थान अंतर</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not in the tree (overlap &lt; %1 bp): %2</source>
+        <translation>ट्री में नहीं (ओवरलैप &lt; %1 bp): %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Save Tree (Newick)</source>
+        <translation>ट्री सहेजें (Newick)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newick (*.nwk *.newick *.tree);;All Files (*)</source>
+        <translation>Newick (*.nwk *.newick *.tree);;सभी फ़ाइलें (*)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+49"/>
+        <source>Save Tree</source>
+        <translation>ट्री सहेजें</translation>
+    </message>
+    <message>
+        <location line="-49"/>
+        <location line="+49"/>
+        <source>Could not write %1</source>
+        <translation>%1 नहीं लिखा जा सका</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Save Tree Image</source>
+        <translation>ट्री की छवि सहेजें</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG Image (*.png);;PDF (*.pdf)</source>
+        <translation>PNG छवि (*.png);;PDF (*.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>TreeView</name>
+    <message>
+        <location line="-203"/>
+        <source>Click to show the sequence in the alignment</source>
+        <translation>संरेखण में अनुक्रम दिखाने के लिए क्लिक करें</translation>
     </message>
 </context>
 <context>

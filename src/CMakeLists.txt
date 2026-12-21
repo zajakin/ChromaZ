@@ -97,6 +97,8 @@ add_executable(ChromaZ WIN32
     primer3.h
     orfs.cpp
     orfs.h
+    phylotree.cpp
+    phylotree.h
     seqsearch.cpp
     seqsearch.h
     seqexport.cpp
@@ -151,6 +153,8 @@ add_executable(ChromaZ WIN32
     labcalcdialog.h
     orfstab.cpp
     orfstab.h
+    treetab.cpp
+    treetab.h
     bookmarkstab.cpp
     bookmarkstab.h
     gelmath.h
@@ -291,6 +295,8 @@ add_executable(ChromaZTests
     primer3.h
     orfs.cpp
     orfs.h
+    phylotree.cpp
+    phylotree.h
     seqsearch.cpp
     seqsearch.h
     seqexport.cpp

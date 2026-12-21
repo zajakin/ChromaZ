@@ -64,7 +64,7 @@
 <context>
     <name>MainWindow</name>
     <message numerus="yes">
-        <location filename="../mainwindow.cpp" line="+711"/>
+        <location filename="../mainwindow.cpp" line="+713"/>
         <source>Heteroplasmy: double peaks in %n column(s)</source>
         <translation>
             <numerusform>Heteroplasmy: double peaks in %n column</numerusform>
@@ -72,7 +72,7 @@
         </translation>
     </message>
     <message numerus="yes">
-        <location line="+857"/>
+        <location line="+867"/>
         <source>, %n primer(s) added to the library</source>
         <translation>
             <numerusform>, %n primer added to the library</numerusform>
@@ -244,6 +244,25 @@ Restore them?</numerusform>
         <translation>
             <numerusform>%n primer, %1 shown</numerusform>
             <numerusform>%n primers, %1 shown</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message numerus="yes">
+        <location filename="../treetab.cpp" line="+279"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
         </translation>
     </message>
 </context>

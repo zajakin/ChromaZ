@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <atomic>
 #include <random>
+#include <set>
 #include "../ab1parser.h"
 #include "../alignmentengine.h"
 #include "../alignjob.h"
@@ -29,6 +30,7 @@
 #include "../variants.h"
 #include "../primers.h"
 #include "../orfs.h"
+#include "../phylotree.h"
 #include "../seqsearch.h"
 #include "../seqexport.h"
 #include "../primer3.h"
@@ -2584,6 +2586,95 @@ class TestChromaZ : public QObject {
     QCOMPARE(I18n::nativeName("zh_CN"), QString("简体中文"));
     QCOMPARE(I18n::nativeName("pt_BR"), QString("Português (Brasil)"));
     QCOMPARE(I18n::current(), QString("en"));   // в тестах перевод не ставится
+  }
+
+  // ---- филогенетическое дерево (вкладка «🌳 Tree») ----
+  static PhyloTree::Matrix matrixOf(int n, const std::vector<double> &upper) {
+    PhyloTree::Matrix m;
+    m.n = n;
+    m.d.assign(static_cast<size_t>(n) * n, 0.0);
+    m.sites.assign(static_cast<size_t>(n) * n, 100);
+    size_t k = 0;
+    for (int i = 0; i < n; ++i)
+      for (int j = i + 1; j < n; ++j) m.d[static_cast<size_t>(i) * n + j] = m.d[static_cast<size_t>(j) * n + i] = upper[k++];
+    return m;
+  }
+  static std::set<int> leavesUnder(const PhyloTree::Tree &t, int node) {
+    std::set<int> out;
+    std::vector<int> st{node};
+    while (!st.empty()) {
+      const int x = st.back();
+      st.pop_back();
+      const PhyloTree::Node &nd = t.nodes[static_cast<size_t>(x)];
+      if (nd.children.empty()) out.insert(nd.leaf);
+      for (int c : nd.children) st.push_back(c);
+    }
+    return out;
+  }
+
+  void testTreeDistances() {
+    // Гэпы, N, пробелы и концы строк не сравниваются; регистр не важен.
+    const auto m = PhyloTree::distances({"ACGTACGTAC", "acgtacgtaa", "--GTNCGTAC-", "------------TTTT"}, PhyloTree::Model::PDistance);
+    QCOMPARE(m.sitesAt(0, 1), 10);
+    QVERIFY(qAbs(m.at(0, 1) - 0.1) < 1e-12);
+    QCOMPARE(m.sitesAt(0, 2), 7);
+    QCOMPARE(m.at(0, 2), 0.0);
+    QCOMPARE(m.sitesAt(0, 3), 0);
+    QCOMPARE(m.at(0, 3), -1.0);
+    const auto jc = PhyloTree::distances({"ACGTACGTAC", "ACGTACGTAA"}, PhyloTree::Model::JukesCantor);
+    QVERIFY(qAbs(jc.at(0, 1) - (-0.75 * std::log(1 - 4.0 / 3 * 0.1))) < 1e-12);
+    QCOMPARE(PhyloTree::jukesCantor(0.8), PhyloTree::kMaxJukesCantor);
+    // Строка 3 ни с кем не перекрывается — выпадает; остальные остаются.
+    QCOMPARE(PhyloTree::completeSubset(m, 5), (std::vector<int>{0, 1, 2}));
+    QCOMPARE(PhyloTree::completeSubset(m, 8), (std::vector<int>{0, 1}));
+  }
+
+  void testTreeNeighborJoining() {
+    // Аддитивные расстояния дерева ((A:1,B:2):1,(C:1,D:3)): NJ восстанавливает его точно.
+    const auto m = matrixOf(4, {3, 3, 5, 4, 6, 4});
+    PhyloTree::Tree t = PhyloTree::neighborJoining(m);
+    double total = 0;
+    for (const auto &nd : t.nodes) if (nd.parent >= 0) total += nd.length;
+    QVERIFY(qAbs(total - 8.0) < 1e-9);
+    bool split = false;   // есть узел, под которым ровно {A, B} или {C, D}
+    for (size_t i = 0; i < t.nodes.size(); ++i) {
+      const auto l = leavesUnder(t, static_cast<int>(i));
+      if (l == std::set<int>{0, 1} || l == std::set<int>{2, 3}) split = true;
+    }
+    QVERIFY(split);
+    QCOMPARE(PhyloTree::leafOrder(t).size(), size_t(4));
+    // Корень по середине самого длинного пути (B–D = 6): обе ветви корня ведут к листьям на 3.
+    double far0 = 0, far1 = 0;
+    for (int leafNode : PhyloTree::leafOrder(t)) {
+      const double d = PhyloTree::depth(t, leafNode);
+      if (leavesUnder(t, t.nodes[static_cast<size_t>(t.root)].children[0]).count(t.nodes[static_cast<size_t>(leafNode)].leaf))
+        far0 = std::max(far0, d);
+      else far1 = std::max(far1, d);
+    }
+    QVERIFY(qAbs(far0 - 3) < 1e-9 && qAbs(far1 - 3) < 1e-9);
+    // Корень по внешней группе: один из детей корня — лист C.
+    t = PhyloTree::neighborJoining(m, 2);
+    bool outgroupAtRoot = false;
+    for (int c : t.nodes[static_cast<size_t>(t.root)].children)
+      if (t.nodes[static_cast<size_t>(c)].leaf == 2) outgroupAtRoot = true;
+    QVERIFY(outgroupAtRoot);
+  }
+
+  void testTreeUpgmaAndNewick() {
+    const auto m = matrixOf(4, {2, 10, 10, 10, 10, 4});
+    PhyloTree::Tree t = PhyloTree::upgma(m);
+    const auto &root = t.nodes[static_cast<size_t>(t.root)];
+    QCOMPARE(root.children.size(), size_t(2));
+    std::set<std::set<int>> sides{leavesUnder(t, root.children[0]), leavesUnder(t, root.children[1])};
+    QCOMPARE(sides, (std::set<std::set<int>>{{0, 1}, {2, 3}}));
+    for (int leafNode : PhyloTree::leafOrder(t)) QVERIFY(qAbs(PhyloTree::depth(t, leafNode) - 5) < 1e-9);   // ультраметрично
+
+    const PhyloTree::Result r = PhyloTree::build({"AAAA", "AAAT"}, PhyloTree::Model::PDistance,
+                                                 PhyloTree::Method::NeighborJoining, 1);
+    QCOMPARE(PhyloTree::newick(r.tree, {"A", "B"}), QString("(A:0.125,B:0.125);"));
+    QCOMPARE(PhyloTree::newick(r.tree, {"read 1.ab1", "it's"}), QString("('read 1.ab1':0.125,'it''s':0.125);"));
+    PhyloTree::Tree one = PhyloTree::neighborJoining(matrixOf(1, {}));
+    QCOMPARE(PhyloTree::newick(one, {"X"}), QString("X;"));
   }
 };
 

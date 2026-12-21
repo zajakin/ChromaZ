@@ -213,6 +213,17 @@ public:
   bool isFeaturesRowEnabled() const { return showFeatures; }
   // Отличия консенсуса от пользовательского референса (шаг 6.6); без него — пусто.
   std::vector<Variants::Event> differences() const;
+  // Строки для филогенетического дерева (вкладка «🌳 Tree»): риды контига в колонках выравнивания,
+  // по желанию — риды ниже красной линии и референс.
+  struct TreeRow {
+    enum Kind { ContigRead, ExcludedRead, Reference };
+    QString name;
+    QString row;          // в колонках выравнивания
+    quint64 uid = 0;      // трек (0 — референс)
+    Kind kind = ContigRead;
+    int firstColumn = 0;  // первая колонка с основанием
+  };
+  std::vector<TreeRow> treeRows(bool withReference, bool withExcluded) const;
   bool exportDifferencesTsv(const QString &filePath) const;
   // Выделить колонки [c0, c1] на строке консенсуса и показать их.
   void showConsensusRange(int c0, int c1);

@@ -5519,3 +5519,31 @@ void ContigWidget::exportSelectionPngDialog() {
   if (!exportFragmentPng(path, c0, c1, onlyRead ? selTrack : -1, 300.0, &why)) QMessageBox::warning(this, tr("Export Selection as PNG"), why + "\n" + path);
   else emit statusMessage("PNG (300 dpi) written: " + QDir::toNativeSeparators(path));
 }
+
+std::vector<ContigWidget::TreeRow> ContigWidget::treeRows(bool withReference, bool withExcluded) const {
+  std::vector<TreeRow> out;
+  auto firstBase = [](const QString &r) {
+    for (int i = 0; i < r.size(); ++i)
+      if (r[i] != QLatin1Char('-') && r[i] != QLatin1Char(' ')) return i;
+    return 0;
+  };
+  if (withReference && hasUserReference()) {
+    TreeRow r;
+    r.name = tr("Reference");
+    r.row = referenceSeq;
+    r.kind = TreeRow::Reference;
+    r.firstColumn = firstBase(r.row);
+    out.push_back(r);
+  }
+  for (const AlignedTrack &t : tracks) {
+    if (!t.inContig && !withExcluded) continue;
+    TreeRow r;
+    r.name = t.fileName;
+    r.row = t.alignment.alignedRead.isEmpty() ? t.originalData.sequence : t.alignment.alignedRead;
+    r.uid = t.uid;
+    r.kind = t.inContig ? TreeRow::ContigRead : TreeRow::ExcludedRead;
+    r.firstColumn = firstBase(r.row);
+    out.push_back(r);
+  }
+  return out;
+}

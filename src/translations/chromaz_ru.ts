@@ -308,11 +308,12 @@
     <message>
         <location line="-4441"/>
         <location line="+4441"/>
+        <location line="+552"/>
         <source>Reference</source>
         <translation>Референс</translation>
     </message>
     <message>
-        <location line="-4436"/>
+        <location line="-4988"/>
         <source>Enzyme</source>
         <translation>Фермент</translation>
     </message>
@@ -2302,7 +2303,7 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../mainwindow.cpp" line="+77"/>
+        <location filename="../mainwindow.cpp" line="+79"/>
         <source>Overlap (CAP3-style, Sanger default)</source>
         <translation>Перекрытие (как в CAP3, по умолчанию для Сэнгера)</translation>
     </message>
@@ -2371,12 +2372,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1614"/>
+        <location line="+1624"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — выравнивание хроматограмм Сэнгера и редактор контигов</translation>
     </message>
     <message>
-        <location line="-1584"/>
+        <location line="-1594"/>
         <source>Match %1 of %2</source>
         <translation>Совпадение %1 из %2</translation>
     </message>
@@ -2387,12 +2388,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1730"/>
+        <location line="+1740"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="-1723"/>
+        <location line="-1733"/>
         <source>Aligning…</source>
         <translation>Выравнивание…</translation>
     </message>
@@ -2493,14 +2494,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1666"/>
+        <location line="+1676"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Ничего не экспортировано: нет консенсусной последовательности или файл не удалось записать:
 </translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1673"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Экспорт GenBank с аннотациями (.gbk)...</translation>
     </message>
@@ -2892,24 +2893,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1522"/>
+        <location line="+1532"/>
         <source>📋 Differences</source>
         <translation>📋 Различия</translation>
     </message>
     <message>
-        <location line="-1520"/>
+        <location line="-1530"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Экспорт различий (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+310"/>
-        <location line="+1208"/>
+        <location line="+318"/>
+        <location line="+1210"/>
         <source>🎯 Primers</source>
         <translation>🎯 Праймеры</translation>
     </message>
     <message>
-        <location line="-1515"/>
+        <location line="-1525"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Показать или скрыть сайты связывания праймеров библиотеки (на референсе, а без него — на консенсусе)</translation>
     </message>
@@ -2965,13 +2966,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+275"/>
-        <location line="+1222"/>
+        <location line="+283"/>
+        <location line="+1224"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1495"/>
+        <location line="-1505"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Показать или скрыть стрелки ORF референса и консенсуса (буквенные строки ORF A и ORF B остаются)</translation>
     </message>
@@ -2987,6 +2988,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
+        <location line="+1497"/>
+        <source>🌳 Tree</source>
+        <translation>🌳 Дерево</translation>
+    </message>
+    <message>
+        <location line="-1496"/>
+        <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
+        <translation>Филогенетическое дерево ридов контига (Neighbor-Joining или UPGMA) в панели анализа</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>➡ ORFs Tab</source>
         <translation>➡ Вкладка «ORF»</translation>
     </message>
@@ -3173,12 +3185,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>📤 Export</source>
         <translation>📤 Экспорт</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-201"/>
         <source>&amp;Edit</source>
         <translation>&amp;Правка</translation>
     </message>
@@ -3223,7 +3235,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>&amp;Анализ</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>&amp;Speech</source>
         <translation>&amp;Речь</translation>
     </message>
@@ -3409,12 +3421,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+807"/>
+        <location line="+808"/>
         <source>Find bases...</source>
         <translation>Найти основания...</translation>
     </message>
     <message>
-        <location line="-796"/>
+        <location line="-797"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Параметры поиска: коды IUPAC, несовпадения, белок</translation>
     </message>
@@ -3429,7 +3441,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Результаты и аннотации</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>Text-to-Speech Controls</source>
         <translation>Чтение вслух</translation>
     </message>
@@ -4017,7 +4029,7 @@ The arrow opens Trim Settings.</source>
         <translation>Tm, GC, самодимеры, шпильки и стабильность 3&apos;-конца выбранных праймеров (если ничего не выбрано — всех показанных), по расчёту Primer3</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Закладки</translation>
     </message>
@@ -4042,7 +4054,7 @@ The arrow opens Trim Settings.</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+259"/>
         <source>Find Sequence</source>
         <translation>Поиск последовательности</translation>
     </message>
@@ -4153,7 +4165,7 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location filename="../alignjob.cpp" line="-560"/>
-        <location filename="../mainwindow.cpp" line="-2746"/>
+        <location filename="../mainwindow.cpp" line="-2794"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Перекрытие (как в CAP3)</translation>
     </message>
@@ -5601,6 +5613,182 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <location line="+4"/>
         <source>%1 failed (exit code %2)%3</source>
         <translation>Ошибка %1 (код выхода %2)%3</translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message>
+        <location filename="../treetab.cpp" line="+168"/>
+        <source>Neighbor-Joining</source>
+        <translation>Neighbor-Joining</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Neighbor-Joining: unrooted tree, rooted at the reference or at the midpoint; UPGMA: rooted tree that assumes a constant rate</source>
+        <translation>Neighbor-Joining: неукоренённое дерево с корнем у референса или в середине самого длинного пути; UPGMA: укоренённое дерево, предполагающее постоянную скорость</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Jukes–Cantor</source>
+        <translation>Джукс — Кантор</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>p-distance</source>
+        <translation>p-расстояние</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance: share of differing bases (p-distance) or its Jukes–Cantor correction for multiple substitutions. Only columns where both sequences have A, C, G or T are compared</source>
+        <translation>Расстояние: доля несовпадающих оснований (p-расстояние) или её поправка Джукса — Кантора на множественные замены. Сравниваются только колонки, где в обеих последовательностях A, C, G или T</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> Min overlap:</source>
+        <translation> Мин. перекрытие:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> bp</source>
+        <translation> п.н.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fewest compared columns for a pair of sequences; sequences that overlap less are left out of the tree</source>
+        <translation>Наименьшее число сравниваемых колонок для пары последовательностей; последовательности с меньшим перекрытием в дерево не входят</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reference</source>
+        <translation>Референс</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reference to the tree and root the Neighbor-Joining tree at it</source>
+        <translation>Добавить референс в дерево и укоренить по нему дерево Neighbor-Joining</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reads below the line</source>
+        <translation>Риды ниже линии</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reads below the red line (not in the contig), in red</source>
+        <translation>Добавить риды ниже красной линии (не вошедшие в контиг), красным</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>📤 Export</source>
+        <translation>📤 Экспорт</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Copy Newick</source>
+        <translation>Копировать Newick</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Newick...</source>
+        <translation>Сохранить Newick...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Image (PNG, PDF)...</source>
+        <translation>Сохранить картинку (PNG, PDF)...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy Distance Matrix</source>
+        <translation>Копировать матрицу расстояний</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Too many sequences for a tree: %1 (at most %2)</source>
+        <translation>Слишком много последовательностей для дерева: %1 (не больше %2)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation>
+            <numerusform>Для дерева нужны хотя бы 2 последовательности с перекрытием от %n колонки</numerusform>
+            <numerusform>Для дерева нужны хотя бы 2 последовательности с перекрытием от %n колонок</numerusform>
+            <numerusform>Для дерева нужны хотя бы 2 последовательности с перекрытием от %n колонок</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation>
+            <numerusform>%n последовательность</numerusform>
+            <numerusform>%n последовательности</numerusform>
+            <numerusform>%n последовательностей</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>rooted at the reference</source>
+        <translation>корень у референса</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>midpoint root</source>
+        <translation>корень в середине</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>scale: substitutions per site</source>
+        <translation>шкала: замен на позицию</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>scale: differences per site</source>
+        <translation>шкала: различий на позицию</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not in the tree (overlap &lt; %1 bp): %2</source>
+        <translation>не в дереве (перекрытие &lt; %1 п.н.): %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Save Tree (Newick)</source>
+        <translation>Сохранить дерево (Newick)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newick (*.nwk *.newick *.tree);;All Files (*)</source>
+        <translation>Newick (*.nwk *.newick *.tree);;Все файлы (*)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+49"/>
+        <source>Save Tree</source>
+        <translation>Сохранить дерево</translation>
+    </message>
+    <message>
+        <location line="-49"/>
+        <location line="+49"/>
+        <source>Could not write %1</source>
+        <translation>Не удалось записать %1</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Save Tree Image</source>
+        <translation>Сохранить картинку дерева</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG Image (*.png);;PDF (*.pdf)</source>
+        <translation>Картинка PNG (*.png);;PDF (*.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>TreeView</name>
+    <message>
+        <location line="-203"/>
+        <source>Click to show the sequence in the alignment</source>
+        <translation>Щелчок — показать последовательность в выравнивании</translation>
     </message>
 </context>
 <context>

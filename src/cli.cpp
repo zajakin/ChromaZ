@@ -59,6 +59,7 @@ void setupParser(QCommandLineParser &p) {
     {"export-reads", "Write the current reads (after trimming and edits) as FASTA, or FASTQ for .fastq/.fq, as aligned.", "file"},
     {"export-consensus-fastq", "Write the consensus with its quality (quality-weighted consensus) as FASTQ.", "file"},
     {"export-diff", "Write the differences of the consensus from the reference as TSV (needs --reference).", "file"},
+    {"export-tree", "Write the Neighbor-Joining tree of the contig reads (Jukes-Cantor distances, overlap of 50 columns or more; the reference, if loaded, as the root) in Newick format.", "file"},
     {"export-ph", "Write the heteroplasmy report as TSV (with the current thresholds, also without --heteroplasmy).", "file"},
     {"save-project", "Save the resulting workspace as a .ChromaZ project.", "file"},
     {"quit", "Exit after performing the requested exports (batch mode)."},

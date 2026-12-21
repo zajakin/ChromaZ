@@ -308,11 +308,12 @@
     <message>
         <location line="-4441"/>
         <location line="+4441"/>
+        <location line="+552"/>
         <source>Reference</source>
         <translation>Atsauce</translation>
     </message>
     <message>
-        <location line="-4436"/>
+        <location line="-4988"/>
         <source>Enzyme</source>
         <translation>Enzīms</translation>
     </message>
@@ -2303,7 +2304,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     <name>MainWindow</name>
     <message>
         <location filename="../alignjob.cpp" line="-585"/>
-        <location filename="../mainwindow.cpp" line="+77"/>
+        <location filename="../mainwindow.cpp" line="+79"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Pārklāšanās (kā CAP3)</translation>
     </message>
@@ -2401,12 +2402,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1614"/>
+        <location line="+1624"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sangera izlīdzināšana un kontigu redaktors</translation>
     </message>
     <message>
-        <location line="-1584"/>
+        <location line="-1594"/>
         <source>Match %1 of %2</source>
         <translation>Sakritība %1 no %2</translation>
     </message>
@@ -2417,12 +2418,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1730"/>
+        <location line="+1740"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
     <message>
-        <location line="-1723"/>
+        <location line="-1733"/>
         <source>Aligning…</source>
         <translation>Izlīdzina…</translation>
     </message>
@@ -2523,14 +2524,14 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1666"/>
+        <location line="+1676"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>Nekas netika eksportēts: nav konsensa sekvences vai failu neizdevās ierakstīt:
 </translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1673"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 Eksportēt GenBank ar anotācijām (.gbk)...</translation>
     </message>
@@ -2922,24 +2923,24 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1522"/>
+        <location line="+1532"/>
         <source>📋 Differences</source>
         <translation>📋 Atšķirības</translation>
     </message>
     <message>
-        <location line="-1520"/>
+        <location line="-1530"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 Eksportēt atšķirības (TSV)...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+310"/>
-        <location line="+1208"/>
+        <location line="+318"/>
+        <location line="+1210"/>
         <source>🎯 Primers</source>
         <translation>🎯 Praimeri</translation>
     </message>
     <message>
-        <location line="-1515"/>
+        <location line="-1525"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>Rādīt vai slēpt bibliotēkas praimeru piesaistes vietas (atsaucē vai, ja tās nav, konsensā)</translation>
     </message>
@@ -2995,13 +2996,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+15"/>
-        <location line="+275"/>
-        <location line="+1222"/>
+        <location line="+283"/>
+        <location line="+1224"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1495"/>
+        <location line="-1505"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>Rādīt vai slēpt atsauces un konsensa ORF bultiņas (burtu rindas ORF A un ORF B paliek)</translation>
     </message>
@@ -3017,6 +3018,17 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+6"/>
+        <location line="+1497"/>
+        <source>🌳 Tree</source>
+        <translation>🌳 Koks</translation>
+    </message>
+    <message>
+        <location line="-1496"/>
+        <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
+        <translation>Kontiga nolasījumu filoģenētiskais koks (Neighbor-Joining vai UPGMA) analīzes panelī</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>➡ ORFs Tab</source>
         <translation>➡ Cilne «ORF»</translation>
     </message>
@@ -3203,12 +3215,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>📤 Export</source>
         <translation>📤 Eksports</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-201"/>
         <source>&amp;Edit</source>
         <translation>&amp;Rediģēt</translation>
     </message>
@@ -3253,7 +3265,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>&amp;Analīze</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>&amp;Speech</source>
         <translation>R&amp;una</translation>
     </message>
@@ -3439,12 +3451,12 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
     </message>
     <message>
         <location line="+7"/>
-        <location line="+807"/>
+        <location line="+808"/>
         <source>Find bases...</source>
         <translation>Meklēt bāzes...</translation>
     </message>
     <message>
-        <location line="-796"/>
+        <location line="-797"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>Meklēšanas opcijas: IUPAC kodi, nesakritības, proteīns</translation>
     </message>
@@ -3459,7 +3471,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Rezultāti un anotācijas</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>Text-to-Speech Controls</source>
         <translation>Lasīšana skaļi</translation>
     </message>
@@ -4047,7 +4059,7 @@ Bultiņa atver apgriešanas iestatījumus.</translation>
         <translation>Atlasīto praimeru (ja neviens nav atlasīts — visu rādīto) Tm, GC, pašdimēri, matadata un 3&apos; gala stabilitāte, ko aprēķina Primer3</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 Grāmatzīmes</translation>
     </message>
@@ -4072,7 +4084,7 @@ Bultiņa atver apgriešanas iestatījumus.</translation>
         <translation>Aizvērt</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+259"/>
         <source>Find Sequence</source>
         <translation>Meklēt sekvenci</translation>
     </message>
@@ -5601,6 +5613,182 @@ Pašdimēri K jebkuri %5 / 3&apos; %6, L jebkuri %7 / 3&apos; %8; pāris jebkuri
         <location line="+4"/>
         <source>%1 failed (exit code %2)%3</source>
         <translation>%1 kļūda (izejas kods %2)%3</translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message>
+        <location filename="../treetab.cpp" line="+168"/>
+        <source>Neighbor-Joining</source>
+        <translation>Neighbor-Joining</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Neighbor-Joining: unrooted tree, rooted at the reference or at the midpoint; UPGMA: rooted tree that assumes a constant rate</source>
+        <translation>Neighbor-Joining: nesakņots koks, sakņots pie atsauces vai garākā ceļa vidū; UPGMA: sakņots koks, kas pieņem nemainīgu ātrumu</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Jukes–Cantor</source>
+        <translation>Džukss–Kantors</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>p-distance</source>
+        <translation>p-attālums</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance: share of differing bases (p-distance) or its Jukes–Cantor correction for multiple substitutions. Only columns where both sequences have A, C, G or T are compared</source>
+        <translation>Attālums: atšķirīgo bāzu daļa (p-attālums) vai tās Džuksa–Kantora korekcija vairākkārtējām aizvietošanām. Salīdzina tikai kolonnas, kur abās sekvencēs ir A, C, G vai T</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> Min overlap:</source>
+        <translation> Min. pārklāšanās:</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> bp</source>
+        <translation> bp</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fewest compared columns for a pair of sequences; sequences that overlap less are left out of the tree</source>
+        <translation>Mazākais salīdzināmo kolonnu skaits sekvenču pārim; sekvences ar mazāku pārklāšanos kokā neiekļauj</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reference</source>
+        <translation>Atsauce</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reference to the tree and root the Neighbor-Joining tree at it</source>
+        <translation>Pievienot kokam atsauci un sakņot Neighbor-Joining koku pie tās</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reads below the line</source>
+        <translation>Nolasījumi zem līnijas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reads below the red line (not in the contig), in red</source>
+        <translation>Pievienot sarkanā krāsā nolasījumus zem sarkanās līnijas (ārpus kontiga)</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>📤 Export</source>
+        <translation>📤 Eksports</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Copy Newick</source>
+        <translation>Kopēt Newick</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Newick...</source>
+        <translation>Saglabāt Newick...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Image (PNG, PDF)...</source>
+        <translation>Saglabāt attēlu (PNG, PDF)...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy Distance Matrix</source>
+        <translation>Kopēt attālumu matricu</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Too many sequences for a tree: %1 (at most %2)</source>
+        <translation>Pārāk daudz sekvenču kokam: %1 (ne vairāk kā %2)</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation>
+            <numerusform>Kokam vajag vismaz 2 sekvences, kas pārklājas par %n kolonnu vai vairāk</numerusform>
+            <numerusform>Kokam vajag vismaz 2 sekvences, kas pārklājas par %n kolonnām vai vairāk</numerusform>
+            <numerusform>Kokam vajag vismaz 2 sekvences, kas pārklājas par %n kolonnām vai vairāk</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation>
+            <numerusform>%n sekvence</numerusform>
+            <numerusform>%n sekvences</numerusform>
+            <numerusform>%n sekvenču</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>rooted at the reference</source>
+        <translation>sakne pie atsauces</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>midpoint root</source>
+        <translation>sakne vidū</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>scale: substitutions per site</source>
+        <translation>mērogs: aizvietošanas uz pozīciju</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>scale: differences per site</source>
+        <translation>mērogs: atšķirības uz pozīciju</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not in the tree (overlap &lt; %1 bp): %2</source>
+        <translation>nav kokā (pārklāšanās &lt; %1 bp): %2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Save Tree (Newick)</source>
+        <translation>Saglabāt koku (Newick)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newick (*.nwk *.newick *.tree);;All Files (*)</source>
+        <translation>Newick (*.nwk *.newick *.tree);;Visi faili (*)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+49"/>
+        <source>Save Tree</source>
+        <translation>Saglabāt koku</translation>
+    </message>
+    <message>
+        <location line="-49"/>
+        <location line="+49"/>
+        <source>Could not write %1</source>
+        <translation>Neizdevās ierakstīt %1</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Save Tree Image</source>
+        <translation>Saglabāt koka attēlu</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG Image (*.png);;PDF (*.pdf)</source>
+        <translation>PNG attēls (*.png);;PDF (*.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>TreeView</name>
+    <message>
+        <location line="-203"/>
+        <source>Click to show the sequence in the alignment</source>
+        <translation>Noklikšķiniet, lai parādītu sekvenci izlīdzinājumā</translation>
     </message>
 </context>
 <context>

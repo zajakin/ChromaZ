@@ -302,11 +302,12 @@
     <message>
         <location line="-4441"/>
         <location line="+4441"/>
+        <location line="+552"/>
         <source>Reference</source>
         <translation>参考序列</translation>
     </message>
     <message>
-        <location line="-4436"/>
+        <location line="-4988"/>
         <source>Enzyme</source>
         <translation>酶</translation>
     </message>
@@ -2291,7 +2292,7 @@ Zoom out or select fewer columns and try again.</source>
     <name>MainWindow</name>
     <message>
         <location filename="../alignjob.cpp" line="-585"/>
-        <location filename="../mainwindow.cpp" line="+77"/>
+        <location filename="../mainwindow.cpp" line="+79"/>
         <source>Overlap (CAP3-style)</source>
         <translation>重叠法（类似 CAP3）</translation>
     </message>
@@ -2389,12 +2390,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+17"/>
-        <location line="+1614"/>
+        <location line="+1624"/>
         <source>ChromaZ — Sanger Alignment &amp; Contig Editor</source>
         <translation>ChromaZ — Sanger 比对与重叠群编辑器</translation>
     </message>
     <message>
-        <location line="-1584"/>
+        <location line="-1594"/>
         <source>Match %1 of %2</source>
         <translation>第 %1 个匹配，共 %2 个</translation>
     </message>
@@ -2405,12 +2406,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+38"/>
-        <location line="+1730"/>
+        <location line="+1740"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="-1723"/>
+        <location line="-1733"/>
         <source>Aligning…</source>
         <translation>正在比对…</translation>
     </message>
@@ -2511,14 +2512,14 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+0"/>
-        <location line="+1666"/>
+        <location line="+1676"/>
         <source>Nothing was exported: there is no consensus sequence or the file could not be written:
 </source>
         <translation>未导出任何内容：没有一致序列，或无法写入文件：
 </translation>
     </message>
     <message>
-        <location line="-1663"/>
+        <location line="-1673"/>
         <source>📥 Export Annotated GenBank (.gbk)...</source>
         <translation>📥 导出带注释的 GenBank（.gbk）...</translation>
     </message>
@@ -2908,24 +2909,24 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+10"/>
-        <location line="+1522"/>
+        <location line="+1532"/>
         <source>📋 Differences</source>
         <translation>📋 差异</translation>
     </message>
     <message>
-        <location line="-1520"/>
+        <location line="-1530"/>
         <source>📋 Export Differences TSV...</source>
         <translation>📋 导出差异（TSV）...</translation>
     </message>
     <message>
         <location line="+5"/>
-        <location line="+310"/>
-        <location line="+1208"/>
+        <location line="+318"/>
+        <location line="+1210"/>
         <source>🎯 Primers</source>
         <translation>🎯 引物</translation>
     </message>
     <message>
-        <location line="-1515"/>
+        <location line="-1525"/>
         <source>Show or hide the binding sites of the library primers (on the reference, or on the consensus without one)</source>
         <translation>显示或隐藏引物库中引物的结合位点（在参考序列上；没有参考序列时在一致序列上）</translation>
     </message>
@@ -2981,13 +2982,13 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+15"/>
-        <location line="+275"/>
-        <location line="+1222"/>
+        <location line="+283"/>
+        <location line="+1224"/>
         <source>➡ ORFs</source>
         <translation>➡ ORF</translation>
     </message>
     <message>
-        <location line="-1495"/>
+        <location line="-1505"/>
         <source>Show or hide the ORF arrows of the reference and the consensus (the letter rows ORF A and ORF B stay)</source>
         <translation>显示或隐藏参考序列和一致序列的 ORF 箭头（ORF A 和 ORF B 字母行保留）</translation>
     </message>
@@ -3003,6 +3004,17 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+6"/>
+        <location line="+1497"/>
+        <source>🌳 Tree</source>
+        <translation>🌳 系统树</translation>
+    </message>
+    <message>
+        <location line="-1496"/>
+        <source>Phylogenetic tree of the contig reads (Neighbor-Joining or UPGMA) in the analysis panel</source>
+        <translation>在分析面板中显示重叠群读段的系统发育树（邻接法或 UPGMA）</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>➡ ORFs Tab</source>
         <translation>➡ “ORF”选项卡</translation>
     </message>
@@ -3189,12 +3201,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+8"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>📤 Export</source>
         <translation>📤 导出</translation>
     </message>
     <message>
-        <location line="-200"/>
+        <location line="-201"/>
         <source>&amp;Edit</source>
         <translation>编辑(&amp;E)</translation>
     </message>
@@ -3239,7 +3251,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>分析(&amp;N)</translation>
     </message>
     <message>
-        <location line="+29"/>
+        <location line="+30"/>
         <source>&amp;Speech</source>
         <translation>语音(&amp;S)</translation>
     </message>
@@ -3425,12 +3437,12 @@ Zoom out or select fewer columns and try again.</source>
     </message>
     <message>
         <location line="+7"/>
-        <location line="+807"/>
+        <location line="+808"/>
         <source>Find bases...</source>
         <translation>查找碱基...</translation>
     </message>
     <message>
-        <location line="-796"/>
+        <location line="-797"/>
         <source>Search options: IUPAC codes, mismatches, protein</source>
         <translation>查找选项：IUPAC 代码、错配、蛋白质</translation>
     </message>
@@ -3445,7 +3457,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>结果与注释</translation>
     </message>
     <message>
-        <location line="+52"/>
+        <location line="+53"/>
         <source>Text-to-Speech Controls</source>
         <translation>朗读控制</translation>
     </message>
@@ -4017,7 +4029,7 @@ The arrow opens Trim Settings.</source>
         <translation>由 Primer3 计算所选引物（未选择时为所有显示的引物）的 Tm、GC、自身二聚体、发夹结构和 3&apos; 端稳定性</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+26"/>
         <source>🔖 Bookmarks</source>
         <translation>🔖 书签</translation>
     </message>
@@ -4042,7 +4054,7 @@ The arrow opens Trim Settings.</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+259"/>
         <source>Find Sequence</source>
         <translation>查找序列</translation>
     </message>
@@ -5545,6 +5557,178 @@ Self-dimers L any %5 / 3&apos; %6, R any %7 / 3&apos; %8; pair any %9 / 3&apos; 
         <location line="+4"/>
         <source>%1 failed (exit code %2)%3</source>
         <translation>%1 运行失败（退出代码 %2）%3</translation>
+    </message>
+</context>
+<context>
+    <name>TreeTab</name>
+    <message>
+        <location filename="../treetab.cpp" line="+168"/>
+        <source>Neighbor-Joining</source>
+        <translation>邻接法</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Neighbor-Joining: unrooted tree, rooted at the reference or at the midpoint; UPGMA: rooted tree that assumes a constant rate</source>
+        <translation>邻接法：无根树，以参考序列或最长路径的中点为根；UPGMA：假定速率恒定的有根树</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Jukes–Cantor</source>
+        <translation>Jukes–Cantor</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>p-distance</source>
+        <translation>p 距离</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Distance: share of differing bases (p-distance) or its Jukes–Cantor correction for multiple substitutions. Only columns where both sequences have A, C, G or T are compared</source>
+        <translation>距离：不同碱基所占比例（p 距离）或其针对多重替换的 Jukes–Cantor 校正。只比较两条序列均为 A、C、G 或 T 的列</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> Min overlap:</source>
+        <translation> 最小重叠：</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source> bp</source>
+        <translation> bp</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fewest compared columns for a pair of sequences; sequences that overlap less are left out of the tree</source>
+        <translation>一对序列至少需要比较的列数；重叠较少的序列不纳入系统树</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reference</source>
+        <translation>参考序列</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reference to the tree and root the Neighbor-Joining tree at it</source>
+        <translation>将参考序列加入系统树，并以其为邻接树的根</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Reads below the line</source>
+        <translation>线下读段</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add the reads below the red line (not in the contig), in red</source>
+        <translation>以红色加入红线以下（未进入重叠群）的读段</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>📤 Export</source>
+        <translation>📤 导出</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Copy Newick</source>
+        <translation>复制 Newick</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Newick...</source>
+        <translation>保存 Newick...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Save Image (PNG, PDF)...</source>
+        <translation>保存图片（PNG、PDF）...</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy Distance Matrix</source>
+        <translation>复制距离矩阵</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>Too many sequences for a tree: %1 (at most %2)</source>
+        <translation>序列过多，无法建树：%1（最多 %2）</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+14"/>
+        <source>A tree needs at least 2 sequences that overlap by %n column(s) or more</source>
+        <translation>
+            <numerusform>建树至少需要 2 条重叠不少于 %n 列的序列</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location line="+12"/>
+        <source>%n sequence(s)</source>
+        <translation>
+            <numerusform>%n 条序列</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>rooted at the reference</source>
+        <translation>以参考序列为根</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>midpoint root</source>
+        <translation>中点为根</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>scale: substitutions per site</source>
+        <translation>标尺：每位点替换数</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>scale: differences per site</source>
+        <translation>标尺：每位点差异数</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>not in the tree (overlap &lt; %1 bp): %2</source>
+        <translation>未纳入系统树（重叠 &lt; %1 bp）：%2</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Save Tree (Newick)</source>
+        <translation>保存系统树（Newick）</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Newick (*.nwk *.newick *.tree);;All Files (*)</source>
+        <translation>Newick (*.nwk *.newick *.tree);;所有文件 (*)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+49"/>
+        <source>Save Tree</source>
+        <translation>保存系统树</translation>
+    </message>
+    <message>
+        <location line="-49"/>
+        <location line="+49"/>
+        <source>Could not write %1</source>
+        <translation>无法写入 %1</translation>
+    </message>
+    <message>
+        <location line="-25"/>
+        <source>Save Tree Image</source>
+        <translation>保存系统树图片</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>PNG Image (*.png);;PDF (*.pdf)</source>
+        <translation>PNG 图片 (*.png);;PDF (*.pdf)</translation>
+    </message>
+</context>
+<context>
+    <name>TreeView</name>
+    <message>
+        <location line="-203"/>
+        <source>Click to show the sequence in the alignment</source>
+        <translation>点击以在比对中显示该序列</translation>
     </message>
 </context>
 <context>
