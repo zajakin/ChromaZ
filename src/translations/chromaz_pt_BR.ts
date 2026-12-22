@@ -1490,84 +1490,58 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
 <context>
     <name>ExternalTools</name>
     <message>
-        <location filename="../externaltools.cpp" line="+28"/>
+        <location filename="../externaltools.cpp" line="+33"/>
         <source>bowtie2-align-s and bowtie2-build-s</source>
         <translation>bowtie2-align-s e bowtie2-build-s</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+11"/>
         <source>primer3_core and its primer3_config folder</source>
         <translation>primer3_core e sua pasta primer3_config</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+51"/>
         <source>version 2.%1 or later is needed — update minimap2</source>
         <translation>é necessária a versão 2.%1 ou posterior; atualize o minimap2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>%1, built by ChromaZ from the unmodified sources</source>
-        <translation>%1, compilado pelo ChromaZ a partir das fontes não modificadas</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 %2 built by the ChromaZ project from the unmodified sources</source>
-        <translation>%1 %2, compilado pelo projeto ChromaZ a partir das fontes não modificadas</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>official %1 archive</source>
-        <translation>arquivo oficial %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the official %1 %2 archive</source>
-        <translation>o arquivo oficial de %1 %2</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>the %1 folder</source>
-        <translation>a pasta %1</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+171"/>
+        <location line="+22"/>
         <source>Could not read %1: %2</source>
         <translation>Não foi possível ler %1: %2</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-17"/>
         <source>Could not read %1</source>
         <translation>Não foi possível ler %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+27"/>
+        <location line="-146"/>
         <source>Could not replace %1 (is the program running?)</source>
         <translation>Não foi possível substituir %1 (o programa está em execução?)</translation>
     </message>
     <message>
-        <location line="-18"/>
-        <location line="+22"/>
+        <location line="+13"/>
         <source>Could not copy %1 to %2</source>
         <translation>Não foi possível copiar %1 para %2</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+162"/>
         <source>The downloaded archive does not contain %1.</source>
         <translation>O arquivo baixado não contém %1.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+6"/>
         <source>The downloaded archive does not contain the folder %1.</source>
         <translation>O arquivo baixado não contém a pasta %1.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-177"/>
         <source>Could not create %1</source>
         <translation>Não foi possível criar %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+196"/>
         <source>No download is available for %1.</source>
         <translation>Não há download disponível para %1.</translation>
     </message>
@@ -1582,12 +1556,8 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>A pasta de dados do ChromaZ não está disponível.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the archive in a browser instead and choose its folder with Browse.</source>
-        <translation>O download precisa de curl.exe e tar.exe do Windows (Windows 10 versão 1803 ou posterior). Baixe o arquivo no navegador e escolha a pasta com «Procurar».</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-45"/>
+        <location line="+50"/>
         <source>Could not create a temporary folder: %1</source>
         <translation>Não foi possível criar uma pasta temporária: %1</translation>
     </message>
@@ -1597,14 +1567,54 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>Baixando %1 %2…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-185"/>
         <source>The download failed. Check the internet connection.
 %1</source>
         <translation>O download falhou. Verifique a conexão com a Internet.
 %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
+        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the package in a browser from %1 instead, unpack it and choose its folder with Browse.</source>
+        <translation>O download precisa de curl.exe e tar.exe do Windows (Windows 10 versão 1803 ou posterior). Baixe o pacote no navegador a partir de %1, descompacte-o e escolha a pasta com «Procurar».</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The download needs the curl and tar programs of the system. Install them, or download the package in a browser from %1, unpack it and choose its folder with Browse.</source>
+        <translation>O download precisa dos programas do sistema curl e tar. Instale-os ou baixe o pacote no navegador a partir de %1, descompacte-o e escolha a pasta com «Procurar».</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The list of plugins could not be read: %1</source>
+        <translation>Não foi possível ler a lista de plugins: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>unknown format — a newer version of ChromaZ is needed</source>
+        <translation>formato desconhecido — é preciso uma versão mais nova do ChromaZ</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>bad release name</source>
+        <translation>nome de versão inválido</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>no %1 package for this system</source>
+        <translation>não há pacote do %1 para este sistema</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>bad entry for %1</source>
+        <translation>entrada inválida para %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 is not in the list</source>
+        <translation>%1 não está na lista</translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <source>Checking the downloaded file…</source>
         <translation>Verificando o arquivo baixado…</translation>
     </message>
@@ -1634,13 +1644,13 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+20"/>
-        <location line="+131"/>
+        <location filename="../externaltoolsdialog.cpp" line="+21"/>
+        <location line="+130"/>
         <source>External Tools</source>
         <translation>Programas externos</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-128"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>O ChromaZ pode executar estes programas, mas não os inclui: são programas independentes de terceiros, com licenças próprias.</translation>
     </message>
@@ -1670,34 +1680,29 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>Esquecer a pasta escolhida e voltar a procurar nos lugares habituais</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
+        <translation>Compilado pelo projeto ChromaZ-plugins a partir das fontes sem modificações e descompactado na pasta de dados do ChromaZ. Ou escolha com «Procurar» a pasta que contém %1.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Compilado pelo projeto ChromaZ-plugins a partir das fontes sem modificações. Ou instale com o Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>⬇ Download %1...</source>
         <translation>⬇ Baixar %1...</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Download %1 (about %2 MB) and keep %3</source>
-        <translation>Baixar %1 (cerca de %2 MB) e manter: %3</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1, about %2 MB</source>
-        <translation>%1, cerca de %2 MB</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>A Windows build will be offered here by a later version of ChromaZ. If you already have %1, choose its folder with Browse (&lt;a href=&quot;%2&quot;&gt;home page&lt;/a&gt;).</source>
-        <translation>Uma versão futura do ChromaZ oferecerá aqui uma compilação para Windows. Se você já tem %1, escolha a pasta com «Procurar» (&lt;a href=&quot;%2&quot;&gt;site&lt;/a&gt;).</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download the Windows version from the &lt;a href=&quot;%1&quot;&gt;home page&lt;/a&gt; and choose its folder with Browse.</source>
-        <translation>Baixe a versão para Windows no &lt;a href=&quot;%1&quot;&gt;site&lt;/a&gt; e escolha a pasta com «Procurar».</translation>
+        <location line="-9"/>
+        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Instalar com o Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
-        <translation>Instalar com o Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package manager: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Compilado pelo projeto ChromaZ-plugins a partir das fontes sem modificações. Ou instale com o gerenciador de pacotes: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1705,7 +1710,14 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>Instalar com o gerenciador de pacotes: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+5"/>
+        <source>Download the %1 plugin for this system from the ChromaZ-plugins project and unpack it into
+%2</source>
+        <translation>Baixar o plugin %1 para este sistema do projeto ChromaZ-plugins e descompactá-lo em
+%2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 é necessário para o algoritmo de alinhamento escolhido.&lt;/b&gt;</translation>
     </message>
@@ -1750,53 +1762,55 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>%1 não encontrado em %2.</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+16"/>
-        <location line="+28"/>
-        <location line="+6"/>
+        <location line="+45"/>
         <source>Download %1</source>
         <translation>Baixar %1</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <source>Download %1?</source>
-        <translation>Baixar %1?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>About %1 MB from
-%2
-
-%3 is third-party software, not part of ChromaZ, licensed under %4. Only %5 will be kept, in
-%6</source>
-        <translation>Cerca de %1 MB de
-%2
-
-%3 é software de terceiros, não faz parte do ChromaZ e tem a licença %4. Só será mantido: %5, em
-%6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+29"/>
         <source>Download</source>
         <translation>Baixar</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Downloading %1…</source>
         <translation>Baixando %1…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-66"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+15"/>
         <source>Cancelling…</source>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
+        <source>Looking for the latest %1 plugin…</source>
+        <translation>Procurando o plugin %1 mais recente…</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download %1 %2 (%3 MB)?</source>
+        <translation>Baixar %1 %2 (%3 MB)?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>From
+%1
+
+%2 is third-party software, not part of ChromaZ, licensed under %3. This build was made by the ChromaZ-plugins project from the unmodified sources, which are published in the same release. It will be put into
+%4</source>
+        <translation>De
+%1
+
+%2 é software de terceiros, não faz parte do ChromaZ e tem a licença %3. Esta compilação foi feita pelo projeto ChromaZ-plugins a partir das fontes sem modificações, publicadas na mesma versão. Ela será colocada em
+%4</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>%1 %2 is installed in
 %3</source>
         <translation>%1 %2 está instalado em

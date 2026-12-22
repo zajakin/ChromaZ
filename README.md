@@ -168,13 +168,13 @@ At first launch six toolbar rows show every button even in a 1280×800 window (i
 
 ChromaZ can run three programs that are **not part of ChromaZ and not included in its packages**: they are separate third-party software under their own licences. *Alignment → External Tools…* shows whether each one is found, its version and folder; **Browse…** chooses a folder, **Reset** returns to the automatic search.
 
-| Program | Used for | Licence | Linux | macOS | Windows |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [Bowtie 2](https://github.com/BenLangmead/bowtie2) | Alignment to a reference | GPL-3.0 | `sudo apt install bowtie2` | `brew install bowtie2` | **Download…** in External Tools: the official 2.5.5 archive from GitHub, SHA-256 checked |
-| [minimap2](https://github.com/lh3/minimap2) | Alignment of Sanger, Nanopore and PacBio reads to a reference | MIT | `sudo apt install minimap2` | `brew install minimap2` | A static build of the unmodified sources in the ChromaZ release `tools-minimap2-<version>`; the **Download…** button appears when the build is published |
-| [Primer3](https://github.com/primer3-org/primer3) | Primer design and primer checks | GPL-2.0-or-later (Amplicon3 part: GPL-3.0-or-later) | `sudo apt install primer3` | `brew install primer3` | A static build in the ChromaZ release `tools-primer3-<version>` (with the sources), the same way |
+| Program | Used for | Licence | Linux | macOS |
+| :--- | :--- | :--- | :--- | :--- |
+| [Bowtie 2](https://github.com/BenLangmead/bowtie2) | Alignment to a reference | GPL-3.0 | `sudo apt install bowtie2` | `brew install bowtie2` |
+| [minimap2](https://github.com/lh3/minimap2) | Alignment of Sanger, Nanopore and PacBio reads to a reference | MIT | `sudo apt install minimap2` | `brew install minimap2` |
+| [Primer3](https://github.com/primer3-org/primer3) | Primer design and primer checks | GPL-2.0-or-later (Amplicon3 part: GPL-3.0-or-later) | `sudo apt install primer3` | `brew install primer3` |
 
-* A download on Windows is offered only after your confirmation; the archive is checked against its pinned SHA-256 and only the needed files are kept in the ChromaZ data folder (`Data` in portable mode).
+* **⬇ Download…** in External Tools (Windows, macOS and Linux x86_64) fetches the program as a plugin from the separate project [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins): builds of the unmodified sources for each system, published together with those sources. The download starts only after your confirmation, is checked against the SHA-256 from the plugin list and is unpacked into the ChromaZ data folder (`Data` in portable mode); nothing is installed into the system. The plugins can also be downloaded by hand from the [releases](https://github.com/zajakin/ChromaZ-plugins/releases) of that project.
 * Search order: the folder chosen in External Tools, `CHROMAZ_BOWTIE2_DIR` / `CHROMAZ_MINIMAP2_DIR` / `CHROMAZ_PRIMER3_DIR`, the ChromaZ data folder, the program folder, on macOS also `/opt/homebrew/bin` and `/usr/local/bin`, then `PATH`. Command line: `--bowtie2-dir`, `--minimap2-dir`.
 * Primer3 also needs its thermodynamic parameters folder `primer3_config` (next to the program or in the system share folders, for example `/etc/primer3_config`).
 
@@ -322,7 +322,7 @@ The language then appears in *View → 🌐 Language*; a regional variant is nam
 * The unit tests run on Linux, Windows and macOS for every push and pull request; Bowtie 2, minimap2 and Primer3 are installed in CI only for the tests and checks and are never packaged.
 * CI builds with `-DCHROMAZ_REQUIRE_TRANSLATIONS=ON`: a release cannot be built without the translations; the build log shows how many texts of each translation are unfinished.
 * A release is created once all three platforms build, with the installers, the portable packages and `SHA256SUMS.txt`; the Chocolatey packages `chromaz` and `chromaz.portable` are published from the release.
-* The Windows builds of minimap2 and Primer3 offered by **Download…** are made by the manual workflow *Build external tools for Windows* (`.github/workflows/tools.yml`) from the unmodified sources, as pre-releases `tools-<program>-<version>`.
+* The plugins offered by **Download…** (Bowtie 2, minimap2 and Primer3 for Windows, Linux and macOS) are built from the unmodified sources in the separate repository [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins), which has releases of its own.
 * Installers are signed automatically when these repository secrets exist (otherwise unsigned installers are built):
   * **Windows** — `WIN_CERT_PFX_BASE64` (base64 of the `.pfx` code-signing certificate), `WIN_CERT_PASSWORD`
   * **macOS** — `MACOS_CERT_P12_BASE64` (Developer ID Application certificate, base64 `.p12`), `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY` (e.g. `Developer ID Application: Name (TEAMID)`)

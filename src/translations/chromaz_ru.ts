@@ -1496,84 +1496,58 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalTools</name>
     <message>
-        <location filename="../externaltools.cpp" line="+28"/>
+        <location filename="../externaltools.cpp" line="+33"/>
         <source>bowtie2-align-s and bowtie2-build-s</source>
         <translation>bowtie2-align-s и bowtie2-build-s</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+11"/>
         <source>primer3_core and its primer3_config folder</source>
         <translation>primer3_core и его папка primer3_config</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+51"/>
         <source>version 2.%1 or later is needed — update minimap2</source>
         <translation>нужна версия 2.%1 или новее — обновите minimap2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>%1, built by ChromaZ from the unmodified sources</source>
-        <translation>%1, собран ChromaZ из неизменённых исходников</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 %2 built by the ChromaZ project from the unmodified sources</source>
-        <translation>%1 %2, собранный проектом ChromaZ из неизменённых исходников</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>official %1 archive</source>
-        <translation>официальный архив %1</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the official %1 %2 archive</source>
-        <translation>официальный архив %1 %2</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>the %1 folder</source>
-        <translation>папка %1</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+171"/>
+        <location line="+22"/>
         <source>Could not read %1: %2</source>
         <translation>Не удалось прочитать %1: %2</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-17"/>
         <source>Could not read %1</source>
         <translation>Не удалось прочитать %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+27"/>
+        <location line="-146"/>
         <source>Could not replace %1 (is the program running?)</source>
         <translation>Не удалось заменить %1 (программа запущена?)</translation>
     </message>
     <message>
-        <location line="-18"/>
-        <location line="+22"/>
+        <location line="+13"/>
         <source>Could not copy %1 to %2</source>
         <translation>Не удалось скопировать %1 в %2</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+162"/>
         <source>The downloaded archive does not contain %1.</source>
         <translation>В скачанном архиве нет %1.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+6"/>
         <source>The downloaded archive does not contain the folder %1.</source>
         <translation>В скачанном архиве нет папки %1.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-177"/>
         <source>Could not create %1</source>
         <translation>Не удалось создать %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+196"/>
         <source>No download is available for %1.</source>
         <translation>Для %1 нет загрузки.</translation>
     </message>
@@ -1588,12 +1562,8 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Папка данных ChromaZ недоступна.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the archive in a browser instead and choose its folder with Browse.</source>
-        <translation>Для загрузки нужны curl.exe и tar.exe из Windows (Windows 10 версии 1803 или новее). Вместо этого скачайте архив в браузере и выберите его папку кнопкой «Обзор».</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-45"/>
+        <location line="+50"/>
         <source>Could not create a temporary folder: %1</source>
         <translation>Не удалось создать временную папку: %1</translation>
     </message>
@@ -1603,14 +1573,54 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Загрузка %1 %2…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-185"/>
         <source>The download failed. Check the internet connection.
 %1</source>
         <translation>Загрузка не удалась. Проверьте подключение к интернету.
 %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
+        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the package in a browser from %1 instead, unpack it and choose its folder with Browse.</source>
+        <translation>Для загрузки нужны curl.exe и tar.exe из Windows (Windows 10 версии 1803 или новее). Скачайте пакет в браузере с %1, распакуйте его и выберите папку кнопкой «Обзор».</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The download needs the curl and tar programs of the system. Install them, or download the package in a browser from %1, unpack it and choose its folder with Browse.</source>
+        <translation>Для загрузки нужны системные программы curl и tar. Установите их или скачайте пакет в браузере с %1, распакуйте его и выберите папку кнопкой «Обзор».</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The list of plugins could not be read: %1</source>
+        <translation>Не удалось прочитать список плагинов: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>unknown format — a newer version of ChromaZ is needed</source>
+        <translation>неизвестный формат — нужна более новая версия ChromaZ</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>bad release name</source>
+        <translation>неверное имя выпуска</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>no %1 package for this system</source>
+        <translation>нет пакета %1 для этой системы</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>bad entry for %1</source>
+        <translation>неверная запись для %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 is not in the list</source>
+        <translation>%1 нет в списке</translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <source>Checking the downloaded file…</source>
         <translation>Проверка скачанного файла…</translation>
     </message>
@@ -1640,13 +1650,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+20"/>
-        <location line="+131"/>
+        <location filename="../externaltoolsdialog.cpp" line="+21"/>
+        <location line="+130"/>
         <source>External Tools</source>
         <translation>Внешние программы</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-128"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ умеет запускать эти программы, но не содержит их: это отдельные программы сторонних авторов со своими лицензиями.</translation>
     </message>
@@ -1676,34 +1686,29 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Забыть выбранную папку и снова искать в обычных местах</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+13"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Собрано проектом ChromaZ-plugins из неизменённых исходников. Или установите через Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>⬇ Download %1...</source>
         <translation>⬇ Скачать %1...</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Download %1 (about %2 MB) and keep %3</source>
-        <translation>Скачать %1 (около %2 MB) и оставить: %3</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1, about %2 MB</source>
-        <translation>%1, около %2 MB</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>A Windows build will be offered here by a later version of ChromaZ. If you already have %1, choose its folder with Browse (&lt;a href=&quot;%2&quot;&gt;home page&lt;/a&gt;).</source>
-        <translation>Сборку для Windows здесь предложит одна из следующих версий ChromaZ. Если %1 у вас уже есть, выберите папку кнопкой «Обзор» (&lt;a href=&quot;%2&quot;&gt;сайт программы&lt;/a&gt;).</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download the Windows version from the &lt;a href=&quot;%1&quot;&gt;home page&lt;/a&gt; and choose its folder with Browse.</source>
-        <translation>Скачайте версию для Windows с &lt;a href=&quot;%1&quot;&gt;сайта программы&lt;/a&gt; и выберите её папку кнопкой «Обзор».</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location line="-9"/>
         <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
         <translation>Установка через Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
+        <translation>Собрано проектом ChromaZ-plugins из неизменённых исходников и распаковывается в папку данных ChromaZ. Или выберите папку, в которой есть %1, кнопкой «Обзор».</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package manager: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Собрано проектом ChromaZ-plugins из неизменённых исходников. Или установите менеджером пакетов: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1711,7 +1716,14 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Установка менеджером пакетов: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+5"/>
+        <source>Download the %1 plugin for this system from the ChromaZ-plugins project and unpack it into
+%2</source>
+        <translation>Скачать плагин %1 для этой системы из проекта ChromaZ-plugins и распаковать его в
+%2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 нужен для выбранного алгоритма выравнивания.&lt;/b&gt;</translation>
     </message>
@@ -1756,53 +1768,55 @@ Zoom out or select fewer columns and try again.</source>
         <translation>В папке %2 не найдено: %1.</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+16"/>
-        <location line="+28"/>
-        <location line="+6"/>
+        <location line="+45"/>
         <source>Download %1</source>
         <translation>Скачать %1</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <source>Download %1?</source>
-        <translation>Скачать %1?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>About %1 MB from
-%2
-
-%3 is third-party software, not part of ChromaZ, licensed under %4. Only %5 will be kept, in
-%6</source>
-        <translation>Около %1 MB с
-%2
-
-%3 — программа сторонних авторов, не часть ChromaZ, лицензия %4. Останутся только: %5 — в
-%6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+29"/>
         <source>Download</source>
         <translation>Скачать</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Downloading %1…</source>
         <translation>Загрузка %1…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-66"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+15"/>
         <source>Cancelling…</source>
         <translation>Отмена…</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
+        <source>Looking for the latest %1 plugin…</source>
+        <translation>Поиск последней версии плагина %1…</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download %1 %2 (%3 MB)?</source>
+        <translation>Скачать %1 %2 (%3 МБ)?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>From
+%1
+
+%2 is third-party software, not part of ChromaZ, licensed under %3. This build was made by the ChromaZ-plugins project from the unmodified sources, which are published in the same release. It will be put into
+%4</source>
+        <translation>Откуда:
+%1
+
+%2 — сторонняя программа, не часть ChromaZ, лицензия %3. Эта сборка сделана проектом ChromaZ-plugins из неизменённых исходников, которые опубликованы в том же выпуске. Она будет помещена в
+%4</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>%1 %2 is installed in
 %3</source>
         <translation>%1 %2 установлен в

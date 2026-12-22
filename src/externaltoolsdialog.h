@@ -3,6 +3,8 @@
 
 #include <QDialog>
 #include <QMap>
+#include <atomic>
+#include <functional>
 #include <vector>
 #include "externaltools.h"
 
@@ -10,7 +12,7 @@ class QLabel;
 class QPushButton;
 
 // «External tools…»: строка на каждую внешнюю программу — состояние, версия, путь, выбор каталога,
-// на Windows — загрузка архива (официального или сборки ChromaZ), иначе подсказка по установке.
+// загрузка плагина (сборка проекта ChromaZ-plugins) и подсказка по установке менеджером пакетов.
 // Выбранные каталоги применяются сразу (кнопка одна — Close).
 class ExternalToolsDialog : public QDialog {
   Q_OBJECT
@@ -29,7 +31,10 @@ private:
   };
   void refreshRow(size_t i);
   void browse(size_t i);
-  void download(size_t i);      // Windows: архив программы, подтверждение, проверка SHA-256
+  void download(size_t i);      // плагин ChromaZ-plugins: список, подтверждение, загрузка, проверка SHA-256
+  bool runWithProgress(const QString &title, const QString &label,
+                       const std::function<bool(const std::atomic<bool> &, const std::function<void(const QString &)> &)> &task,
+                       bool *cancelled);
   std::vector<Row> rows;
   QMap<QString, QString> dirs;
 };

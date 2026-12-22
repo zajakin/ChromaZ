@@ -91,24 +91,18 @@ The code of PHFinder (GPL-3.0) is not used.
 ChromaZ can run the following programs, but does not include them: they are
 separate third-party software under their own licences, which ChromaZ only starts.
 
-- Bowtie 2 (GPL-3.0), https://github.com/BenLangmead/bowtie2
-  Linux and macOS: install it with the package manager (apt, Homebrew).
-  Windows: after your confirmation, Alignment > External Tools > Download fetches
-  the official release archive from GitHub and checks its SHA-256.
-
+- Bowtie 2 (GPL-3.0-or-later), https://github.com/BenLangmead/bowtie2
 - minimap2 (MIT), https://github.com/lh3/minimap2
-  Linux and macOS: install it with the package manager (apt, Homebrew).
-  Windows: the ChromaZ project publishes an unmodified static build in the
-  GitHub release tools-minimap2-<version>; zlib and the mingw-w64 runtime
-  (winpthreads) are linked into it, and their licence texts are in the same archive.
-
 - Primer3 (GPL-2.0-or-later; its Amplicon3 part is GPL-3.0-or-later),
   https://github.com/primer3-org/primer3 - used by Analysis > Primers > Design Primers.
-  Linux and macOS: install it with the package manager (apt, Homebrew).
-  Windows: the ChromaZ project publishes an unmodified static build in the
-  GitHub release tools-primer3-<version>, together with the source archive and
-  the GPL-2.0 and GPL-3.0 texts; the mingw-w64 runtime start-up code is linked
-  into it, and its licence text is in the same archive.
+
+Linux and macOS: they can be installed with the package manager (apt, Homebrew).
+On Windows, macOS and Linux x86_64, after your confirmation, Alignment > External
+Tools > Download fetches a plugin from the separate project ChromaZ-plugins
+(https://github.com/zajakin/ChromaZ-plugins): a build of the unmodified sources,
+published in the same release as those sources. Each plugin archive contains the
+licence texts of its program; the Windows builds also contain the copyright notices
+of the MinGW-w64 runtime linked into them.
 
 
 6. Built-in primer list

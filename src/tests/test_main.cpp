@@ -1038,7 +1038,7 @@ class TestChromaZ : public QObject {
     QCOMPARE(AppPaths::dataDir(), QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
   }
 
-  // ---------- загрузка внешних программ (Windows) ----------
+  // ---------- плагины: внешние программы из проекта ChromaZ-plugins ----------
   void testDownloadCommandLines() {
     const QStringList c = ExternalTools::curlArguments("https://example.org/a.zip", "download.zip");
     QVERIFY(c.contains("--fail"));
@@ -1046,46 +1046,73 @@ class TestChromaZ : public QObject {
     QVERIFY(proto >= 0 && c.value(proto + 1) == "=https");          // только https,
     QVERIFY(redir >= 0 && c.value(redir + 1) == "=https");          // и перенаправления тоже
     QVERIFY(outIdx >= 0 && c.value(outIdx + 1) == "download.zip");
+    QVERIFY(c.contains("--max-filesize"));
     QCOMPARE(c.last(), QString("https://example.org/a.zip"));
     QCOMPARE(ExternalTools::tarArguments("download.zip", "extracted"),
              QStringList({"-x", "-f", "download.zip", "-C", "extracted"}));
-    const ExternalTools::Download &bt = ExternalTools::info(ExternalTools::Tool::Bowtie2).windows;
-    QVERIFY(bt.url.startsWith("https://github.com/BenLangmead/bowtie2/releases/download/v2.5.5/"));
-    QCOMPARE(bt.sha256.length(), 64);
-    QVERIFY(bt.files.contains("bowtie2-align-s.exe") && bt.files.contains("bowtie2-build-s.exe"));
-    // minimap2 для Windows — своя сборка (tools.yml); пока хэш zip не внесён, загрузка не предлагается.
-    const ExternalTools::Download &mm = ExternalTools::info(ExternalTools::Tool::Minimap2).windows;
-    QVERIFY(mm.url.startsWith("https://github.com/") && mm.url.contains("/tools-minimap2-") && mm.url.endsWith("-win64.zip"));
-    QVERIFY(mm.files == QStringList({"minimap2.exe"}));
-    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Minimap2));
-    // Окно External Tools называет официальным только архив Bowtie 2; zip minimap2 и Primer3 — сборки
-    // ChromaZ из неизменённых исходников (предрелизы tools-*), и окно так и пишет.
-    QVERIFY(!bt.builtByChromaZ);
-    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Bowtie2), QString("the official Bowtie 2 2.5.5 archive"));
-    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Bowtie2, true), QString("official 2.5.5 archive"));
-    for (ExternalTools::Tool t : {ExternalTools::Tool::Minimap2, ExternalTools::Tool::Primer3}) {
-      const ExternalTools::Download &own = ExternalTools::info(t).windows;
-      QVERIFY(own.builtByChromaZ);
-      QVERIFY(own.url.startsWith("https://github.com/zajakin/ChromaZ/releases/download/tools-"));
-      for (bool brief : {false, true}) {
-        QVERIFY(!ExternalTools::downloadWhat(t, brief).contains("official"));
-        QVERIFY(ExternalTools::downloadWhat(t, brief).contains("built by ChromaZ") ||
-                ExternalTools::downloadWhat(t, brief).contains("built by the ChromaZ project"));
-      }
-    }
-    QCOMPARE(ExternalTools::downloadWhat(ExternalTools::Tool::Minimap2),
-             QString("minimap2 2.31 built by the ChromaZ project from the unmodified sources"));
-    // Что останется после загрузки: каталог параметров Primer3 назван вместе с файлами.
-    const ExternalTools::Download &p3 = ExternalTools::info(ExternalTools::Tool::Primer3).windows;
-    QCOMPARE(ExternalTools::keptItems(p3, false), QString("primer3_core.exe, the primer3_config folder"));
-    QVERIFY(ExternalTools::keptItems(p3, true).endsWith("THIRD-PARTY-mingw-w64.txt, README.txt"));
-    QCOMPARE(ExternalTools::keptItems(bt, true), QString("bowtie2-align-s.exe, bowtie2-build-s.exe, LICENSE"));
-#ifndef Q_OS_WIN
-    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Bowtie2));   // кнопка — только на Windows
-    QVERIFY(ExternalTools::systemPrograms().curl.isEmpty());
+    QCOMPARE(ExternalTools::manifestUrl(),
+             QString("https://github.com/zajakin/ChromaZ-plugins/releases/latest/download/plugins.json"));
+    QCOMPARE(ExternalTools::info(ExternalTools::Tool::Bowtie2).programs, QStringList({"bowtie2-align-s", "bowtie2-build-s"}));
+    QCOMPARE(ExternalTools::info(ExternalTools::Tool::Primer3).dirs, QStringList({"primer3_config"}));
+#if defined(Q_OS_WIN)
+    QCOMPARE(ExternalTools::platformKey(), QString("windows-x86_64"));
+#elif defined(Q_OS_MACOS)
+    QCOMPARE(ExternalTools::platformKey(), QString("macos-universal"));
+#else
+    QCOMPARE(ExternalTools::platformKey().isEmpty(), QSysInfo::currentCpuArchitecture() != "x86_64");
+    // Только системные curl и tar, не из PATH.
+    const ExternalTools::Programs sys = ExternalTools::systemPrograms();
+    QVERIFY(sys.curl.isEmpty() || sys.curl == "/usr/bin/curl" || sys.curl == "/bin/curl");
+    QVERIFY(sys.tar.isEmpty() || sys.tar == "/usr/bin/tar" || sys.tar == "/bin/tar");
 #endif
+    QCOMPARE(ExternalTools::canDownload(), !ExternalTools::platformKey().isEmpty());
     // каталог загрузки — сразу после каталога, выбранного вручную
     QCOMPARE(Bowtie2::searchDirs("/chosen").value(1), QDir(AppPaths::dataDir()).filePath("bowtie2"));
+    QCOMPARE(ExternalTools::installDir(ExternalTools::Tool::Minimap2), QDir(AppPaths::dataDir()).filePath("minimap2"));
+  }
+
+  void testParsePluginsManifest() {
+    const QString sha(64, 'a');
+    auto manifest = [&](const QString &release, const QString &file, const QString &hash) {
+      return QString(R"({"format": 1, "release": "%1", "plugins": [
+        {"id": "minimap2", "name": "minimap2", "version": "2.31", "license": "MIT",
+         "packages": {"linux-x86_64": {"file": "%2", "sha256": "%3", "size": 187478}}},
+        {"id": "bowtie2", "name": "Bowtie 2", "version": "2.5.5", "license": "GPL-3.0-or-later",
+         "packages": {"windows-x86_64": {"file": "bowtie2-2.5.5-windows-x86_64.zip", "sha256": "%3", "size": 5}}}]})")
+          .arg(release, file, hash).toUtf8();
+    };
+    ExternalTools::Package p;
+    QString err;
+    QVERIFY2(ExternalTools::parseManifest(manifest("2026.12", "minimap2-2.31-linux-x86_64.tar.gz", sha),
+                                          ExternalTools::Tool::Minimap2, "linux-x86_64", &p, &err), qPrintable(err));
+    QCOMPARE(p.version, QString("2.31"));
+    QCOMPARE(p.license, QString("MIT"));
+    QCOMPARE(p.size, qint64(187478));
+    QCOMPARE(p.sha256, sha);
+    // адрес собирается из имён выпуска и файла, только в репозитории ChromaZ-plugins
+    QCOMPARE(p.url, QString("https://github.com/zajakin/ChromaZ-plugins/releases/download/2026.12/"
+                            "minimap2-2.31-linux-x86_64.tar.gz"));
+    QVERIFY(ExternalTools::parseManifest(manifest("2026.12", "x.tar.gz", sha), ExternalTools::Tool::Bowtie2,
+                                         "windows-x86_64", &p, &err));
+    QVERIFY(p.url.endsWith("/2026.12/bowtie2-2.5.5-windows-x86_64.zip"));
+    // нет пакета для системы, нет программы, чужие имена и хэши, неизвестный формат
+    QVERIFY(!ExternalTools::parseManifest(manifest("2026.12", "x.tar.gz", sha), ExternalTools::Tool::Minimap2,
+                                          "macos-universal", &p, &err));
+    QVERIFY2(err.contains("no minimap2 package"), qPrintable(err));
+    QVERIFY(!ExternalTools::parseManifest(manifest("2026.12", "x.tar.gz", sha), ExternalTools::Tool::Primer3,
+                                          "linux-x86_64", &p, &err));
+    QVERIFY(!ExternalTools::parseManifest(manifest("2026.12", "../../evil.tar.gz", sha), ExternalTools::Tool::Minimap2,
+                                          "linux-x86_64", &p, &err));
+    QVERIFY(!ExternalTools::parseManifest(manifest("2026.12", "a/b.tar.gz", sha), ExternalTools::Tool::Minimap2,
+                                          "linux-x86_64", &p, &err));
+    QVERIFY(!ExternalTools::parseManifest(manifest("../tag", "x.tar.gz", sha), ExternalTools::Tool::Minimap2,
+                                          "linux-x86_64", &p, &err));
+    QVERIFY(!ExternalTools::parseManifest(manifest("2026.12", "x.tar.gz", "abc"), ExternalTools::Tool::Minimap2,
+                                          "linux-x86_64", &p, &err));
+    QVERIFY(!ExternalTools::parseManifest(QByteArray(R"({"format": 2, "release": "x", "plugins": []})"),
+                                          ExternalTools::Tool::Minimap2, "linux-x86_64", &p, &err));
+    QVERIFY2(err.contains("newer version of ChromaZ"), qPrintable(err));
+    QVERIFY(!ExternalTools::parseManifest("not json", ExternalTools::Tool::Minimap2, "linux-x86_64", &p, &err));
   }
 
   void testSha256OfFile() {
@@ -1097,24 +1124,40 @@ class TestChromaZ : public QObject {
     QVERIFY(!err.isEmpty());
   }
 
-  void testCollectDownloadedFiles() {
+  void testPlacePlugin() {
     QTemporaryDir dir;
-    QVERIFY(QDir(dir.path()).mkpath("extracted/pkg-1.0/doc") && QDir(dir.path()).mkpath("extracted/other"));
-    for (const char *f : {"pkg-1.0/tool-a.exe", "pkg-1.0/tool-b.exe", "pkg-1.0/LICENSE", "pkg-1.0/libz.dll",
-                          "pkg-1.0/README", "pkg-1.0/doc/manual.txt", "other/extra.dll"})
-      QVERIFY(!writeTemp(dir, QString("extracted/") + f, "x").isEmpty());
-    ExternalTools::Download d;
-    d.files = {"tool-a.exe", "tool-b.exe"};
-    d.optionalFiles = {"LICENSE", "COPYING"};
+    auto put = [&dir](const QString &name) {
+      QDir(dir.path()).mkpath(QFileInfo(name).path());
+      return writeTemp(dir, name, "x");
+    };
+#ifdef Q_OS_WIN
+    const QString exe = ".exe";
+#else
+    const QString exe;
+#endif
+    // Архив плагина: верхний каталог <id>/ с программами, лицензиями и каталогом параметров.
+    for (const QString &f : {"extracted/primer3/primer3_core" + exe, QString("extracted/primer3/LICENSE.txt"),
+                             QString("extracted/primer3/primer3_config/stack.ds"),
+                             QString("extracted/primer3/primer3_config/interpretations/stack_i.ds")})
+      QVERIFY(!put(f).isEmpty());
+    QVERIFY(!put("installed/old-file.txt").isEmpty());   // прежнее содержимое заменяется
     QString err;
-    QVERIFY2(ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed"), &err), qPrintable(err));
-    QStringList got = QDir(dir.filePath("installed")).entryList(QDir::Files);
-    got.sort();
-    // программы, лицензия и DLL из каталога программы; README, документация и чужие DLL — нет
-    QCOMPARE(got, QStringList({"LICENSE", "libz.dll", "tool-a.exe", "tool-b.exe"}));
-    d.files << "missing.exe";
-    QVERIFY(!ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed2"), &err));
-    QVERIFY2(err.contains("missing.exe"), qPrintable(err));
+    QVERIFY2(ExternalTools::placePlugin(dir.filePath("extracted"), ExternalTools::Tool::Primer3, dir.filePath("installed"), &err),
+             qPrintable(err));
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_core" + exe)).isFile());
+    QVERIFY(QFileInfo(dir.filePath("installed/LICENSE.txt")).isFile());
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_config/interpretations/stack_i.ds")).isFile());
+    QVERIFY(!QFileInfo::exists(dir.filePath("installed/old-file.txt")));
+#ifndef Q_OS_WIN
+    QVERIFY(QFileInfo(dir.filePath("installed/primer3_core")).isExecutable());
+#endif
+    // без обязательной программы или каталога — ничего не кладётся
+    QVERIFY(!ExternalTools::placePlugin(dir.filePath("extracted"), ExternalTools::Tool::Bowtie2, dir.filePath("bt"), &err));
+    QVERIFY2(err.contains("bowtie2/bowtie2-align-s"), qPrintable(err));
+    QVERIFY(!QDir(dir.filePath("bt")).exists());
+    QVERIFY(QDir(dir.filePath("extracted/primer3/primer3_config")).removeRecursively());
+    QVERIFY(!ExternalTools::placePlugin(dir.filePath("extracted"), ExternalTools::Tool::Primer3, dir.filePath("p3"), &err));
+    QVERIFY2(err.contains("primer3/primer3_config"), qPrintable(err));
   }
 
   void testInstallWithStandInPrograms() {
@@ -1132,29 +1175,38 @@ class TestChromaZ : public QObject {
         script("curl", "while [ $# -gt 0 ]; do if [ \"$1\" = --output ]; then out=\"$2\"; shift; fi; shift; done\n"
                        "printf 'archive-bytes' > \"$out\"\n"),
         script("tar", "while [ $# -gt 0 ]; do if [ \"$1\" = -C ]; then dest=\"$2\"; shift; fi; shift; done\n"
-                      "mkdir -p \"$dest/bt2\" && echo a > \"$dest/bt2/bowtie2-align-s.exe\" && "
-                      "echo b > \"$dest/bt2/bowtie2-build-s.exe\" && echo l > \"$dest/bt2/LICENSE\" && "
-                      "echo r > \"$dest/bt2/README\"\n")};
-    ExternalTools::Download d = ExternalTools::info(ExternalTools::Tool::Bowtie2).windows;
-    d.sha256 = QString::fromLatin1(QCryptographicHash::hash("archive-bytes", QCryptographicHash::Sha256).toHex());
+                      "mkdir -p \"$dest/bowtie2\" && echo a > \"$dest/bowtie2/bowtie2-align-s\" && "
+                      "echo b > \"$dest/bowtie2/bowtie2-build-s\" && echo l > \"$dest/bowtie2/LICENSE.txt\"\n")};
+    ExternalTools::Package p;
+    p.release = "2026.12";
+    p.version = "2.5.5";
+    p.file = "bowtie2-2.5.5-linux-x86_64.tar.gz";
+    p.url = "https://github.com/zajakin/ChromaZ-plugins/releases/download/2026.12/" + p.file;
+    p.size = 13;
+    p.sha256 = QString::fromLatin1(QCryptographicHash::hash("archive-bytes", QCryptographicHash::Sha256).toHex());
     std::atomic<bool> cancel{false};
     QStringList stages;
     QString err;
-    QVERIFY2(ExternalTools::install("Bowtie 2", d, dir.filePath("bowtie2"), fake, cancel,
+    QVERIFY2(ExternalTools::install(ExternalTools::Tool::Bowtie2, p, dir.filePath("bowtie2"), fake, cancel,
                                     [&](const QString &s) { stages << s; }, &err), qPrintable(err));
     QStringList got = QDir(dir.filePath("bowtie2")).entryList(QDir::Files);
     got.sort();
-    QCOMPARE(got, QStringList({"LICENSE", "bowtie2-align-s.exe", "bowtie2-build-s.exe"}));
+    QCOMPARE(got, QStringList({"LICENSE.txt", "bowtie2-align-s", "bowtie2-build-s"}));
+    QVERIFY(QFileInfo(dir.filePath("bowtie2/bowtie2-align-s")).isExecutable());
     QCOMPARE(stages.size(), 3);              // загрузка, проверка, распаковка
+    QVERIFY(ExternalTools::locate(ExternalTools::Tool::Bowtie2, dir.filePath("bowtie2")).found);
 
-    d.sha256 = QString(64, '0');             // хэш не совпал — ничего не устанавливается
-    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), fake, cancel, {}, &err));
+    p.sha256 = QString(64, '0');             // хэш не совпал — ничего не устанавливается
+    QVERIFY(!ExternalTools::install(ExternalTools::Tool::Bowtie2, p, dir.filePath("bad"), fake, cancel, {}, &err));
     QVERIFY2(err.contains("SHA-256"), qPrintable(err));
     QVERIFY(!QDir(dir.filePath("bad")).exists());
-    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), ExternalTools::Programs{}, cancel, {}, &err));
-    QVERIFY2(err.contains("curl.exe"), qPrintable(err));
-    d.url = "http://example.org/x.zip";      // только https
-    QVERIFY(!ExternalTools::install("Bowtie 2", d, dir.filePath("bad"), fake, cancel, {}, &err));
+    QVERIFY(!ExternalTools::install(ExternalTools::Tool::Bowtie2, p, dir.filePath("bad"), ExternalTools::Programs{}, cancel, {}, &err));
+    QVERIFY2(err.contains("curl and tar"), qPrintable(err));
+    QByteArray json;
+    QVERIFY(!ExternalTools::fetchManifest(ExternalTools::Programs{}, cancel, &json, &err));
+    QVERIFY2(err.contains("curl and tar"), qPrintable(err));
+    p.url = "http://example.org/x.zip";      // только https
+    QVERIFY(!ExternalTools::install(ExternalTools::Tool::Bowtie2, p, dir.filePath("bad"), fake, cancel, {}, &err));
     QVERIFY2(err.contains("https"), qPrintable(err));
 #endif
   }
@@ -2290,35 +2342,12 @@ class TestChromaZ : public QObject {
     QVERIFY(Primer3::weakRegions(std::vector<int>(50, 2), std::vector<float>(50, 20.0f)).empty());
   }
 
-  void testPrimer3LocateAndDownload() {
+  void testPrimer3Locate() {
     QTemporaryDir dir;
     auto put = [&dir](const QString &name, const QByteArray &data) {
       QDir(dir.path()).mkpath(QFileInfo(name).path());
       return writeTemp(dir, name, data);
     };
-    // Каталог загрузки: программа и каталог primer3_config целиком; прежний каталог заменяется.
-    for (const char *f : {"x/primer3/primer3_core.exe", "x/primer3/LICENSE", "x/primer3/primer3_config/stack.ds",
-                          "x/primer3/primer3_config/interpretations/stack_i.ds"})
-      QVERIFY(!put(QString("extracted/") + f, "x").isEmpty());
-    QVERIFY(!put("installed/primer3_config/old.ds", "old").isEmpty());
-    ExternalTools::Download d;
-    d.files = {"primer3_core.exe"};
-    d.optionalFiles = {"LICENSE"};
-    d.dirs = {"primer3_config"};
-    QString err;
-    QVERIFY2(ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed"), &err), qPrintable(err));
-    QVERIFY(QFileInfo(dir.filePath("installed/primer3_core.exe")).isFile());
-    QVERIFY(QFileInfo(dir.filePath("installed/primer3_config/stack.ds")).isFile());
-    QVERIFY(QFileInfo(dir.filePath("installed/primer3_config/interpretations/stack_i.ds")).isFile());
-    QVERIFY(!QFileInfo::exists(dir.filePath("installed/primer3_config/old.ds")));
-    d.dirs << "missing_dir";
-    QVERIFY(!ExternalTools::collectFiles(dir.filePath("extracted"), d, dir.filePath("installed2"), &err));
-    QVERIFY2(err.contains("missing_dir"), qPrintable(err));
-    const ExternalTools::Download &w = ExternalTools::info(ExternalTools::Tool::Primer3).windows;
-    QVERIFY(w.url.startsWith("https://github.com/") && w.url.contains("/tools-primer3-") && w.url.endsWith("-win64.zip"));
-    QCOMPARE(w.files, QStringList({"primer3_core.exe"}));
-    QCOMPARE(w.dirs, QStringList({"primer3_config"}));
-    QVERIFY(!ExternalTools::canDownload(ExternalTools::Tool::Primer3));   // пока хэш zip не внесён
     const std::vector<ExternalTools::Tool> sup = ExternalTools::supported();
     QVERIFY(std::find(sup.begin(), sup.end(), ExternalTools::Tool::Primer3) != sup.end());
 #ifdef Q_OS_WIN

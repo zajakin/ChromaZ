@@ -1484,84 +1484,58 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalTools</name>
     <message>
-        <location filename="../externaltools.cpp" line="+28"/>
+        <location filename="../externaltools.cpp" line="+33"/>
         <source>bowtie2-align-s and bowtie2-build-s</source>
         <translation>bowtie2-align-s 和 bowtie2-build-s</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+11"/>
         <source>primer3_core and its primer3_config folder</source>
         <translation>primer3_core 及其 primer3_config 文件夹</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+51"/>
         <source>version 2.%1 or later is needed — update minimap2</source>
         <translation>需要 2.%1 或更高版本，请更新 minimap2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>%1, built by ChromaZ from the unmodified sources</source>
-        <translation>%1，由 ChromaZ 用未修改的源代码构建</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 %2 built by the ChromaZ project from the unmodified sources</source>
-        <translation>%1 %2，由 ChromaZ 项目用未修改的源代码构建</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>official %1 archive</source>
-        <translation>官方 %1 压缩包</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the official %1 %2 archive</source>
-        <translation>官方 %1 %2 压缩包</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>the %1 folder</source>
-        <translation>%1 文件夹</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+171"/>
+        <location line="+22"/>
         <source>Could not read %1: %2</source>
         <translation>无法读取 %1：%2</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-17"/>
         <source>Could not read %1</source>
         <translation>无法读取 %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+27"/>
+        <location line="-146"/>
         <source>Could not replace %1 (is the program running?)</source>
         <translation>无法替换 %1（程序是否正在运行？）</translation>
     </message>
     <message>
-        <location line="-18"/>
-        <location line="+22"/>
+        <location line="+13"/>
         <source>Could not copy %1 to %2</source>
         <translation>无法将 %1 复制到 %2</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+162"/>
         <source>The downloaded archive does not contain %1.</source>
         <translation>下载的压缩包中没有 %1。</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+6"/>
         <source>The downloaded archive does not contain the folder %1.</source>
         <translation>下载的压缩包中没有 %1 文件夹。</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-177"/>
         <source>Could not create %1</source>
         <translation>无法创建 %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+196"/>
         <source>No download is available for %1.</source>
         <translation>%1 没有可用的下载。</translation>
     </message>
@@ -1576,12 +1550,8 @@ Zoom out or select fewer columns and try again.</source>
         <translation>ChromaZ 的数据文件夹不可用。</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the archive in a browser instead and choose its folder with Browse.</source>
-        <translation>下载需要 Windows 自带的 curl.exe 和 tar.exe（Windows 10 1803 版或更高版本）。也可以在浏览器中下载压缩包，再用“浏览”选择其文件夹。</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-45"/>
+        <location line="+50"/>
         <source>Could not create a temporary folder: %1</source>
         <translation>无法创建临时文件夹：%1</translation>
     </message>
@@ -1591,14 +1561,54 @@ Zoom out or select fewer columns and try again.</source>
         <translation>正在下载 %1 %2…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-185"/>
         <source>The download failed. Check the internet connection.
 %1</source>
         <translation>下载失败。请检查网络连接。
 %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
+        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the package in a browser from %1 instead, unpack it and choose its folder with Browse.</source>
+        <translation>下载需要 Windows 自带的 curl.exe 和 tar.exe（Windows 10 1803 版或更高版本）。也可以在浏览器中从 %1 下载软件包，解压后用“浏览”选择其文件夹。</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The download needs the curl and tar programs of the system. Install them, or download the package in a browser from %1, unpack it and choose its folder with Browse.</source>
+        <translation>下载需要系统程序 curl 和 tar。请安装它们，或在浏览器中从 %1 下载软件包，解压后用“浏览”选择其文件夹。</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The list of plugins could not be read: %1</source>
+        <translation>无法读取插件列表：%1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>unknown format — a newer version of ChromaZ is needed</source>
+        <translation>未知格式——需要更新版本的 ChromaZ</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>bad release name</source>
+        <translation>发布名称无效</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>no %1 package for this system</source>
+        <translation>没有适用于此系统的 %1 软件包</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>bad entry for %1</source>
+        <translation>%1 的条目无效</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 is not in the list</source>
+        <translation>列表中没有 %1</translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <source>Checking the downloaded file…</source>
         <translation>正在检查下载的文件…</translation>
     </message>
@@ -1628,13 +1638,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+20"/>
-        <location line="+131"/>
+        <location filename="../externaltoolsdialog.cpp" line="+21"/>
+        <location line="+130"/>
         <source>External Tools</source>
         <translation>外部程序</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-128"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ 可以运行这些程序，但不包含它们：它们是第三方的独立程序，有各自的许可证。</translation>
     </message>
@@ -1664,34 +1674,29 @@ Zoom out or select fewer columns and try again.</source>
         <translation>忘记所选文件夹，重新在常用位置中查找</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
+        <translation>由 ChromaZ-plugins 项目从未修改的源代码构建，解压到 ChromaZ 数据文件夹。也可以用“浏览”选择包含 %1 的文件夹。</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>由 ChromaZ-plugins 项目从未修改的源代码构建。也可以用 Homebrew 安装：&lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>⬇ Download %1...</source>
         <translation>⬇ 下载 %1...</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Download %1 (about %2 MB) and keep %3</source>
-        <translation>下载 %1（约 %2 MB）并保留：%3</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1, about %2 MB</source>
-        <translation>%1，约 %2 MB</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>A Windows build will be offered here by a later version of ChromaZ. If you already have %1, choose its folder with Browse (&lt;a href=&quot;%2&quot;&gt;home page&lt;/a&gt;).</source>
-        <translation>以后的 ChromaZ 版本会在这里提供 Windows 版本。如果您已有 %1，请用“浏览”选择其文件夹（&lt;a href=&quot;%2&quot;&gt;主页&lt;/a&gt;）。</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download the Windows version from the &lt;a href=&quot;%1&quot;&gt;home page&lt;/a&gt; and choose its folder with Browse.</source>
-        <translation>从&lt;a href=&quot;%1&quot;&gt;主页&lt;/a&gt;下载 Windows 版本，然后用“浏览”选择其文件夹。</translation>
+        <location line="-9"/>
+        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>用 Homebrew 安装：&lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
-        <translation>用 Homebrew 安装：&lt;code&gt;%1&lt;/code&gt;</translation>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package manager: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>由 ChromaZ-plugins 项目从未修改的源代码构建。也可以用软件包管理器安装：&lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1699,7 +1704,14 @@ Zoom out or select fewer columns and try again.</source>
         <translation>用软件包管理器安装：&lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+5"/>
+        <source>Download the %1 plugin for this system from the ChromaZ-plugins project and unpack it into
+%2</source>
+        <translation>从 ChromaZ-plugins 项目下载适用于此系统的 %1 插件并解压到
+%2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;所选比对算法需要 %1。&lt;/b&gt;</translation>
     </message>
@@ -1744,53 +1756,55 @@ Zoom out or select fewer columns and try again.</source>
         <translation>在 %2 中未找到 %1。</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+16"/>
-        <location line="+28"/>
-        <location line="+6"/>
+        <location line="+45"/>
         <source>Download %1</source>
         <translation>下载 %1</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <source>Download %1?</source>
-        <translation>下载 %1？</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>About %1 MB from
-%2
-
-%3 is third-party software, not part of ChromaZ, licensed under %4. Only %5 will be kept, in
-%6</source>
-        <translation>约 %1 MB，来源：
-%2
-
-%3 是第三方软件，不属于 ChromaZ，许可证为 %4。只会保留 %5，位置：
-%6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+29"/>
         <source>Download</source>
         <translation>下载</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Downloading %1…</source>
         <translation>正在下载 %1…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-66"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+15"/>
         <source>Cancelling…</source>
         <translation>正在取消…</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
+        <source>Looking for the latest %1 plugin…</source>
+        <translation>正在查找最新的 %1 插件…</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download %1 %2 (%3 MB)?</source>
+        <translation>下载 %1 %2（%3 MB）？</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>From
+%1
+
+%2 is third-party software, not part of ChromaZ, licensed under %3. This build was made by the ChromaZ-plugins project from the unmodified sources, which are published in the same release. It will be put into
+%4</source>
+        <translation>来源：
+%1
+
+%2 是第三方软件，不属于 ChromaZ，许可证为 %3。此构建由 ChromaZ-plugins 项目从未修改的源代码制作，源代码发布在同一版本中。它将放在
+%4</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>%1 %2 is installed in
 %3</source>
         <translation>%1 %2 已安装到

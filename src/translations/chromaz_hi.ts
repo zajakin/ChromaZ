@@ -1490,84 +1490,58 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalTools</name>
     <message>
-        <location filename="../externaltools.cpp" line="+28"/>
+        <location filename="../externaltools.cpp" line="+33"/>
         <source>bowtie2-align-s and bowtie2-build-s</source>
         <translation>bowtie2-align-s और bowtie2-build-s</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+11"/>
         <source>primer3_core and its primer3_config folder</source>
         <translation>primer3_core और उसका primer3_config फ़ोल्डर</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+51"/>
         <source>version 2.%1 or later is needed — update minimap2</source>
         <translation>संस्करण 2.%1 या नया चाहिए — minimap2 अपडेट करें</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>%1, built by ChromaZ from the unmodified sources</source>
-        <translation>%1, ChromaZ द्वारा अपरिवर्तित स्रोत से बनाया गया</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 %2 built by the ChromaZ project from the unmodified sources</source>
-        <translation>%1 %2, ChromaZ प्रोजेक्ट द्वारा अपरिवर्तित स्रोत से बनाया गया</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>official %1 archive</source>
-        <translation>आधिकारिक %1 आर्काइव</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the official %1 %2 archive</source>
-        <translation>आधिकारिक %1 %2 आर्काइव</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>the %1 folder</source>
-        <translation>%1 फ़ोल्डर</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+171"/>
+        <location line="+22"/>
         <source>Could not read %1: %2</source>
         <translation>%1 पढ़ा नहीं जा सका: %2</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-17"/>
         <source>Could not read %1</source>
         <translation>%1 पढ़ा नहीं जा सका</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+27"/>
+        <location line="-146"/>
         <source>Could not replace %1 (is the program running?)</source>
         <translation>%1 बदला नहीं जा सका (क्या प्रोग्राम चल रहा है?)</translation>
     </message>
     <message>
-        <location line="-18"/>
-        <location line="+22"/>
+        <location line="+13"/>
         <source>Could not copy %1 to %2</source>
         <translation>%1 को %2 में कॉपी नहीं किया जा सका</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+162"/>
         <source>The downloaded archive does not contain %1.</source>
         <translation>डाउनलोड किए गए आर्काइव में %1 नहीं है।</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+6"/>
         <source>The downloaded archive does not contain the folder %1.</source>
         <translation>डाउनलोड किए गए आर्काइव में %1 फ़ोल्डर नहीं है।</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-177"/>
         <source>Could not create %1</source>
         <translation>%1 नहीं बनाया जा सका</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+196"/>
         <source>No download is available for %1.</source>
         <translation>%1 के लिए कोई डाउनलोड उपलब्ध नहीं है।</translation>
     </message>
@@ -1582,12 +1556,8 @@ Zoom out or select fewer columns and try again.</source>
         <translation>ChromaZ का डेटा फ़ोल्डर उपलब्ध नहीं है।</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the archive in a browser instead and choose its folder with Browse.</source>
-        <translation>डाउनलोड के लिए Windows के curl.exe और tar.exe चाहिए (Windows 10 संस्करण 1803 या नया)। इसके बजाय आर्काइव ब्राउज़र में डाउनलोड करें और «ब्राउज़ करें» से उसका फ़ोल्डर चुनें।</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-45"/>
+        <location line="+50"/>
         <source>Could not create a temporary folder: %1</source>
         <translation>अस्थायी फ़ोल्डर नहीं बन सका: %1</translation>
     </message>
@@ -1597,14 +1567,54 @@ Zoom out or select fewer columns and try again.</source>
         <translation>%1 %2 डाउनलोड हो रहा है…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-185"/>
         <source>The download failed. Check the internet connection.
 %1</source>
         <translation>डाउनलोड विफल रहा। इंटरनेट कनेक्शन जाँचें।
 %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
+        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the package in a browser from %1 instead, unpack it and choose its folder with Browse.</source>
+        <translation>डाउनलोड के लिए Windows के curl.exe और tar.exe चाहिए (Windows 10 संस्करण 1803 या नया)। इसके बजाय पैकेज ब्राउज़र में %1 से डाउनलोड करें, उसे अनपैक करें और «ब्राउज़ करें» से उसका फ़ोल्डर चुनें।</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The download needs the curl and tar programs of the system. Install them, or download the package in a browser from %1, unpack it and choose its folder with Browse.</source>
+        <translation>डाउनलोड के लिए सिस्टम के curl और tar प्रोग्राम चाहिए। उन्हें इंस्टॉल करें, या पैकेज ब्राउज़र में %1 से डाउनलोड करें, उसे अनपैक करें और «ब्राउज़ करें» से उसका फ़ोल्डर चुनें।</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The list of plugins could not be read: %1</source>
+        <translation>प्लगइन सूची पढ़ी नहीं जा सकी: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>unknown format — a newer version of ChromaZ is needed</source>
+        <translation>अज्ञात फ़ॉर्मैट — ChromaZ का नया संस्करण चाहिए</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>bad release name</source>
+        <translation>रिलीज़ का नाम गलत है</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>no %1 package for this system</source>
+        <translation>इस सिस्टम के लिए %1 पैकेज नहीं है</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>bad entry for %1</source>
+        <translation>%1 की प्रविष्टि गलत है</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 is not in the list</source>
+        <translation>%1 सूची में नहीं है</translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <source>Checking the downloaded file…</source>
         <translation>डाउनलोड की गई फ़ाइल जाँची जा रही है…</translation>
     </message>
@@ -1634,13 +1644,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+20"/>
-        <location line="+131"/>
+        <location filename="../externaltoolsdialog.cpp" line="+21"/>
+        <location line="+130"/>
         <source>External Tools</source>
         <translation>बाहरी प्रोग्राम</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-128"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ इन प्रोग्रामों को चला सकता है, पर इनमें शामिल नहीं करता: ये तीसरे पक्ष के अलग प्रोग्राम हैं जिनके अपने लाइसेंस हैं।</translation>
     </message>
@@ -1670,34 +1680,29 @@ Zoom out or select fewer columns and try again.</source>
         <translation>चुना हुआ फ़ोल्डर भूल जाएँ और फिर से सामान्य जगहों पर खोजें</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
+        <translation>ChromaZ-plugins परियोजना द्वारा बिना बदले स्रोत कोड से बनाया गया, ChromaZ के डेटा फ़ोल्डर में अनपैक होता है। या «ब्राउज़ करें» से वह फ़ोल्डर चुनें जिसमें %1 है।</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>ChromaZ-plugins परियोजना द्वारा बिना बदले स्रोत कोड से बनाया गया। या Homebrew से इंस्टॉल करें: &lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>⬇ Download %1...</source>
         <translation>⬇ %1 डाउनलोड करें...</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Download %1 (about %2 MB) and keep %3</source>
-        <translation>%1 डाउनलोड करें (लगभग %2 MB) और रखें: %3</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1, about %2 MB</source>
-        <translation>%1, लगभग %2 MB</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>A Windows build will be offered here by a later version of ChromaZ. If you already have %1, choose its folder with Browse (&lt;a href=&quot;%2&quot;&gt;home page&lt;/a&gt;).</source>
-        <translation>ChromaZ का कोई आगामी संस्करण यहाँ Windows बिल्ड देगा। यदि आपके पास %1 पहले से है, तो «ब्राउज़ करें» से उसका फ़ोल्डर चुनें (&lt;a href=&quot;%2&quot;&gt;वेबसाइट&lt;/a&gt;)।</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download the Windows version from the &lt;a href=&quot;%1&quot;&gt;home page&lt;/a&gt; and choose its folder with Browse.</source>
-        <translation>Windows संस्करण &lt;a href=&quot;%1&quot;&gt;वेबसाइट&lt;/a&gt; से डाउनलोड करें और «ब्राउज़ करें» से उसका फ़ोल्डर चुनें।</translation>
+        <location line="-9"/>
+        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Homebrew से इंस्टॉल करें: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
-        <translation>Homebrew से इंस्टॉल करें: &lt;code&gt;%1&lt;/code&gt;</translation>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package manager: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>ChromaZ-plugins परियोजना द्वारा बिना बदले स्रोत कोड से बनाया गया। या पैकेज मैनेजर से इंस्टॉल करें: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1705,7 +1710,14 @@ Zoom out or select fewer columns and try again.</source>
         <translation>पैकेज मैनेजर से इंस्टॉल करें: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+5"/>
+        <source>Download the %1 plugin for this system from the ChromaZ-plugins project and unpack it into
+%2</source>
+        <translation>इस सिस्टम के लिए %1 प्लगइन ChromaZ-plugins परियोजना से डाउनलोड करें और इसमें अनपैक करें:
+%2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;चुने गए संरेखण एल्गोरिदम के लिए %1 चाहिए।&lt;/b&gt;</translation>
     </message>
@@ -1750,53 +1762,55 @@ Zoom out or select fewer columns and try again.</source>
         <translation>%2 में %1 नहीं मिला।</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+16"/>
-        <location line="+28"/>
-        <location line="+6"/>
+        <location line="+45"/>
         <source>Download %1</source>
         <translation>%1 डाउनलोड करें</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <source>Download %1?</source>
-        <translation>%1 डाउनलोड करें?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>About %1 MB from
-%2
-
-%3 is third-party software, not part of ChromaZ, licensed under %4. Only %5 will be kept, in
-%6</source>
-        <translation>लगभग %1 MB, स्रोत:
-%2
-
-%3 तीसरे पक्ष का सॉफ़्टवेयर है, ChromaZ का हिस्सा नहीं, लाइसेंस %4। केवल %5 रखा जाएगा, यहाँ:
-%6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+29"/>
         <source>Download</source>
         <translation>डाउनलोड करें</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Downloading %1…</source>
         <translation>%1 डाउनलोड हो रहा है…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-66"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+15"/>
         <source>Cancelling…</source>
         <translation>रद्द हो रहा है…</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
+        <source>Looking for the latest %1 plugin…</source>
+        <translation>नवीनतम %1 प्लगइन खोजा जा रहा है…</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download %1 %2 (%3 MB)?</source>
+        <translation>%1 %2 (%3 MB) डाउनलोड करें?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>From
+%1
+
+%2 is third-party software, not part of ChromaZ, licensed under %3. This build was made by the ChromaZ-plugins project from the unmodified sources, which are published in the same release. It will be put into
+%4</source>
+        <translation>स्रोत:
+%1
+
+%2 तीसरे पक्ष का सॉफ़्टवेयर है, ChromaZ का हिस्सा नहीं, लाइसेंस %3। यह बिल्ड ChromaZ-plugins परियोजना ने बिना बदले स्रोत कोड से बनाया है, जो उसी रिलीज़ में प्रकाशित है। इसे यहाँ रखा जाएगा:
+%4</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>%1 %2 is installed in
 %3</source>
         <translation>%1 %2 यहाँ इंस्टॉल है:

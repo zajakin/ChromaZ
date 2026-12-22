@@ -5,6 +5,7 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 ## [Unreleased]
 
 ### Added
+- **Plugins for the external programs**: *External Tools → ⬇ Download…* now works on Windows, macOS and Linux x86_64 for Bowtie 2, minimap2 and Primer3. The packages come from the separate project [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins), which builds the programs from the unmodified sources and publishes the sources with them; ChromaZ checks the SHA-256 from its list and unpacks the plugin into its data folder (`Data` in the portable version).
 - **🧩 Split into Contigs** (next to *Min Id%* and in the *Alignment* menu), in the spirit of Vector NTI ContigExpress: the reads below the red line are assembled into contigs of their own, each opened in a new window; the reads that join no contig go to one more window. The reads keep their edits, and the first window can undo the split.
 
 - **🌳 Tree** tab of the analysis panel (toolbar button, *Analysis* menu): a phylogenetic tree of the contig reads by Neighbor-Joining or UPGMA on Jukes–Cantor or p-distances, optionally with the reference (as the root) and the reads below the red line; a click on a name shows the read; Newick, PNG, PDF and the distance matrix. Command line: `--export-tree`.

@@ -169,13 +169,13 @@
 
 ChromaZ умеет запускать три программы, которые **не являются частью ChromaZ и не входят в её пакеты**: это отдельные сторонние программы со своими лицензиями. *Выравнивание → Внешние программы…* показывает, найдена ли каждая, её версию и папку; **Обзор…** — выбрать папку, **Сбросить** — вернуться к автоматическому поиску.
 
-| Программа | Для чего | Лицензия | Linux | macOS | Windows |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| [Bowtie 2](https://github.com/BenLangmead/bowtie2) | Выравнивание на референс | GPL-3.0 | `sudo apt install bowtie2` | `brew install bowtie2` | **⬇ Скачать…** во «Внешних программах»: официальный архив 2.5.5 с GitHub, SHA-256 проверяется |
-| [minimap2](https://github.com/lh3/minimap2) | Выравнивание ридов Сэнгера, нанопоровых и PacBio на референс | MIT | `sudo apt install minimap2` | `brew install minimap2` | Статическая сборка неизменённых исходников в релизе ChromaZ `tools-minimap2-<версия>`; кнопка **⬇ Скачать…** появится, когда сборка будет опубликована |
-| [Primer3](https://github.com/primer3-org/primer3) | Подбор и проверка праймеров | GPL-2.0-or-later (часть Amplicon3 — GPL-3.0-or-later) | `sudo apt install primer3` | `brew install primer3` | Статическая сборка в релизе ChromaZ `tools-primer3-<версия>` (вместе с исходниками), так же |
+| Программа | Для чего | Лицензия | Linux | macOS |
+| :--- | :--- | :--- | :--- | :--- |
+| [Bowtie 2](https://github.com/BenLangmead/bowtie2) | Выравнивание на референс | GPL-3.0 | `sudo apt install bowtie2` | `brew install bowtie2` |
+| [minimap2](https://github.com/lh3/minimap2) | Выравнивание ридов Сэнгера, нанопоровых и PacBio на референс | MIT | `sudo apt install minimap2` | `brew install minimap2` |
+| [Primer3](https://github.com/primer3-org/primer3) | Подбор и проверка праймеров | GPL-2.0-or-later (часть Amplicon3 — GPL-3.0-or-later) | `sudo apt install primer3` | `brew install primer3` |
 
-* Загрузка на Windows предлагается только после подтверждения; архив сверяется с закреплённым SHA-256, а в папке данных ChromaZ (в portable-режиме — `Data`) остаются только нужные файлы.
+* **⬇ Скачать…** во «Внешних программах» (Windows, macOS и Linux x86_64) загружает программу как плагин из отдельного проекта [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins): сборки неизменённых исходников для каждой системы, опубликованные вместе с этими исходниками. Загрузка начинается только после подтверждения, сверяется с SHA-256 из списка плагинов и распаковывается в папку данных ChromaZ (в portable-режиме — `Data`); в систему ничего не устанавливается. Плагины можно скачать и вручную из [релизов](https://github.com/zajakin/ChromaZ-plugins/releases) этого проекта.
 * Порядок поиска: папка, выбранная во «Внешних программах», `CHROMAZ_BOWTIE2_DIR` / `CHROMAZ_MINIMAP2_DIR` / `CHROMAZ_PRIMER3_DIR`, папка данных ChromaZ, папка программы, на macOS ещё `/opt/homebrew/bin` и `/usr/local/bin`, затем `PATH`. В командной строке: `--bowtie2-dir`, `--minimap2-dir`.
 * Primer3 нужна и папка термодинамических параметров `primer3_config` (рядом с программой или в системных папках, например `/etc/primer3_config`).
 
@@ -323,7 +323,7 @@ cmake --build build
 * Модульные тесты запускаются в Linux, Windows и macOS при каждом push и pull request; Bowtie 2, minimap2 и Primer3 ставятся в CI только для тестов и проверок и в пакеты не входят.
 * CI собирает с `-DCHROMAZ_REQUIRE_TRANSLATIONS=ON`: без переводов релиз не соберётся; в журнале сборки видно, сколько текстов каждого перевода не переведено.
 * Релиз создаётся после успешной сборки всех трёх платформ — с установщиками, portable-пакетами и `SHA256SUMS.txt`; пакеты Chocolatey `chromaz` и `chromaz.portable` публикуются из релиза.
-* Сборки minimap2 и Primer3 для Windows, которые скачивает **⬇ Скачать…**, делает ручной workflow *Build external tools for Windows* (`.github/workflows/tools.yml`) из неизменённых исходников — предрелизы `tools-<программа>-<версия>`.
+* Плагины, которые скачивает **⬇ Скачать…** (Bowtie 2, minimap2 и Primer3 для Windows, Linux и macOS), собираются из неизменённых исходников в отдельном репозитории [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins) со своими релизами.
 * Установщики подписываются автоматически, если заданы секреты репозитория (иначе собираются неподписанные):
   * **Windows** — `WIN_CERT_PFX_BASE64` (base64 сертификата подписи кода `.pfx`), `WIN_CERT_PASSWORD`
   * **macOS** — `MACOS_CERT_P12_BASE64` (сертификат Developer ID Application, base64 `.p12`), `MACOS_CERT_PASSWORD`, `MACOS_SIGN_IDENTITY` (например, `Developer ID Application: Name (TEAMID)`)

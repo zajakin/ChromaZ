@@ -1496,84 +1496,58 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 <context>
     <name>ExternalTools</name>
     <message>
-        <location filename="../externaltools.cpp" line="+28"/>
+        <location filename="../externaltools.cpp" line="+33"/>
         <source>bowtie2-align-s and bowtie2-build-s</source>
         <translation>bowtie2-align-s un bowtie2-build-s</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+11"/>
         <source>primer3_core and its primer3_config folder</source>
         <translation>primer3_core un tā mape primer3_config</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+51"/>
         <source>version 2.%1 or later is needed — update minimap2</source>
         <translation>vajadzīga versija 2.%1 vai jaunāka — atjauniniet minimap2</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <source>%1, built by ChromaZ from the unmodified sources</source>
-        <translation>%1, ko ChromaZ uzbūvējis no nemainītiem pirmkodiem</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 %2 built by the ChromaZ project from the unmodified sources</source>
-        <translation>%1 %2, ko ChromaZ projekts uzbūvējis no nemainītiem pirmkodiem</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>official %1 archive</source>
-        <translation>oficiālais %1 arhīvs</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>the official %1 %2 archive</source>
-        <translation>oficiālais %1 %2 arhīvs</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>the %1 folder</source>
-        <translation>mape %1</translation>
-    </message>
-    <message>
-        <location line="+37"/>
+        <location line="+171"/>
+        <location line="+22"/>
         <source>Could not read %1: %2</source>
         <translation>Neizdevās nolasīt %1: %2</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="-17"/>
         <source>Could not read %1</source>
         <translation>Neizdevās nolasīt %1</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+27"/>
+        <location line="-146"/>
         <source>Could not replace %1 (is the program running?)</source>
         <translation>Neizdevās aizstāt %1 (vai programma darbojas?)</translation>
     </message>
     <message>
-        <location line="-18"/>
-        <location line="+22"/>
+        <location line="+13"/>
         <source>Could not copy %1 to %2</source>
         <translation>Neizdevās kopēt %1 uz %2</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+162"/>
         <source>The downloaded archive does not contain %1.</source>
         <translation>Lejupielādētajā arhīvā nav %1.</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+6"/>
         <source>The downloaded archive does not contain the folder %1.</source>
         <translation>Lejupielādētajā arhīvā nav mapes %1.</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="-177"/>
         <source>Could not create %1</source>
         <translation>Neizdevās izveidot %1</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+196"/>
         <source>No download is available for %1.</source>
         <translation>Programmai %1 nav pieejama lejupielāde.</translation>
     </message>
@@ -1588,12 +1562,8 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>ChromaZ datu mape nav pieejama.</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the archive in a browser instead and choose its folder with Browse.</source>
-        <translation>Lejupielādei vajag Windows programmas curl.exe un tar.exe (Windows 10 versija 1803 vai jaunāka). Lejupielādējiet arhīvu pārlūkā un izvēlieties tā mapi ar pogu «Pārlūkot».</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="-45"/>
+        <location line="+50"/>
         <source>Could not create a temporary folder: %1</source>
         <translation>Neizdevās izveidot pagaidu mapi: %1</translation>
     </message>
@@ -1603,14 +1573,54 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Lejupielādē %1 %2…</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="-185"/>
         <source>The download failed. Check the internet connection.
 %1</source>
         <translation>Lejupielāde neizdevās. Pārbaudiet interneta savienojumu.
 %1</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+9"/>
+        <source>The download needs curl.exe and tar.exe from Windows (Windows 10 version 1803 or later). Download the package in a browser from %1 instead, unpack it and choose its folder with Browse.</source>
+        <translation>Lejupielādei vajag Windows programmas curl.exe un tar.exe (Windows 10 versija 1803 vai jaunāka). Lejupielādējiet pakotni pārlūkā no %1, atarhivējiet to un izvēlieties tās mapi ar pogu «Pārlūkot».</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The download needs the curl and tar programs of the system. Install them, or download the package in a browser from %1, unpack it and choose its folder with Browse.</source>
+        <translation>Lejupielādei vajag sistēmas programmas curl un tar. Instalējiet tās vai lejupielādējiet pakotni pārlūkā no %1, atarhivējiet to un izvēlieties tās mapi ar pogu «Pārlūkot».</translation>
+    </message>
+    <message>
+        <location line="+26"/>
+        <source>The list of plugins could not be read: %1</source>
+        <translation>Neizdevās nolasīt spraudņu sarakstu: %1</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>unknown format — a newer version of ChromaZ is needed</source>
+        <translation>nezināms formāts — vajag jaunāku ChromaZ versiju</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>bad release name</source>
+        <translation>nederīgs laidiena nosaukums</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>no %1 package for this system</source>
+        <translation>šai sistēmai nav %1 pakotnes</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>bad entry for %1</source>
+        <translation>nederīgs ieraksts par %1</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 is not in the list</source>
+        <translation>%1 nav sarakstā</translation>
+    </message>
+    <message>
+        <location line="+117"/>
         <source>Checking the downloaded file…</source>
         <translation>Pārbauda lejupielādēto failu…</translation>
     </message>
@@ -1640,13 +1650,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+20"/>
-        <location line="+131"/>
+        <location filename="../externaltoolsdialog.cpp" line="+21"/>
+        <location line="+130"/>
         <source>External Tools</source>
         <translation>Ārējās programmas</translation>
     </message>
     <message>
-        <location line="-129"/>
+        <location line="-128"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ var palaist šīs programmas, bet tās neietver: tās ir atsevišķas trešo pušu programmas ar savām licencēm.</translation>
     </message>
@@ -1676,34 +1686,29 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Aizmirst izvēlēto mapi un atkal meklēt ierastajās vietās</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+9"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
+        <translation>Projekta ChromaZ-plugins būvējums no nemainīta pirmkoda, tiek atarhivēts ChromaZ datu mapē. Vai ar pogu «Pārlūkot» izvēlieties mapi, kurā ir %1.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Projekta ChromaZ-plugins būvējums no nemainīta pirmkoda. Vai instalējiet ar Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+    </message>
+    <message>
+        <location line="+11"/>
         <source>⬇ Download %1...</source>
         <translation>⬇ Lejupielādēt %1...</translation>
     </message>
     <message>
-        <location line="+1"/>
-        <source>Download %1 (about %2 MB) and keep %3</source>
-        <translation>Lejupielādēt %1 (ap %2 MB) un paturēt: %3</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>%1, about %2 MB</source>
-        <translation>%1, ap %2 MB</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>A Windows build will be offered here by a later version of ChromaZ. If you already have %1, choose its folder with Browse (&lt;a href=&quot;%2&quot;&gt;home page&lt;/a&gt;).</source>
-        <translation>Windows būvējumu šeit piedāvās kāda no nākamajām ChromaZ versijām. Ja %1 jums jau ir, izvēlieties mapi ar pogu «Pārlūkot» (&lt;a href=&quot;%2&quot;&gt;tīmekļa vietne&lt;/a&gt;).</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download the Windows version from the &lt;a href=&quot;%1&quot;&gt;home page&lt;/a&gt; and choose its folder with Browse.</source>
-        <translation>Lejupielādējiet Windows versiju no &lt;a href=&quot;%1&quot;&gt;tīmekļa vietnes&lt;/a&gt; un izvēlieties tās mapi ar pogu «Pārlūkot».</translation>
+        <location line="-9"/>
+        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Instalēt ar Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+3"/>
-        <source>Install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
-        <translation>Instalēt ar Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
+        <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package manager: &lt;code&gt;%1&lt;/code&gt;</source>
+        <translation>Projekta ChromaZ-plugins būvējums no nemainīta pirmkoda. Vai instalējiet ar pakotņu pārvaldnieku: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -1711,7 +1716,14 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Instalēt ar pakotņu pārvaldnieku: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+5"/>
+        <source>Download the %1 plugin for this system from the ChromaZ-plugins project and unpack it into
+%2</source>
+        <translation>Lejupielādēt %1 spraudni šai sistēmai no projekta ChromaZ-plugins un atarhivēt to mapē
+%2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 ir vajadzīgs izvēlētajam izlīdzināšanas algoritmam.&lt;/b&gt;</translation>
     </message>
@@ -1756,53 +1768,55 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Mapē %2 nav atrasts: %1.</translation>
     </message>
     <message>
-        <location line="+13"/>
-        <location line="+16"/>
-        <location line="+28"/>
-        <location line="+6"/>
+        <location line="+45"/>
         <source>Download %1</source>
         <translation>Lejupielādēt %1</translation>
     </message>
     <message>
-        <location line="-49"/>
-        <source>Download %1?</source>
-        <translation>Lejupielādēt: %1?</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>About %1 MB from
-%2
-
-%3 is third-party software, not part of ChromaZ, licensed under %4. Only %5 will be kept, in
-%6</source>
-        <translation>Ap %1 MB no
-%2
-
-%3 ir trešās puses programmatūra, nav ChromaZ daļa, licence %4. Tiks paturēts tikai: %5 — mapē
-%6</translation>
-    </message>
-    <message>
-        <location line="+5"/>
+        <location line="+29"/>
         <source>Download</source>
         <translation>Lejupielādēt</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+6"/>
         <source>Downloading %1…</source>
         <translation>Lejupielādē %1…</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="-66"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+15"/>
         <source>Cancelling…</source>
         <translation>Atceļ…</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="+23"/>
+        <source>Looking for the latest %1 plugin…</source>
+        <translation>Meklē jaunāko %1 spraudni…</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Download %1 %2 (%3 MB)?</source>
+        <translation>Lejupielādēt %1 %2 (%3 MB)?</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>From
+%1
+
+%2 is third-party software, not part of ChromaZ, licensed under %3. This build was made by the ChromaZ-plugins project from the unmodified sources, which are published in the same release. It will be put into
+%4</source>
+        <translation>No
+%1
+
+%2 ir trešās puses programmatūra, nav ChromaZ daļa, licence %3. Šo būvējumu izveidoja projekts ChromaZ-plugins no nemainīta pirmkoda, kas publicēts tajā pašā laidienā. Tas tiks ievietots mapē
+%4</translation>
+    </message>
+    <message>
+        <location line="+23"/>
         <source>%1 %2 is installed in
 %3</source>
         <translation>%1 %2 ir instalēts mapē

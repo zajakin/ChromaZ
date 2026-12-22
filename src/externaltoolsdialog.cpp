@@ -13,6 +13,7 @@
 #include <QPushButton>
 #include <QThread>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <atomic>
 
 ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const QString &focusId, QWidget *parent)
@@ -65,37 +66,40 @@ ExternalToolsDialog::ExternalToolsDialog(const QMap<QString, QString> &d, const 
     grid->addLayout(buttons, gridRow, 3);
     ++gridRow;
 
-    if (ExternalTools::canDownload(tool)) {
-      // Windows: архив по кнопке — официальный или собранный проектом ChromaZ из неизменённых
-      // исходников (с подтверждением и проверкой SHA-256).
-      const ExternalTools::Download &dl = inf.windows;
-      auto *downloadBtn = new QPushButton(tr("⬇ Download %1...").arg(inf.name), this);
-      downloadBtn->setToolTip(tr("Download %1 (about %2 MB) and keep %3")
-                                  .arg(ExternalTools::downloadWhat(tool)).arg(dl.approxBytes / (1024 * 1024))
-                                  .arg(ExternalTools::keptItems(dl, false)));
-      grid->addWidget(downloadBtn, gridRow, 1);
-      auto *note = new QLabel(tr("%1, about %2 MB").arg(ExternalTools::downloadWhat(tool, true))
-                                  .arg(dl.approxBytes / (1024 * 1024)), this);
-      grid->addWidget(note, gridRow++, 2, 1, 2);
-      connect(downloadBtn, &QPushButton::clicked, this, [this, i]() { download(i); });
-    } else {
+    // Команда установки — одной строкой.
+    [[maybe_unused]] const QString brew = QStringLiteral("<nobr>%1</nobr>").arg(inf.brewHint);
+    [[maybe_unused]] const QString apt = QStringLiteral("<nobr>%1</nobr>").arg(inf.aptHint);
+    // Плагин: сборка из неизменённых исходников (проект ChromaZ-plugins) по кнопке, с подтверждением и
+    // проверкой SHA-256; рядом — обычная установка через менеджер пакетов.
 #if defined(Q_OS_WIN)
-      // Сборка для Windows ещё не опубликована (нет хэша) — ссылка на страницу программы.
-      const QString hint = !inf.windows.url.isEmpty()
-          ? tr("A Windows build will be offered here by a later version of ChromaZ. If you already have %1, "
-                    "choose its folder with Browse (<a href=\"%2\">home page</a>).").arg(inf.files, inf.homepage)
-          : tr("Download the Windows version from the <a href=\"%1\">home page</a> and choose its "
-                    "folder with Browse.").arg(inf.homepage);
+    const QString hint = tr("Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the "
+                            "ChromaZ data folder. Or choose the folder that contains %1 with Browse.").arg(inf.files);
 #elif defined(Q_OS_MACOS)
-      const QString hint = tr("Install with Homebrew: <code>%1</code>").arg(inf.brewHint);
+    const QString hint = ExternalTools::canDownload()
+        ? tr("Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: "
+             "<code>%1</code>").arg(brew)
+        : tr("Install with Homebrew: <code>%1</code>").arg(brew);
 #else
-      const QString hint = tr("Install with the package manager: <code>%1</code>").arg(inf.aptHint);
+    const QString hint = ExternalTools::canDownload()
+        ? tr("Built by the ChromaZ-plugins project from the unmodified sources. Or install with the package "
+             "manager: <code>%1</code>").arg(apt)
+        : tr("Install with the package manager: <code>%1</code>").arg(apt);
 #endif
-      auto *hintLabel = new QLabel(hint, this);
-      hintLabel->setOpenExternalLinks(true);
-      hintLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
-      grid->addWidget(hintLabel, gridRow++, 1, 1, 3);
+    int hintColumn = 1;
+    if (ExternalTools::canDownload()) {
+      auto *downloadBtn = new QPushButton(tr("⬇ Download %1...").arg(inf.name), this);
+      downloadBtn->setToolTip(tr("Download the %1 plugin for this system from the ChromaZ-plugins project and "
+                                 "unpack it into\n%2").arg(inf.name, QDir::toNativeSeparators(ExternalTools::installDir(tool))));
+      grid->addWidget(downloadBtn, gridRow, 1);
+      connect(downloadBtn, &QPushButton::clicked, this, [this, i]() { download(i); });
+      hintColumn = 2;
     }
+    auto *hintLabel = new QLabel(hint, this);
+    hintLabel->setWordWrap(true);
+    hintLabel->setMinimumWidth(360);
+    hintLabel->setOpenExternalLinks(true);
+    hintLabel->setTextInteractionFlags(Qt::TextBrowserInteraction);
+    grid->addWidget(hintLabel, gridRow++, hintColumn, 1, 4 - hintColumn);
 
     rows.push_back(row);
     connect(browseBtn, &QPushButton::clicked, this, [this, i]() { browse(i); });
@@ -156,40 +160,23 @@ void ExternalToolsDialog::browse(size_t i) {
   refreshRow(i);
 }
 
-void ExternalToolsDialog::download(size_t i) {
-  const ExternalTools::Info &inf = ExternalTools::info(rows[i].tool);
-  const ExternalTools::Download &dl = inf.windows;
-  const QString target = ExternalTools::installDir(rows[i].tool);
-
-  // Подтверждение: что скачивается, откуда, лицензия и что это сторонняя программа.
-  QMessageBox ask(QMessageBox::Question, tr("Download %1").arg(inf.name),
-                  tr("Download %1?").arg(ExternalTools::downloadWhat(rows[i].tool)), QMessageBox::NoButton, this);
-  ask.setInformativeText(tr("About %1 MB from\n%2\n\n%3 is third-party software, not part of ChromaZ, "
-                                 "licensed under %4. Only %5 will be kept, in\n%6")
-                             .arg(dl.approxBytes / (1024 * 1024))
-                             .arg(dl.url, inf.name, inf.license, ExternalTools::keptItems(dl, true),
-                                  QDir::toNativeSeparators(target)));
-  QPushButton *go = ask.addButton(tr("Download"), QMessageBox::AcceptRole);
-  ask.addButton(QMessageBox::Cancel);
-  ask.exec();
-  if (ask.clickedButton() != go) return;
-
+// Задача в рабочем потоке с окном хода и кнопкой отмены; true — задача вернула true.
+bool ExternalToolsDialog::runWithProgress(const QString &title, const QString &label,
+                                          const std::function<bool(const std::atomic<bool> &,
+                                                                   const std::function<void(const QString &)> &)> &task,
+                                          bool *cancelled) {
   std::atomic<bool> cancel{false};
-  QString error;
   bool ok = false;
-  QProgressDialog progress(tr("Downloading %1…").arg(inf.name), tr("Cancel"), 0, 0, this);
-  progress.setWindowTitle(tr("Download %1").arg(inf.name));
+  QProgressDialog progress(label, tr("Cancel"), 0, 0, this);
+  progress.setWindowTitle(title);
   progress.setWindowModality(Qt::WindowModal);
   progress.setMinimumDuration(0);
   progress.setAutoClose(false);
   progress.setAutoReset(false);
   QThread *worker = QThread::create([&]() {
-    ok = ExternalTools::install(inf.name, dl, target, ExternalTools::systemPrograms(), cancel,
-                                [&progress](const QString &stage) {
-                                  QMetaObject::invokeMethod(&progress, [&progress, stage]() { progress.setLabelText(stage); },
-                                                            Qt::QueuedConnection);
-                                },
-                                &error);
+    ok = task(cancel, [&progress](const QString &stage) {
+      QMetaObject::invokeMethod(&progress, [&progress, stage]() { progress.setLabelText(stage); }, Qt::QueuedConnection);
+    });
   });
   QEventLoop loop;
   connect(worker, &QThread::finished, &loop, &QEventLoop::quit);
@@ -203,15 +190,60 @@ void ExternalToolsDialog::download(size_t i) {
   worker->wait();
   delete worker;
   progress.close();
+  if (cancelled) *cancelled = cancel.load();
+  return ok && !cancel.load();
+}
 
-  if (cancel.load()) { refreshRow(i); return; }
+void ExternalToolsDialog::download(size_t i) {
+  const ExternalTools::Tool tool = rows[i].tool;
+  const ExternalTools::Info &inf = ExternalTools::info(tool);
+  const QString target = ExternalTools::installDir(tool);
+  const QString title = tr("Download %1").arg(inf.name);
+  const ExternalTools::Programs programs = ExternalTools::systemPrograms();
+
+  // 1. Список плагинов последнего выпуска: версия, размер и хэш пакета.
+  QByteArray json;
+  QString error;
+  bool cancelled = false;
+  if (!runWithProgress(title, tr("Looking for the latest %1 plugin…").arg(inf.name),
+                       [&](const std::atomic<bool> &cancel, const std::function<void(const QString &)> &) {
+                         return ExternalTools::fetchManifest(programs, cancel, &json, &error);
+                       }, &cancelled)) {
+    if (!cancelled) QMessageBox::warning(this, title, error);
+    return;
+  }
+  ExternalTools::Package pkg;
+  if (!ExternalTools::parseManifest(json, tool, ExternalTools::platformKey(), &pkg, &error)) {
+    QMessageBox::warning(this, title, error);
+    return;
+  }
+
+  // 2. Подтверждение: что скачивается, откуда, лицензия и что это сторонняя программа.
+  const QString mb = QString::number(std::max(0.1, pkg.size / (1024.0 * 1024.0)), 'f', 1);
+  QMessageBox ask(QMessageBox::Question, title, tr("Download %1 %2 (%3 MB)?").arg(inf.name, pkg.version, mb),
+                  QMessageBox::NoButton, this);
+  ask.setInformativeText(tr("From\n%1\n\n%2 is third-party software, not part of ChromaZ, licensed under %3. "
+                            "This build was made by the ChromaZ-plugins project from the unmodified sources, which are "
+                            "published in the same release. It will be put into\n%4")
+                             .arg(pkg.url, inf.name, pkg.license.isEmpty() ? inf.license : pkg.license,
+                                  QDir::toNativeSeparators(target)));
+  QPushButton *go = ask.addButton(tr("Download"), QMessageBox::AcceptRole);
+  ask.addButton(QMessageBox::Cancel);
+  ask.exec();
+  if (ask.clickedButton() != go) return;
+
+  // 3. Загрузка, проверка SHA-256, распаковка.
+  const bool ok = runWithProgress(title, tr("Downloading %1…").arg(inf.name),
+                                  [&](const std::atomic<bool> &cancel, const std::function<void(const QString &)> &stage) {
+                                    return ExternalTools::install(tool, pkg, target, programs, cancel, stage, &error);
+                                  }, &cancelled);
+  if (cancelled) { refreshRow(i); return; }
   if (!ok) {
-    QMessageBox::warning(this, tr("Download %1").arg(inf.name), error);
+    QMessageBox::warning(this, title, error);
     refreshRow(i);
     return;
   }
   dirs.remove(inf.id);   // скачанная программа находится сама: каталог загрузки — в порядке поиска
   refreshRow(i);
-  QMessageBox::information(this, tr("Download %1").arg(inf.name),
-                           tr("%1 %2 is installed in\n%3").arg(inf.name, dl.version, QDir::toNativeSeparators(target)));
+  QMessageBox::information(this, title, tr("%1 %2 is installed in\n%3").arg(inf.name, pkg.version, QDir::toNativeSeparators(target)));
 }
