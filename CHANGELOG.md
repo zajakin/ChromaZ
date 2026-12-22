@@ -4,10 +4,11 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-22
+
 ### Added
 - **Plugins for the external programs**: *External Tools → ⬇ Download…* now works on Windows, macOS and Linux x86_64 for Bowtie 2, minimap2 and Primer3. The packages come from the separate project [ChromaZ-plugins](https://github.com/zajakin/ChromaZ-plugins), which builds the programs from the unmodified sources and publishes the sources with them; ChromaZ checks the SHA-256 from its list and unpacks the plugin into its data folder (`Data` in the portable version).
 - **🧩 Split into Contigs** (next to *Min Id%* and in the *Alignment* menu), in the spirit of Vector NTI ContigExpress: the reads below the red line are assembled into contigs of their own, each opened in a new window; the reads that join no contig go to one more window. The reads keep their edits, and the first window can undo the split.
-
 - **🌳 Tree** tab of the analysis panel (toolbar button, *Analysis* menu): a phylogenetic tree of the contig reads by Neighbor-Joining or UPGMA on Jukes–Cantor or p-distances, optionally with the reference (as the root) and the reads below the red line; a click on a name shows the read; Newick, PNG, PDF and the distance matrix. Command line: `--export-tree`.
 - **🔤 Bases Only** (*Results & Annotations* toolbar and the *View* menu): hides the chromatograms and leaves the base letters with their quality, so the differences between reads are easier to see; pressed again, it shows the traces.
 - **Select whole sequence** (Ctrl+A, *Edit* menu and the right-click menu): the read, consensus or reference with the selection; without a selection, the consensus.
@@ -104,7 +105,8 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 First release: contig assembly of Sanger reads with eight alignment algorithms or alignment to a FASTA/GenBank reference, automatic reverse-complement detection, four-colour chromatograms with Phred quality colours and rulers, quality trimming, six-frame translation with three genetic codes, IUPAC consensus, keyboard editing with undo and redo, SNP navigation, search, FASTA, PNG and PDF export, `.ChromaZ` projects. Packages for Debian/Ubuntu, Windows and macOS (universal binary for Apple Silicon and Intel).
 
-[Unreleased]: https://github.com/zajakin/ChromaZ/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/zajakin/ChromaZ/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/zajakin/ChromaZ/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zajakin/ChromaZ/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/zajakin/ChromaZ/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/zajakin/ChromaZ/compare/v1.0.0...v1.0.1
