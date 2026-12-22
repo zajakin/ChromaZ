@@ -2532,8 +2532,16 @@ void MainWindow::applyCommandLine(const QCommandLineParser &p) {
         reportError("Command line", QString("%1 aligns reads to a reference: add --reference <file> "
                                             "(or open a project that has a reference).").arg(tool.name));
       } else if (!externalToolFound(algo)) {
+#if defined(Q_OS_WIN)
+        const QString install = QStringLiteral("Alignment > External Tools > Download");
+#elif defined(Q_OS_MACOS)
+        const QString install = QStringLiteral("Alignment > External Tools > Download, or %1").arg(tool.brewHint);
+#else
+        const QString install = ExternalTools::canDownload()   // плагины — только для Linux x86_64
+            ? QStringLiteral("Alignment > External Tools > Download, or %1").arg(tool.aptHint) : tool.aptHint;
+#endif
         reportError("Command line", QString("%1 was not found (%2). Install it (%3) or give its folder with --%4-dir.")
-                                        .arg(tool.name, tool.files, tool.aptHint, tool.id));
+                                        .arg(tool.name, tool.files, install, tool.id));
       } else if (contigWidget->setAlignmentAlgorithm(externalAlgorithm)) {
         syncAlgorithmUi(externalAlgorithm);
       }

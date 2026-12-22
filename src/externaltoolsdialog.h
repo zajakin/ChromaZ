@@ -3,10 +3,9 @@
 
 #include <QDialog>
 #include <QMap>
-#include <atomic>
-#include <functional>
 #include <vector>
 #include "externaltools.h"
+#include "progresstask.h"
 
 class QLabel;
 class QPushButton;
@@ -32,9 +31,7 @@ private:
   void refreshRow(size_t i);
   void browse(size_t i);
   void download(size_t i);      // плагин ChromaZ-plugins: список, подтверждение, загрузка, проверка SHA-256
-  bool runWithProgress(const QString &title, const QString &label,
-                       const std::function<bool(const std::atomic<bool> &, const std::function<void(const QString &)> &)> &task,
-                       bool *cancelled);
+  bool runWithProgress(const QString &title, const QString &label, const ProgressTask::Task &task, bool *cancelled);
   std::vector<Row> rows;
   QMap<QString, QString> dirs;
 };

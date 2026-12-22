@@ -1644,13 +1644,13 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>Programas externos</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ puede ejecutar estos programas, pero no los incluye: son programas independientes de terceros con sus propias licencias.</translation>
     </message>
@@ -1680,7 +1680,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Olvidar la carpeta elegida y volver a buscar en los lugares habituales</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>Compilado por el proyecto ChromaZ-plugins a partir de las fuentes sin modificar y descomprimido en la carpeta de datos de ChromaZ. O elija con «Examinar» la carpeta que contiene %1.</translation>
     </message>
@@ -1717,7 +1717,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 es necesario para el algoritmo de alineamiento elegido.&lt;/b&gt;</translation>
     </message>
@@ -1762,7 +1762,7 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>No se encontró %1 en %2.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>Descargar %1</translation>
     </message>
@@ -1777,17 +1777,17 @@ Aleje la vista o seleccione menos columnas e inténtelo de nuevo.</translation>
         <translation>Descargando %1…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>Buscando el complemento %1 más reciente…</translation>
     </message>
@@ -4083,7 +4083,7 @@ La flecha abre los ajustes de recorte.</translation>
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>Buscar secuencia</translation>
     </message>

@@ -1650,13 +1650,13 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>Ārējās programmas</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ var palaist šīs programmas, bet tās neietver: tās ir atsevišķas trešo pušu programmas ar savām licencēm.</translation>
     </message>
@@ -1686,7 +1686,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Aizmirst izvēlēto mapi un atkal meklēt ierastajās vietās</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>Projekta ChromaZ-plugins būvējums no nemainīta pirmkoda, tiek atarhivēts ChromaZ datu mapē. Vai ar pogu «Pārlūkot» izvēlieties mapi, kurā ir %1.</translation>
     </message>
@@ -1723,7 +1723,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 ir vajadzīgs izvēlētajam izlīdzināšanas algoritmam.&lt;/b&gt;</translation>
     </message>
@@ -1768,7 +1768,7 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Mapē %2 nav atrasts: %1.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>Lejupielādēt %1</translation>
     </message>
@@ -1783,17 +1783,17 @@ Samaziniet mērogu vai atlasiet mazāk kolonnu un mēģiniet vēlreiz.</translat
         <translation>Lejupielādē %1…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>Atcelt</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>Atceļ…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>Meklē jaunāko %1 spraudni…</translation>
     </message>
@@ -4098,7 +4098,7 @@ Bultiņa atver apgriešanas iestatījumus.</translation>
         <translation>Aizvērt</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>Meklēt sekvenci</translation>
     </message>

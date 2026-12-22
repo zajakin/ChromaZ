@@ -4,6 +4,14 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 ## [Unreleased]
 
+## [1.2.1] — 2026-12-22
+
+A bug-fix release.
+
+### Fixed
+- *External Tools → ⬇ Download…* downloaded nothing: the progress window flashed and closed, because closing it counted as *Cancel*, so neither the confirmation nor the download followed. Now Bowtie 2, minimap2 and Primer3 are downloaded, checked and installed as plugins on Windows, macOS and Linux x86_64. The same flaw in 1.1.0 hid the result of the Bowtie 2 download on Windows.
+- In batch mode, the message about a missing Bowtie 2 or minimap2 suggested `sudo apt install` also on Windows and macOS; it now names *External Tools → Download* (and Homebrew on macOS).
+
 ## [1.2.0] — 2026-12-22
 
 ### Added
@@ -105,7 +113,8 @@ All notable changes to ChromaZ, newest first. Every version is the tag `vX.Y.Z` 
 
 First release: contig assembly of Sanger reads with eight alignment algorithms or alignment to a FASTA/GenBank reference, automatic reverse-complement detection, four-colour chromatograms with Phred quality colours and rulers, quality trimming, six-frame translation with three genetic codes, IUPAC consensus, keyboard editing with undo and redo, SNP navigation, search, FASTA, PNG and PDF export, `.ChromaZ` projects. Packages for Debian/Ubuntu, Windows and macOS (universal binary for Apple Silicon and Intel).
 
-[Unreleased]: https://github.com/zajakin/ChromaZ/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/zajakin/ChromaZ/compare/v1.2.1...HEAD
+[1.2.1]: https://github.com/zajakin/ChromaZ/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/zajakin/ChromaZ/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/zajakin/ChromaZ/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/zajakin/ChromaZ/compare/v1.0.1...v1.0.2

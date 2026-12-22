@@ -1644,13 +1644,13 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>Programas externos</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>O ChromaZ pode executar estes programas, mas não os inclui: são programas independentes de terceiros, com licenças próprias.</translation>
     </message>
@@ -1680,7 +1680,7 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>Esquecer a pasta escolhida e voltar a procurar nos lugares habituais</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>Compilado pelo projeto ChromaZ-plugins a partir das fontes sem modificações e descompactado na pasta de dados do ChromaZ. Ou escolha com «Procurar» a pasta que contém %1.</translation>
     </message>
@@ -1717,7 +1717,7 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 é necessário para o algoritmo de alinhamento escolhido.&lt;/b&gt;</translation>
     </message>
@@ -1762,7 +1762,7 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>%1 não encontrado em %2.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>Baixar %1</translation>
     </message>
@@ -1777,17 +1777,17 @@ Reduza o zoom ou selecione menos colunas e tente de novo.</translation>
         <translation>Baixando %1…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>Cancelando…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>Procurando o plugin %1 mais recente…</translation>
     </message>
@@ -4083,7 +4083,7 @@ A seta abre as configurações de aparagem.</translation>
         <translation>Fechar</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>Buscar sequência</translation>
     </message>

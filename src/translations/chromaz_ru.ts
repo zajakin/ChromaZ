@@ -1650,13 +1650,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>Внешние программы</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ умеет запускать эти программы, но не содержит их: это отдельные программы сторонних авторов со своими лицензиями.</translation>
     </message>
@@ -1686,7 +1686,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Забыть выбранную папку и снова искать в обычных местах</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+16"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources. Or install with Homebrew: &lt;code&gt;%1&lt;/code&gt;</source>
         <translation>Собрано проектом ChromaZ-plugins из неизменённых исходников. Или установите через Homebrew: &lt;code&gt;%1&lt;/code&gt;</translation>
     </message>
@@ -1723,7 +1723,7 @@ Zoom out or select fewer columns and try again.</source>
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 нужен для выбранного алгоритма выравнивания.&lt;/b&gt;</translation>
     </message>
@@ -1768,7 +1768,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>В папке %2 не найдено: %1.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>Скачать %1</translation>
     </message>
@@ -1783,17 +1783,17 @@ Zoom out or select fewer columns and try again.</source>
         <translation>Загрузка %1…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>Отмена</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>Отмена…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>Поиск последней версии плагина %1…</translation>
     </message>
@@ -4068,7 +4068,7 @@ The arrow opens Trim Settings.</source>
         <translation>Закрыть</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>Поиск последовательности</translation>
     </message>
@@ -4179,7 +4179,7 @@ The arrow opens Trim Settings.</source>
     </message>
     <message>
         <location filename="../alignjob.cpp" line="-560"/>
-        <location filename="../mainwindow.cpp" line="-2799"/>
+        <location filename="../mainwindow.cpp" line="-2806"/>
         <source>Overlap (CAP3-style)</source>
         <translation>Перекрытие (как в CAP3)</translation>
     </message>

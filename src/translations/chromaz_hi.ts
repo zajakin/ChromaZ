@@ -1644,13 +1644,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>बाहरी प्रोग्राम</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ इन प्रोग्रामों को चला सकता है, पर इनमें शामिल नहीं करता: ये तीसरे पक्ष के अलग प्रोग्राम हैं जिनके अपने लाइसेंस हैं।</translation>
     </message>
@@ -1680,7 +1680,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>चुना हुआ फ़ोल्डर भूल जाएँ और फिर से सामान्य जगहों पर खोजें</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>ChromaZ-plugins परियोजना द्वारा बिना बदले स्रोत कोड से बनाया गया, ChromaZ के डेटा फ़ोल्डर में अनपैक होता है। या «ब्राउज़ करें» से वह फ़ोल्डर चुनें जिसमें %1 है।</translation>
     </message>
@@ -1717,7 +1717,7 @@ Zoom out or select fewer columns and try again.</source>
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;चुने गए संरेखण एल्गोरिदम के लिए %1 चाहिए।&lt;/b&gt;</translation>
     </message>
@@ -1762,7 +1762,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>%2 में %1 नहीं मिला।</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>%1 डाउनलोड करें</translation>
     </message>
@@ -1777,17 +1777,17 @@ Zoom out or select fewer columns and try again.</source>
         <translation>%1 डाउनलोड हो रहा है…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>रद्द करें</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>रद्द हो रहा है…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>नवीनतम %1 प्लगइन खोजा जा रहा है…</translation>
     </message>
@@ -4083,7 +4083,7 @@ The arrow opens Trim Settings.</source>
         <translation>बंद करें</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>अनुक्रम खोजें</translation>
     </message>

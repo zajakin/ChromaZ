@@ -1644,13 +1644,13 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>Externe Programme</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ kann diese Programme starten, enthält sie aber nicht: Es sind eigenständige Programme Dritter mit eigenen Lizenzen.</translation>
     </message>
@@ -1680,7 +1680,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
         <translation>Gewählten Ordner vergessen und wieder an den üblichen Orten suchen</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>Vom Projekt ChromaZ-plugins aus den unveränderten Quellen gebaut und in den Datenordner von ChromaZ entpackt. Oder wählen Sie mit „Durchsuchen“ den Ordner, der %1 enthält.</translation>
     </message>
@@ -1717,7 +1717,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;%1 wird für den gewählten Alignment-Algorithmus benötigt.&lt;/b&gt;</translation>
     </message>
@@ -1762,7 +1762,7 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
         <translation>%1 nicht gefunden in %2.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>%1 herunterladen</translation>
     </message>
@@ -1777,17 +1777,17 @@ Verkleinern Sie die Ansicht oder wählen Sie weniger Spalten und versuchen Sie e
         <translation>%1 wird heruntergeladen…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>Abbrechen</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>Wird abgebrochen…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>Suche nach dem neuesten %1-Plugin…</translation>
     </message>
@@ -4083,7 +4083,7 @@ Der Pfeil öffnet die Trimm-Einstellungen.</translation>
         <translation>Schließen</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>Sequenz suchen</translation>
     </message>

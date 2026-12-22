@@ -1638,13 +1638,13 @@ Zoom out or select fewer columns and try again.</source>
 <context>
     <name>ExternalToolsDialog</name>
     <message>
-        <location filename="../externaltoolsdialog.cpp" line="+21"/>
-        <location line="+130"/>
+        <location filename="../externaltoolsdialog.cpp" line="+19"/>
+        <location line="+134"/>
         <source>External Tools</source>
         <translation>外部程序</translation>
     </message>
     <message>
-        <location line="-128"/>
+        <location line="-132"/>
         <source>ChromaZ can run these programs, but does not include them: they are separate third-party software under their own licences.</source>
         <translation>ChromaZ 可以运行这些程序，但不包含它们：它们是第三方的独立程序，有各自的许可证。</translation>
     </message>
@@ -1674,7 +1674,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>忘记所选文件夹，重新在常用位置中查找</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+12"/>
         <source>Built by the ChromaZ-plugins project from the unmodified sources, unpacked into the ChromaZ data folder. Or choose the folder that contains %1 with Browse.</source>
         <translation>由 ChromaZ-plugins 项目从未修改的源代码构建，解压到 ChromaZ 数据文件夹。也可以用“浏览”选择包含 %1 的文件夹。</translation>
     </message>
@@ -1711,7 +1711,7 @@ Zoom out or select fewer columns and try again.</source>
 %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>&lt;b&gt;%1 is needed for the selected alignment algorithm.&lt;/b&gt;</source>
         <translation>&lt;b&gt;所选比对算法需要 %1。&lt;/b&gt;</translation>
     </message>
@@ -1756,7 +1756,7 @@ Zoom out or select fewer columns and try again.</source>
         <translation>在 %2 中未找到 %1。</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+16"/>
         <source>Download %1</source>
         <translation>下载 %1</translation>
     </message>
@@ -1771,17 +1771,17 @@ Zoom out or select fewer columns and try again.</source>
         <translation>正在下载 %1…</translation>
     </message>
     <message>
-        <location line="-66"/>
+        <location line="-42"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+0"/>
         <source>Cancelling…</source>
         <translation>正在取消…</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+14"/>
         <source>Looking for the latest %1 plugin…</source>
         <translation>正在查找最新的 %1 插件…</translation>
     </message>
@@ -4068,7 +4068,7 @@ The arrow opens Trim Settings.</source>
         <translation>关闭</translation>
     </message>
     <message>
-        <location line="+263"/>
+        <location line="+270"/>
         <source>Find Sequence</source>
         <translation>查找序列</translation>
     </message>

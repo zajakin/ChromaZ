@@ -118,6 +118,8 @@ add_executable(ChromaZ WIN32
     externaltools.h
     externaltoolsdialog.cpp
     externaltoolsdialog.h
+    progresstask.cpp
+    progresstask.h
     heteroplasmy.cpp
     heteroplasmy.h
     heteroplasmydialogs.cpp
@@ -346,3 +348,13 @@ add_executable(ChromaZTests
 
 target_link_libraries(ChromaZTests PRIVATE Qt6::Core Qt6::Test Threads::Threads)
 add_test(NAME CoreLogicTests COMMAND ChromaZTests)
+
+# Окна (QtWidgets, платформа offscreen): то, что не проверить в ChromaZTests.
+add_executable(ChromaZGuiTests
+    tests/test_gui.cpp
+    progresstask.cpp
+    progresstask.h
+)
+target_link_libraries(ChromaZGuiTests PRIVATE Qt6::Widgets Qt6::Test)
+add_test(NAME GuiTests COMMAND ChromaZGuiTests)
+set_tests_properties(GuiTests PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

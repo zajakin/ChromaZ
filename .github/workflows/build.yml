@@ -62,7 +62,7 @@ jobs:
         apt-get install -y qt6-base-dev qt6-base-dev-tools libqt6widgets6 libqt6gui6 libqt6core6 \
                            qt6-speech-dev qt6-speech-speechd-plugin speech-dispatcher libqt6printsupport6 \
                            qt6-l10n-tools qt6-translations-l10n \
-                           cmake make build-essential librsvg2-bin ca-certificates
+                           cmake make build-essential librsvg2-bin ca-certificates curl
         # Внешние программы — только для тестов (в пакет не входят): без них тесты Bowtie 2, minimap2 и
         # Primer3 пропускаются.
         apt-get install -y --no-install-recommends bowtie2 minimap2 primer3
@@ -71,7 +71,9 @@ jobs:
 
         cmake -B build-linux -S src -DCMAKE_BUILD_TYPE=Release -DAPP_VERSION="$VER" -DCHROMAZ_REQUIRE_TRANSLATIONS=ON
         cmake --build build-linux -j$(nproc)
-        QT_QPA_PLATFORM=offscreen ctest --test-dir build-linux --output-on-failure
+        # CHROMAZ_NETWORK_TESTS: тест скачивает плагины последнего выпуска ChromaZ-plugins (curl, tar) и
+        # запускает программы так же, как ChromaZ.
+        QT_QPA_PLATFORM=offscreen CHROMAZ_NETWORK_TESTS=1 ctest --test-dir build-linux --output-on-failure
 
         # Имена файлов релиза — без версии: ссылка releases/latest/download/<файл> всегда ведёт на
         # последнюю версию (номер версии — внутри пакета и на странице релиза).
@@ -221,6 +223,8 @@ jobs:
     - name: Run unit tests
       env:
         QT_QPA_PLATFORM: offscreen
+        # Тест с настоящими плагинами ChromaZ-plugins: загрузка системными curl и tar, запуск программ.
+        CHROMAZ_NETWORK_TESTS: '1'
       run: |
         ctest --test-dir build --output-on-failure
 
@@ -333,6 +337,8 @@ jobs:
     - name: Run unit tests
       env:
         QT_QPA_PLATFORM: offscreen
+        # Тест с настоящими плагинами ChromaZ-plugins: загрузка системными curl и tar, запуск программ.
+        CHROMAZ_NETWORK_TESTS: '1'
       run: |
         ctest --test-dir build -C Release --output-on-failure
 
@@ -528,6 +534,8 @@ jobs:
     - name: Run unit tests
       env:
         QT_QPA_PLATFORM: offscreen
+        # Тест с настоящими плагинами ChromaZ-plugins: загрузка системными curl и tar, запуск программ.
+        CHROMAZ_NETWORK_TESTS: '1'
       run: |
         ctest --test-dir build -C Release --output-on-failure
 

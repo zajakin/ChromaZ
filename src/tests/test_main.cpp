@@ -3,6 +3,8 @@
 #include <QJsonObject>
 #include <algorithm>
 #include <atomic>
+#include <cstdlib>
+#include <map>
 #include <random>
 #include <set>
 #include "../ab1parser.h"
@@ -113,6 +115,51 @@ QString randomDna(unsigned seed, int n) {
   for (int i = 0; i < n; ++i) { x = x * 1103515245u + 12345u; s += QLatin1Char("ACGT"[(x >> 16) & 3]); }
   return s;
 }
+
+// Временный каталог процесса (QDir::tempPath() и запускаемые программы) на время теста; старое
+// значение возвращается в деструкторе. Windows: TMP и TEMP через _wputenv_s (путь в Unicode — qputenv
+// передал бы его в кодировке ANSI), иначе TMPDIR.
+class TempDirOverride {
+public:
+  explicit TempDirOverride(const QString &dir) {
+    for (const char *name : names()) {
+      old.push_back({qEnvironmentVariableIsSet(name), qEnvironmentVariable(name)});
+      set(name, QDir::toNativeSeparators(dir));
+    }
+  }
+  ~TempDirOverride() {
+    for (size_t i = 0; i < names().size(); ++i) {
+      if (old[i].first) set(names()[i], old[i].second);
+      else unset(names()[i]);
+    }
+  }
+  TempDirOverride(const TempDirOverride &) = delete;
+  TempDirOverride &operator=(const TempDirOverride &) = delete;
+
+private:
+  static std::vector<const char *> names() {
+#ifdef Q_OS_WIN
+    return {"TMP", "TEMP"};
+#else
+    return {"TMPDIR"};
+#endif
+  }
+  static void set(const char *name, const QString &value) {
+#ifdef Q_OS_WIN
+    _wputenv_s(QString::fromLatin1(name).toStdWString().c_str(), value.toStdWString().c_str());
+#else
+    qputenv(name, value.toUtf8());
+#endif
+  }
+  static void unset(const char *name) {
+#ifdef Q_OS_WIN
+    _wputenv_s(QString::fromLatin1(name).toStdWString().c_str(), L"");   // пустое значение удаляет переменную
+#else
+    qunsetenv(name);
+#endif
+  }
+  std::vector<std::pair<bool, QString>> old;
+};
 
 std::vector<int> &phChannel(Ab1Data &d, QChar base) {
   switch (base.toLatin1()) {
@@ -1209,6 +1256,81 @@ class TestChromaZ : public QObject {
     QVERIFY(!ExternalTools::install(ExternalTools::Tool::Bowtie2, p, dir.filePath("bad"), fake, cancel, {}, &err));
     QVERIFY2(err.contains("https"), qPrintable(err));
 #endif
+  }
+
+  // Настоящие плагины последнего выпуска ChromaZ-plugins для этой системы: загрузка системными curl и
+  // tar, поиск, версия и запуск программ тем же кодом, что в окне. Каталог плагинов и временный
+  // каталог — с пробелом и кириллицей (профиль Windows вида C:\Users\Павел). Нужна сеть, поэтому —
+  // только при CHROMAZ_NETWORK_TESTS=1 (так в CI на Windows, macOS и Ubuntu).
+  void testPluginsFromGitHub() {
+    if (qEnvironmentVariable("CHROMAZ_NETWORK_TESTS") != QLatin1String("1"))
+      QSKIP("downloads the plugins from GitHub: set CHROMAZ_NETWORK_TESTS=1");
+    if (!ExternalTools::canDownload()) QSKIP("no plugins for this system");
+    const ExternalTools::Programs programs = ExternalTools::systemPrograms();
+    if (!QFileInfo(programs.curl).isFile() || !QFileInfo(programs.tar).isFile()) QSKIP("no system curl or tar");
+    QTemporaryDir base;
+    QVERIFY(base.isValid());
+    const QString root = QDir(base.path()).filePath(QString::fromUtf8("Павел ü"));
+    QVERIFY(QDir().mkpath(QDir(root).filePath("tmp")));
+    const TempDirOverride tempDir(QDir(root).filePath("tmp"));
+    if (QDir(QDir::tempPath()) != QDir(QDir(root).filePath("tmp")))
+      qWarning("the temporary folder could not be moved: %s", qPrintable(QDir::tempPath()));
+
+    std::atomic<bool> cancel{false};
+    QByteArray json;
+    QString err;
+    QVERIFY2(ExternalTools::fetchManifest(programs, cancel, &json, &err), qPrintable(err));
+    std::map<ExternalTools::Tool, ExternalTools::Located> found;
+    for (ExternalTools::Tool t : ExternalTools::supported()) {
+      ExternalTools::Package p;
+      QVERIFY2(ExternalTools::parseManifest(json, t, ExternalTools::platformKey(), &p, &err), qPrintable(err));
+      const QString dir = QDir(root).filePath(ExternalTools::info(t).id);
+      QStringList stages;
+      QVERIFY2(ExternalTools::install(t, p, dir, programs, cancel, [&](const QString &s) { stages << s; }, &err),
+               qPrintable(p.file + ": " + err));
+      QCOMPARE(stages.size(), 3);              // загрузка, проверка, распаковка
+      const ExternalTools::Located l = ExternalTools::locate(t, dir);
+      QVERIFY2(l.found && QDir(l.dir) == QDir(dir), qPrintable(p.file));
+      const QString v = ExternalTools::version(t, l);
+      QVERIFY2(v.startsWith(p.version), qPrintable(p.file + ": version " + v));
+      found[t] = l;
+    }
+
+    // Bowtie 2 и minimap2 — как при выборе алгоритма в окне: прямой рид, обратный и чужой.
+    const QString ref = randomDna(41, 3000);
+    const QString fwd = ref.mid(500, 700), rev = Ab1Parser::reverseComplement(ref.mid(1800, 600));
+    for (AlignmentAlgorithm algo : {AlignmentAlgorithm::Bowtie2, AlignmentAlgorithm::Minimap2}) {
+      AlignJobInput in;
+      in.algo = algo;
+      in.reference = ref;
+      in.threads = 2;
+      if (algo == AlignmentAlgorithm::Bowtie2) {
+        in.bowtie2Align = found[ExternalTools::Tool::Bowtie2].paths.value(0);
+        in.bowtie2Build = found[ExternalTools::Tool::Bowtie2].paths.value(1);
+      } else {
+        in.minimap2 = found[ExternalTools::Tool::Minimap2].paths.value(0);
+      }
+      for (const QString &r : {fwd, rev, randomDna(57, 600)}) in.tracks.push_back({r, false, false, {}});
+      const AlignJobOutput out = runAlignJob(in, cancel);
+      QVERIFY2(out.error.isEmpty(), qPrintable(out.error));
+      QVERIFY2(out.info.contains("2 aligned, 1 not aligned"), qPrintable(out.info));
+      QVERIFY(!out.tracks[0].isRC && out.tracks[0].identity > 99.0);
+      QVERIFY(out.tracks[1].isRC && out.tracks[1].identity > 99.0);
+      QVERIFY(out.tracks[2].unaligned);
+    }
+
+    // Primer3: пара праймеров вокруг цели, параметры — из primer3_config плагина.
+    const ExternalTools::Located &p3 = found[ExternalTools::Tool::Primer3];
+    const Primer3::Tool tool{p3.paths.value(0), p3.configDir};
+    QVERIFY(tool.found());
+    Primer3::Common c;
+    c.name = "plugin";
+    c.templ = randomDna(600, 600);
+    std::vector<Primer3::Record> out;
+    QVERIFY2(Primer3::run(tool, {Primer3::pcrTags(c, 250, 100, 0, 0, 5)}, cancel, &out, &err), qPrintable(err));
+    QCOMPARE(out.size(), size_t(1));
+    QVERIFY2(out[0].error.isEmpty(), qPrintable(out[0].error));
+    QVERIFY2(!out[0].pairs.empty(), qPrintable(out[0].explain.join("; ")));
   }
 
   // ---------- minimap2 и большие наборы ридов ----------

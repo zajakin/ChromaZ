@@ -1,7 +1,7 @@
 #include "externaltoolsdialog.h"
+#include "progresstask.h"
 #include <QDialogButtonBox>
 #include <QDir>
-#include <QEventLoop>
 #include <QFileDialog>
 #include <QFrame>
 #include <QGridLayout>
@@ -9,9 +9,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
-#include <QProgressDialog>
 #include <QPushButton>
-#include <QThread>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <atomic>
@@ -160,38 +158,9 @@ void ExternalToolsDialog::browse(size_t i) {
   refreshRow(i);
 }
 
-// Задача в рабочем потоке с окном хода и кнопкой отмены; true — задача вернула true.
-bool ExternalToolsDialog::runWithProgress(const QString &title, const QString &label,
-                                          const std::function<bool(const std::atomic<bool> &,
-                                                                   const std::function<void(const QString &)> &)> &task,
+bool ExternalToolsDialog::runWithProgress(const QString &title, const QString &label, const ProgressTask::Task &task,
                                           bool *cancelled) {
-  std::atomic<bool> cancel{false};
-  bool ok = false;
-  QProgressDialog progress(label, tr("Cancel"), 0, 0, this);
-  progress.setWindowTitle(title);
-  progress.setWindowModality(Qt::WindowModal);
-  progress.setMinimumDuration(0);
-  progress.setAutoClose(false);
-  progress.setAutoReset(false);
-  QThread *worker = QThread::create([&]() {
-    ok = task(cancel, [&progress](const QString &stage) {
-      QMetaObject::invokeMethod(&progress, [&progress, stage]() { progress.setLabelText(stage); }, Qt::QueuedConnection);
-    });
-  });
-  QEventLoop loop;
-  connect(worker, &QThread::finished, &loop, &QEventLoop::quit);
-  connect(&progress, &QProgressDialog::canceled, &loop, [&]() {
-    cancel = true;
-    progress.setLabelText(tr("Cancelling…"));
-  });
-  worker->start();
-  progress.show();
-  loop.exec();
-  worker->wait();
-  delete worker;
-  progress.close();
-  if (cancelled) *cancelled = cancel.load();
-  return ok && !cancel.load();
+  return ProgressTask::run(this, title, label, tr("Cancel"), tr("Cancelling…"), task, cancelled);
 }
 
 void ExternalToolsDialog::download(size_t i) {
