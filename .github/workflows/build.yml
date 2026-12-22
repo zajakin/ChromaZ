@@ -141,6 +141,14 @@ jobs:
           echo " https://doi.org/10.1093/nar/gkac975."
         } > "$DOC_DIR/copyright"
         cp licenses/THIRD-PARTY-NOTICES.txt "$DOC_DIR/"
+        # Журнал изменений в формате Debian: apt-listchanges показывает новое при обновлении из файла .deb.
+        tools/debian_changelog.sh CHANGELOG.md > debian-changelog
+        TOP="$(dpkg-parsechangelog -l debian-changelog -S Version)"
+        if [[ "$VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && [ "$TOP" != "$VER" ]; then
+          echo "CHANGELOG.md has no section [$VER] (its newest version is $TOP)"; exit 1
+        fi
+        gzip -n9 < debian-changelog > "$DOC_DIR/changelog.gz"
+        rm debian-changelog
 
         cp build-linux/ChromaZ "$PKG_DIR/usr/bin/"
         cp docs/chromaz.png "$PKG_DIR/usr/share/pixmaps/"
